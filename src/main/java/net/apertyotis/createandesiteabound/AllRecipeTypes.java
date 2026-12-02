@@ -1,6 +1,7 @@
 package net.apertyotis.createandesiteabound;
 
 import net.apertyotis.createandesiteabound.content.burner.LiquidBurningRecipeSerializer;
+import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipeSerializer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -11,22 +12,24 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 import java.util.Locale;
+import java.util.function.Supplier;
 
 import static net.apertyotis.createandesiteabound.CreateAndesiteAbound.MOD_ID;
 
 @SuppressWarnings("removal")
 public enum AllRecipeTypes {
-    LIQUID_BURNING();
+    LIQUID_BURNING(LiquidBurningRecipeSerializer::new),
+    RESEARCH(ResearchRecipeSerializer::new);
 
     private final ResourceLocation id;
     private final RegistryObject<RecipeSerializer<?>> serializer;
     private final RegistryObject<RecipeType<?>> type;
 
-    AllRecipeTypes() {
+    AllRecipeTypes(Supplier<? extends RecipeSerializer<?>> factory) {
         String name = name().toLowerCase(Locale.ROOT);
         id = new ResourceLocation(MOD_ID, name);
         type = Registers.TYPE_REGISTER.register(name, () -> RecipeType.simple(id));
-        serializer = Registers.SERIALIZER_REGISTER.register(name, LiquidBurningRecipeSerializer::new);
+        serializer = Registers.SERIALIZER_REGISTER.register(name, factory);
     }
 
     @SuppressWarnings("unchecked")

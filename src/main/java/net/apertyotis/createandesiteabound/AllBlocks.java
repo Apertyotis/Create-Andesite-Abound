@@ -10,6 +10,8 @@ import net.apertyotis.createandesiteabound.content.fluids.vessel.FluidVesselItem
 import net.apertyotis.createandesiteabound.content.radar.RedstoneRadarBlock;
 import net.apertyotis.createandesiteabound.content.radar.RedstoneRadarGenerator;
 import net.apertyotis.createandesiteabound.content.radar.RedstoneRadarItem;
+import net.apertyotis.createandesiteabound.content.research.lab.LabBlock;
+import net.apertyotis.createandesiteabound.content.research.lab.LabBlockEntity;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -60,6 +62,12 @@ public class AllBlocks {
         .transform(pickaxeOnly())
         .properties(p -> p.mapColor(MapColor.TERRACOTTA_BROWN))
         .blockstate(new FluidMachineGenerator()::generate)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<LabBlock> LAB = REGISTRATE
+        .block("lab", LabBlock::new)
+        .initialProperties(SharedProperties::softMetal)
         .simpleItem()
         .register();
 

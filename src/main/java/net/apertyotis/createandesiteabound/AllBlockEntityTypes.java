@@ -7,6 +7,7 @@ import net.apertyotis.createandesiteabound.content.fluids.filling.FillingMachine
 import net.apertyotis.createandesiteabound.content.fluids.vessel.FluidVesselBlockEntity;
 import net.apertyotis.createandesiteabound.content.fluids.vessel.FluidVesselRender;
 import net.apertyotis.createandesiteabound.content.radar.RedstoneRadarBlockEntity;
+import net.apertyotis.createandesiteabound.content.research.lab.LabBlockEntity;
 
 import static net.apertyotis.createandesiteabound.CreateAndesiteAbound.REGISTRATE;
 
@@ -31,6 +32,11 @@ public class AllBlockEntityTypes {
     public static final BlockEntityEntry<EmptyingMachineBlockEntity> EMPTYING_MACHINE = REGISTRATE
         .blockEntity("emptying_machine", EmptyingMachineBlockEntity::new)
         .validBlocks(AllBlocks.EMPTYING_MACHINE)
+        .register();
+
+    public static final BlockEntityEntry<LabBlockEntity> LAB = REGISTRATE
+        .blockEntity("lab", LabBlockEntity::new)
+        .validBlocks(AllBlocks.LAB)
         .register();
 
     public static void register() {}
