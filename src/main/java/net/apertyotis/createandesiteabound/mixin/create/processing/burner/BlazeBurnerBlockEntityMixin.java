@@ -45,6 +45,9 @@ public abstract class BlazeBurnerBlockEntityMixin extends SmartBlockEntity {
     @Shadow
     public abstract void updateBlockState();
 
+    @Shadow
+    protected abstract void playSound();
+
     @Unique
     private SmartFluidTank caa$tank;
 
@@ -125,11 +128,13 @@ public abstract class BlazeBurnerBlockEntityMixin extends SmartBlockEntity {
             if (activeFuel != FuelType.SPECIAL) {
                 remainingBurnTime = 0;
                 activeFuel = FuelType.SPECIAL;
+                playSound();
                 updateBlockState();
             }
         } else if (activeFuel == FuelType.NONE) {
             remainingBurnTime = 0;
             activeFuel = FuelType.NORMAL;
+            playSound();
             // updateBlockState();
         } else if (activeFuel == FuelType.SPECIAL){
             return;
