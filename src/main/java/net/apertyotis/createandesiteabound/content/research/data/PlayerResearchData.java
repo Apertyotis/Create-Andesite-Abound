@@ -1,32 +1,39 @@
 package net.apertyotis.createandesiteabound.content.research.data;
 
-import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipe;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraftforge.server.ServerLifecycleHooks;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
-
 
 public class PlayerResearchData {
     final Map<ResourceLocation, ResearchProgress> research = new HashMap<>();
 
+    public boolean startResearch(ResourceLocation id) {
+        TechTreeManager.Node node = TechTreeManager.INSTANCE.getTechNode(id);
+        if (node != null) {
+            ResearchProgress progress = ResearchProgress.create(node.recipe);
+            research.put(id, progress);
+            setDirty();
+            return true;
+        } else if (research.remove(id) != null) {
+            setDirty();
+            return false;
+        }
+        return false;
+    }
+
     @SuppressWarnings("removal")
     public static PlayerResearchData deserialize(CompoundTag compoundTag) {
         PlayerResearchData data = new PlayerResearchData();
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         ListTag list = compoundTag.getList("Data", Tag.TAG_COMPOUND);
         for (Tag tag: list) {
             ResourceLocation id = new ResourceLocation(((CompoundTag) tag).getString("id"));
-            Optional<? extends Recipe<?>> recipe = server.overworld().getRecipeManager().byKey(id);
-            if (recipe.isPresent() && recipe.get() instanceof ResearchRecipe researchRecipe) {
-                ResearchProgress progress = ResearchProgress.deserialize((CompoundTag) tag, researchRecipe);
+            TechTreeManager.Node node = TechTreeManager.INSTANCE.getTechNode(id);
+            if (node != null) {
+                ResearchProgress progress = ResearchProgress.deserialize((CompoundTag) tag, node.recipe);
                 data.research.put(id, progress);
             }
         }
@@ -42,5 +49,11 @@ public class PlayerResearchData {
         }
         tag.put("Data", list);
         return tag;
+    }
+
+    public void setDirty() {
+        ResearchData data = ResearchData.get();
+        if (data != null)
+            data.setDirty();
     }
 }

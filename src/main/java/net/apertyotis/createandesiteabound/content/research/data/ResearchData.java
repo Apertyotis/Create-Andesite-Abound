@@ -32,17 +32,20 @@ public class ResearchData extends SavedData {
         return null;
     }
 
-    public ResearchProgress getProgress(Player player, ResourceLocation id) {
-        PlayerResearchData data = allPlayerResearchData.get(player.getUUID());
+    public static ResearchProgress getProgress(Player player, ResourceLocation id) {
+        ResearchData data = get();
         if (data == null)
             return ResearchProgress.DUMMY;
-        ResearchProgress progress = data.research.get(id);
+        PlayerResearchData playerData = data.allPlayerResearchData.get(player.getUUID());
+        if (playerData == null)
+            return ResearchProgress.DUMMY;
+        ResearchProgress progress = playerData.research.get(id);
         if (progress == null)
             return ResearchProgress.DUMMY;
         return progress;
     }
 
-    public boolean isResearchComplete(Player player, ResourceLocation id) {
+    public static boolean isResearchComplete(Player player, ResourceLocation id) {
         return getProgress(player, id).isComplete();
     }
 

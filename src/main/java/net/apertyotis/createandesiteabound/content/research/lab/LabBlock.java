@@ -4,6 +4,7 @@ import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 import net.apertyotis.createandesiteabound.AllBlockEntityTypes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
@@ -57,6 +58,13 @@ public class LabBlock extends HorizontalDirectionalBlock implements IBE<LabBlock
                 list.add(stacked.copyWithCount(remaining));
         }
         return list;
+    }
+
+    @Override
+    @ParametersAreNonnullByDefault
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        withBlockEntityDo(level, pos, be -> be.setPlacedBy(placer));
     }
 
     @SuppressWarnings("deprecation")

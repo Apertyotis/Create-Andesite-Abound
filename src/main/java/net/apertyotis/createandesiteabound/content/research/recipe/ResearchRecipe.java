@@ -23,19 +23,23 @@ public class ResearchRecipe implements Recipe<ResearchRecipeWrapper> {
     public ResourceLocation id;
     public boolean special;
     public int duration;
+    public int totalItems;
+    public int totalFluids;
     public NonNullList<Pair<Ingredient, Integer>> ingredients;
     public NonNullList<FluidIngredient> fluidIngredients;
     public NonNullList<ResourceLocation> dependencies;
     public NonNullList<ResourceLocation> contents;
 
     public ResearchRecipe(
-        ResourceLocation id, boolean special, int duration,
+        ResourceLocation id, boolean special, int duration, int totalItems, int totalFluids,
         NonNullList<Pair<Ingredient, Integer>> ingredients, NonNullList<FluidIngredient> fluidIngredients,
         NonNullList<ResourceLocation> dependencies, NonNullList<ResourceLocation> contents
     ) {
         this.id = id;
         this.special = special;
         this.duration = duration;
+        this.totalItems = totalItems;
+        this.totalFluids = totalFluids;
         this.ingredients = ingredients;
         this.fluidIngredients = fluidIngredients;
         this.dependencies = dependencies;

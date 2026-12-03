@@ -11,7 +11,6 @@ import net.apertyotis.createandesiteabound.content.radar.RedstoneRadarBlock;
 import net.apertyotis.createandesiteabound.content.radar.RedstoneRadarGenerator;
 import net.apertyotis.createandesiteabound.content.radar.RedstoneRadarItem;
 import net.apertyotis.createandesiteabound.content.research.lab.LabBlock;
-import net.apertyotis.createandesiteabound.content.research.lab.LabBlockEntity;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;

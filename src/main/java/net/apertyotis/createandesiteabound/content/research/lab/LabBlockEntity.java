@@ -1,6 +1,7 @@
 package net.apertyotis.createandesiteabound.content.research.lab;
 
 import com.simibubi.create.content.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipe;
@@ -9,6 +10,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -24,6 +28,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
 
@@ -34,6 +39,7 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
     private final LazyOptional<IItemHandler> invCap;
     private final LazyOptional<IFluidHandler> tankCap;
     private ResearchRecipe cachedRecipe;
+    private UUID owner;
 
     public LabBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -67,6 +73,7 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         super.write(tag, clientPacket);
         tag.put("ItemStack", inventory.itemStack.save(new CompoundTag()));
         tag.put("FluidStack", tank.fluidStack.writeToNBT(new CompoundTag()));
+        tag.putUUID("Owner", owner);
         if (cachedRecipe != null)
             tag.putString("Recipe", cachedRecipe.id.toString());
     }
@@ -82,6 +89,20 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
             Optional<? extends Recipe<?>> recipe = level.getRecipeManager().byKey(id);
             if (recipe.isPresent() && recipe.get() instanceof ResearchRecipe researchRecipe)
                 cachedRecipe = researchRecipe;
+        }
+        owner = tag.getUUID("Owner");
+    }
+
+    public void setPlacedBy(LivingEntity placer) {
+        if (placer instanceof DeployerFakePlayer deployer) {
+            if (level instanceof ServerLevel serverLevel) {
+                UUID id = deployer.getUUID();
+                if (serverLevel.getPlayerByUUID(id) != null) {
+                    owner = id;
+                }
+            }
+        } else if (placer instanceof ServerPlayer) {
+            owner = placer.getUUID();
         }
     }
 
