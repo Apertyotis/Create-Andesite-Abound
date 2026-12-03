@@ -5,12 +5,15 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import net.apertyotis.createandesiteabound.AllConfigs;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -21,10 +24,17 @@ import net.minecraftforge.items.IItemHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
+
 import static net.minecraftforge.fluids.FluidUtil.tryEmptyContainerAndStow;
 
 @Mixin(value = BlazeBurnerBlock.class)
-public abstract class BlazeBurnerBlockMixin {
+public abstract class BlazeBurnerBlockMixin extends HorizontalDirectionalBlock {
+    protected BlazeBurnerBlockMixin(Properties pProperties) {
+        super(pProperties);
+    }
+
     @WrapOperation(
         method = "use",
         at = @At(
@@ -75,5 +85,12 @@ public abstract class BlazeBurnerBlockMixin {
         if (AllConfigs.void_burning && comparable == BlazeBurnerBlock.HeatLevel.SMOULDERING)
             comparable = BlazeBurnerBlock.HeatLevel.KINDLED;
         return original.call(instance, property, comparable);
+    }
+
+    @Override
+    @ParametersAreNonnullByDefault
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        OwnerBehaviour.setPlacedBy(level, pos, placer);
     }
 }

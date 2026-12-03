@@ -13,6 +13,7 @@ import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import net.apertyotis.createandesiteabound.AllConfigs;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Inventory;
@@ -57,19 +58,19 @@ public abstract class DeployerBlockEntityMixin extends KineticBlockEntity {
     // 让机械手等待阶段倒计时结束，但发现目标为传送带等装配目标时不再什么都不做
     // 而是将计时器设为-1000，保留原逻辑的兼容性，同时也让传送带装配回调知道机械手可以结束等待了
     @WrapOperation(method = "tick",
-            at = @At(
-                    value = "FIELD",
-                    target = "Lcom/simibubi/create/content/kinetics/deployer/DeployerBlockEntity;timer:I",
-                    opcode = Opcodes.PUTFIELD,
-                    ordinal = 0
-            ),
-            slice = @Slice(from = @At(
-                    value = "INVOKE",
-                    target = "Lcom/simibubi/create/content/kinetics/deployer/DeployerHandler;" +
-                            "shouldActivate(Lnet/minecraft/world/item/ItemStack;" +
-                            "Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;" +
-                            "Lnet/minecraft/core/Direction;)Z"
-            ))
+        at = @At(
+            value = "FIELD",
+            target = "Lcom/simibubi/create/content/kinetics/deployer/DeployerBlockEntity;timer:I",
+            opcode = Opcodes.PUTFIELD,
+            ordinal = 0
+        ),
+        slice = @Slice(from = @At(
+            value = "INVOKE",
+            target = "Lcom/simibubi/create/content/kinetics/deployer/DeployerHandler;" +
+                        "shouldActivate(Lnet/minecraft/world/item/ItemStack;" +
+                        "Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;" +
+                        "Lnet/minecraft/core/Direction;)Z"
+        ))
     )
     private void endWaitingState(DeployerBlockEntity instance, int value, Operation<Void> original) {
         if (!AllConfigs.deployer_speed_change) {
@@ -79,8 +80,8 @@ public abstract class DeployerBlockEntityMixin extends KineticBlockEntity {
 
         Direction facing = getBlockState().getValue(FACING);
         if (facing == Direction.DOWN && BlockEntityBehaviour.get(
-                level, worldPosition.below(2),
-                TransportedItemStackHandlerBehaviour.TYPE) != null
+            level, worldPosition.below(2),
+            TransportedItemStackHandlerBehaviour.TYPE) != null
         ) {
             original.call(instance, -1000);
         } else {
@@ -124,17 +125,22 @@ public abstract class DeployerBlockEntityMixin extends KineticBlockEntity {
 
     // 取消原先溢出物品的判断
     @WrapOperation(
-            method = "tick",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/player/Inventory;getContainerSize()I"
-            ),
-            remap = true
+        method = "tick",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Inventory;getContainerSize()I"
+        ),
+        remap = true
     )
     private int cancelOldOverflowItemsHandle(Inventory instance, Operation<Integer> original) {
         if (AllConfigs.deployer_speed_change)
             return 0;
         else
             return original.call(instance);
+    }
+
+    @Inject(method = "addBehaviours", at = @At("TAIL"))
+    private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
+        behaviours.add(new OwnerBehaviour(this));
     }
 }

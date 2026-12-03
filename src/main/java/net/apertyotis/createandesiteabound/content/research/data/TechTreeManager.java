@@ -47,6 +47,7 @@ public class TechTreeManager extends SimplePreparableReloadListener<Object> {
     @ParametersAreNonnullByDefault
     protected void apply(Object ignored, ResourceManager resourceManager, ProfilerFiller profiler) {
         dirty = true;
+        ResearchData.onReload();
     }
 
     public void init() {
@@ -97,6 +98,11 @@ public class TechTreeManager extends SimplePreparableReloadListener<Object> {
     public @Nullable Node getTechNode(ResourceLocation id) {
         init();
         return research2node.get(id);
+    }
+
+    public boolean isValidTech(ResourceLocation id) {
+        Node node = getTechNode(id);
+        return node != null;
     }
 
     public static class Node {

@@ -1,35 +1,110 @@
 package net.apertyotis.createandesiteabound.content.research.data;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.*;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 public class PlayerResearchData {
-    final Map<ResourceLocation, ResearchProgress> research = new HashMap<>();
+    public static final int QUEUE_MAX_SIZE = 4;
 
-    public boolean startResearch(ResourceLocation id) {
+    final Map<ResourceLocation, ResearchProgress> research = new HashMap<>();
+    final List<ResourceLocation> researchQueue = new ArrayList<>(QUEUE_MAX_SIZE);
+
+    public boolean canPlayerResearch(ResourceLocation id) {
+        TechTreeManager.Node node = TechTreeManager.INSTANCE.getTechNode(id);
+        if (node == null)
+            return false;
+        for (TechTreeManager.Node parent: node.parents) {
+            ResearchProgress progress = research.get(parent.recipe.id);
+            if (progress == null || !progress.isComplete())
+                if (!researchQueueContains(parent.recipe.id))
+                    return false;
+        }
+        return true;
+    }
+
+    public ResourceLocation getIncompleteResearchAndStart() {
+        var it = researchQueue.iterator();
+        while (it.hasNext()) {
+            ResourceLocation id= it.next();
+            ResearchProgress progress = research.get(id);
+            if (progress != null && progress.isComplete()) {
+                it.remove();
+                setDirty();
+            } else {
+                startResearch(id);
+                return id;
+            }
+        }
+        return null;
+    }
+
+    private void startResearch(ResourceLocation id) {
         TechTreeManager.Node node = TechTreeManager.INSTANCE.getTechNode(id);
         if (node != null) {
             ResearchProgress progress = ResearchProgress.create(node.recipe);
             research.put(id, progress);
             setDirty();
-            return true;
-        } else if (research.remove(id) != null) {
-            setDirty();
-            return false;
         }
+    }
+
+    public List<ResourceLocation> getResearchQueue() {
+        return researchQueue;
+    }
+
+    public boolean researchQueueAdd(ResourceLocation id) {
+        if (researchQueue.size() >= QUEUE_MAX_SIZE || researchQueueContains(id))
+            return false;
+        researchQueue.add(id);
+        setDirty();
+        return true;
+    }
+
+    public void researchQueueRemove(int index) {
+        if (index < 0 || index >= researchQueue.size())
+            return;
+        researchQueue.remove(index);
+        while (index < researchQueue.size()) {
+            if (canPlayerResearch(researchQueue.get(index))) {
+                index++;
+            } else {
+                researchQueue.remove(index);
+            }
+        }
+    }
+
+    public boolean researchQueueContains(ResourceLocation id) {
+        for (ResourceLocation id2: researchQueue)
+            if (id.equals(id2))
+                return true;
         return false;
+    }
+
+    public void validate() {
+        var it1 = research.entrySet().iterator();
+        while (it1.hasNext()) {
+            ResourceLocation id = it1.next().getKey();
+            if (!TechTreeManager.INSTANCE.isValidTech(id)) {
+                it1.remove();
+                setDirty();
+            }
+        }
+        var it2 = researchQueue.iterator();
+        while (it2.hasNext()) {
+            ResourceLocation id = it2.next();
+            if (!TechTreeManager.INSTANCE.isValidTech(id)) {
+                it2.remove();
+                setDirty();
+            }
+        }
     }
 
     @SuppressWarnings("removal")
     public static PlayerResearchData deserialize(CompoundTag compoundTag) {
         PlayerResearchData data = new PlayerResearchData();
-        ListTag list = compoundTag.getList("Data", Tag.TAG_COMPOUND);
-        for (Tag tag: list) {
+        ListTag list1 = compoundTag.getList("Data", Tag.TAG_COMPOUND);
+        for (Tag tag: list1) {
             ResourceLocation id = new ResourceLocation(((CompoundTag) tag).getString("id"));
             TechTreeManager.Node node = TechTreeManager.INSTANCE.getTechNode(id);
             if (node != null) {
@@ -37,17 +112,26 @@ public class PlayerResearchData {
                 data.research.put(id, progress);
             }
         }
+        ListTag list2 = compoundTag.getList("Queue", Tag.TAG_STRING);
+        for (Tag tag: list2) {
+            data.researchQueue.add(new ResourceLocation(tag.getAsString()));
+        }
         return data;
     }
 
     public CompoundTag serialize(CompoundTag tag) {
-        ListTag list = new ListTag();
+        ListTag list1 = new ListTag();
         for (var entry: research.entrySet()) {
             CompoundTag researchTag = entry.getValue().serialize(new CompoundTag());
             tag.putString("id", entry.getKey().toString());
-            list.add(researchTag);
+            list1.add(researchTag);
         }
-        tag.put("Data", list);
+        tag.put("Data", list1);
+        ListTag list2 = new ListTag();
+        for (ResourceLocation id: researchQueue) {
+            list2.add(StringTag.valueOf(id.toString()));
+        }
+        tag.put("Queue", list2);
         return tag;
     }
 

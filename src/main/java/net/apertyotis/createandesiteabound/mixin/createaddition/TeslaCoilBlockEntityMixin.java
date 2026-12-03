@@ -7,9 +7,16 @@ import com.mrh0.createaddition.blocks.tesla_coil.TeslaCoilBlockEntity;
 import com.mrh0.createaddition.energy.InternalEnergyStorage;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.List;
 
 @Mixin(value = TeslaCoilBlockEntity.class, remap = false)
 public abstract class TeslaCoilBlockEntityMixin {
@@ -32,5 +39,10 @@ public abstract class TeslaCoilBlockEntityMixin {
             toConsume *= 3;
         }
         return original.call(localEnergy, toConsume);
+    }
+
+    @Inject(method = "addBehaviours", at = @At("TAIL"))
+    private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
+        behaviours.add(new OwnerBehaviour((SmartBlockEntity)(Object) this));
     }
 }

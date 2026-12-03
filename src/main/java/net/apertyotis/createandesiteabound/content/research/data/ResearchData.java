@@ -5,7 +5,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraftforge.fml.util.thread.SidedThreadGroups;
@@ -20,23 +19,46 @@ public class ResearchData extends SavedData {
     public static final String SAVED_DATA_NAME = "caa_research";
 
     private final Map<UUID, PlayerResearchData> allPlayerResearchData = new HashMap<>();
+    private static boolean needsValidation = false;
 
     public static ResearchData get() {
         if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
             MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
             if (server != null) {
                 DimensionDataStorage storage = server.overworld().getDataStorage();
-                return storage.computeIfAbsent(ResearchData::load, ResearchData::new, SAVED_DATA_NAME);
+                ResearchData data = storage.computeIfAbsent(ResearchData::load, ResearchData::new, SAVED_DATA_NAME);
+                data.validate();
+                return data;
             }
         }
         return null;
     }
 
-    public static ResearchProgress getProgress(Player player, ResourceLocation id) {
+    public static PlayerResearchData getPlayerData(UUID player) {
+        if (player == null)
+            return null;
         ResearchData data = get();
         if (data == null)
-            return ResearchProgress.DUMMY;
-        PlayerResearchData playerData = data.allPlayerResearchData.get(player.getUUID());
+            return null;
+        return data.allPlayerResearchData.get(player);
+    }
+
+    public static PlayerResearchData getOrCreatePlayerData(UUID player) {
+        if (player == null)
+            return null;
+        ResearchData data = get();
+        if (data == null)
+            return null;
+        PlayerResearchData playerData = data.allPlayerResearchData.get(player);
+        if (playerData == null) {
+            data.allPlayerResearchData.put(player, new PlayerResearchData());
+            data.setDirty();
+        }
+        return playerData;
+    }
+
+    public static ResearchProgress getProgress(UUID player, ResourceLocation id) {
+        PlayerResearchData playerData = getPlayerData(player);
         if (playerData == null)
             return ResearchProgress.DUMMY;
         ResearchProgress progress = playerData.research.get(id);
@@ -45,8 +67,34 @@ public class ResearchData extends SavedData {
         return progress;
     }
 
-    public static boolean isResearchComplete(Player player, ResourceLocation id) {
+    public static boolean isResearchComplete(UUID player, ResourceLocation id) {
         return getProgress(player, id).isComplete();
+    }
+
+    public static boolean canPlayerResearch(UUID player, ResourceLocation id) {
+        PlayerResearchData playerData = getPlayerData(player);
+        if (playerData == null)
+            return false;
+        return playerData.canPlayerResearch(id);
+    }
+
+    public static boolean canExecuteRecipe(UUID player, ResourceLocation id) {
+        if (!TechTreeManager.INSTANCE.isValidTech(id))
+            return false;
+        return isResearchComplete(player, id);
+    }
+
+    public static void onReload() {
+        needsValidation = true;
+    }
+
+    public void validate() {
+        if (!needsValidation)
+            return;
+        needsValidation = false;
+        for (PlayerResearchData data: allPlayerResearchData.values()) {
+            data.validate();
+        }
     }
 
     @Override

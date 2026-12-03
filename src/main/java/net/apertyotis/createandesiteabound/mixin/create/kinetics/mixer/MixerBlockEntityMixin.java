@@ -7,9 +7,11 @@ import com.simibubi.create.content.kinetics.mixer.MechanicalMixerBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinOperatingBlockEntity;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
 import com.simibubi.create.foundation.utility.Couple;
 import net.apertyotis.createandesiteabound.AllConfigs;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -22,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.List;
 import java.util.Optional;
 
 @Mixin(value = MechanicalMixerBlockEntity.class, remap = false)
@@ -42,8 +45,8 @@ public abstract class MixerBlockEntityMixin extends BasinOperatingBlockEntity {
     @Definition(id = "processingTicks", field = "Lcom/simibubi/create/content/kinetics/mixer/MechanicalMixerBlockEntity;processingTicks:I")
     @Expression("this.processingTicks < 0")
     @ModifyExpressionValue(
-            method = "tick",
-            at = @At("MIXINEXTRAS:EXPRESSION")
+        method = "tick",
+        at = @At("MIXINEXTRAS:EXPRESSION")
     )
     private boolean modifyProcessingTicks(boolean original) {
         if (!AllConfigs.mixer_speed_change) return original;
@@ -76,5 +79,10 @@ public abstract class MixerBlockEntityMixin extends BasinOperatingBlockEntity {
     private void afterStartProcessingBasin(CallbackInfo ci) {
         if (!AllConfigs.mixer_speed_change) return;
         runningTicks = -1;
+    }
+
+    @Inject(method = "addBehaviours", at = @At("TAIL"))
+    private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
+        behaviours.add(new OwnerBehaviour(this));
     }
 }

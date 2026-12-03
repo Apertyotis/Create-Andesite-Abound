@@ -1,19 +1,31 @@
 package net.apertyotis.createandesiteabound.content.burner;
 
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 @MethodsReturnNonnullByDefault
 public class LiquidBurningRecipeWrapper implements Container {
 
+    private final BlazeBurnerBlockEntity be;
     private FluidStack fluid;
 
-    public LiquidBurningRecipeWrapper(FluidStack fluid) {
+    public LiquidBurningRecipeWrapper(BlazeBurnerBlockEntity be, FluidStack fluid) {
+        this.be = be;
         this.fluid = fluid;
+    }
+
+    public @Nullable UUID getOwner() {
+        OwnerBehaviour owner =  be.getBehaviour(OwnerBehaviour.TYPE);
+        return owner == null ? null : owner.getOwner();
     }
 
     public FluidStack getFluid() {

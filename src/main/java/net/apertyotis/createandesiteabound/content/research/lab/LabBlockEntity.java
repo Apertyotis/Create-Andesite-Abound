@@ -4,7 +4,9 @@ import com.simibubi.create.content.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipe;
+import net.apertyotis.createandesiteabound.content.research.data.PlayerResearchData;
+import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
+import net.apertyotis.createandesiteabound.content.research.data.ResearchProgress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -14,7 +16,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
@@ -27,19 +28,23 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
 
     private static final int SYNC_RATE = 10;
+    private static final int RESEARCH_RATE = 20;
+
     private int syncCooldown = -1;
+    private int researchCooldown = RESEARCH_RATE;
     final LabItemHandler inventory;
     final LabFluidHandler tank;
     private final LazyOptional<IItemHandler> invCap;
     private final LazyOptional<IFluidHandler> tankCap;
-    private ResearchRecipe cachedRecipe;
+    private ResourceLocation recipeId;
     private UUID owner;
+
+    private int cachedIndex = -1;
 
     public LabBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -73,9 +78,11 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         super.write(tag, clientPacket);
         tag.put("ItemStack", inventory.itemStack.save(new CompoundTag()));
         tag.put("FluidStack", tank.fluidStack.writeToNBT(new CompoundTag()));
-        tag.putUUID("Owner", owner);
-        if (cachedRecipe != null)
-            tag.putString("Recipe", cachedRecipe.id.toString());
+        if (owner != null)
+            tag.putUUID("Owner", owner);
+        if (recipeId != null)
+            tag.putString("Recipe", recipeId.toString());
+        tag.putInt("Cooldown", researchCooldown);
     }
 
     @SuppressWarnings("removal")
@@ -84,13 +91,11 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         super.read(tag, clientPacket);
         inventory.itemStack = ItemStack.of(tag.getCompound("ItemStack"));
         tank.fluidStack = FluidStack.loadFluidStackFromNBT(tag.getCompound("FluidStack"));
-        if (level != null && tag.contains("Recipe", Tag.TAG_STRING)) {
-            ResourceLocation id = new ResourceLocation(tag.getString("Recipe"));
-            Optional<? extends Recipe<?>> recipe = level.getRecipeManager().byKey(id);
-            if (recipe.isPresent() && recipe.get() instanceof ResearchRecipe researchRecipe)
-                cachedRecipe = researchRecipe;
-        }
-        owner = tag.getUUID("Owner");
+        if (tag.hasUUID("Owner"))
+            owner = tag.getUUID("Owner");
+        if (tag.contains("Recipe", Tag.TAG_STRING))
+            recipeId = new ResourceLocation(tag.getString("Recipe"));
+        researchCooldown = tag.getInt("Cooldown");
     }
 
     public void setPlacedBy(LivingEntity placer) {
@@ -114,6 +119,8 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
     @Override
     public void tick() {
         super.tick();
+        if (level == null || level.isClientSide || isVirtual())
+            return;
         if (syncCooldown > 0) {
             syncCooldown--;
             if (syncCooldown == 0) {
@@ -121,6 +128,63 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
                 notifyUpdate();
             }
         }
+        if (--researchCooldown > 0)
+            return;
+        researchCooldown = RESEARCH_RATE;
+        if (recipeId == null)
+            nextResearch();
+        if (recipeId == null || inventory.itemStack.isEmpty() || tank.fluidStack.isEmpty())
+            return;
+        ResearchProgress progress = ResearchData.getProgress(owner, recipeId);
+        if (progress == ResearchProgress.DUMMY || progress.isComplete()) {
+            nextResearch();
+            return;
+        }
+        research(progress);
+    }
+
+    private void research(ResearchProgress progress) {
+        boolean forItems = true;
+        int index = progress.test(inventory.itemStack, cachedIndex);
+        if (index < 0) {
+            index = progress.test(tank.fluidStack, cachedIndex);
+            forItems = false;
+        }
+        cachedIndex = index;
+        if (index < 0)
+            return;
+        int target = progress.calcTargetAmount(RESEARCH_RATE, index);
+        target = Math.min(target, forItems ? inventory.itemStack.getCount() : tank.fluidStack.getAmount());
+        progress.submit(index, target, RESEARCH_RATE);
+        if (target > 0) {
+            if (forItems) {
+                inventory.itemStack.shrink(target);
+            } else {
+                tank.fluidStack.shrink(target);
+            }
+            queueSync();
+        }
+        if (progress.isComplete()) {
+            nextResearch();
+        }
+    }
+
+    private void nextResearch() {
+        boolean changed = false;
+        if (recipeId != null) {
+            recipeId = null;
+            changed = true;
+        }
+        if (owner != null) {
+            PlayerResearchData data = ResearchData.getPlayerData(owner);
+            if (data != null) {
+                recipeId = data.getIncompleteResearchAndStart();
+                if (recipeId != null)
+                    changed = true;
+            }
+        }
+        if (changed)
+            notifyUpdate();
     }
 
     public class LabItemHandler implements IItemHandler {

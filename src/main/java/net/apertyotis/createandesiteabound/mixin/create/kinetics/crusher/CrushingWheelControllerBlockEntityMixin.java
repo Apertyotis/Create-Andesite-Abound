@@ -4,7 +4,9 @@ import com.simibubi.create.content.kinetics.crusher.CrushingWheelControllerBlock
 import com.simibubi.create.content.processing.recipe.ProcessingInventory;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.apertyotis.createandesiteabound.AllConfigs;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -17,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.List;
 import java.util.Optional;
 
 @Mixin(value = CrushingWheelControllerBlockEntity.class, remap = false)
@@ -52,9 +55,9 @@ public abstract class CrushingWheelControllerBlockEntityMixin extends SmartBlock
 
     // 修改工作速度，使得256rpm处理整组物品时为1倍速1倍效率，非整组时统一为0.5倍效率
     @ModifyVariable(
-            method = "tick",
-            at = @At(value = "STORE"),
-            name = "processingSpeed"
+        method = "tick",
+        at = @At(value = "STORE"),
+        name = "processingSpeed"
     )
     private float modifyProcessingSpeed(float original) {
         if (!AllConfigs.crushing_wheel_speed_change) return original;
@@ -72,12 +75,12 @@ public abstract class CrushingWheelControllerBlockEntityMixin extends SmartBlock
 
     // 取消输出的1tick延迟
     @Inject(
-            method = "tick",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lcom/simibubi/create/content/kinetics/crusher/CrushingWheelControllerBlockEntity;spawnParticles(Lnet/minecraft/world/item/ItemStack;)V",
-                    shift = At.Shift.AFTER
-            )
+        method = "tick",
+        at = @At(
+            value = "INVOKE",
+            target = "Lcom/simibubi/create/content/kinetics/crusher/CrushingWheelControllerBlockEntity;spawnParticles(Lnet/minecraft/world/item/ItemStack;)V",
+            shift = At.Shift.AFTER
+        )
     )
     private void processImmediately(CallbackInfo ci) {
         if (!AllConfigs.crushing_wheel_speed_change) return;
@@ -90,5 +93,10 @@ public abstract class CrushingWheelControllerBlockEntityMixin extends SmartBlock
             inventory.appliedRecipe = true;
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2 | 16);
         }
+    }
+
+    @Inject(method = "addBehaviours", at = @At("TAIL"))
+    private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
+        behaviours.add(new OwnerBehaviour(this));
     }
 }

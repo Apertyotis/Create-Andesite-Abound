@@ -10,6 +10,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.simibubi.create.foundation.blockEntity.behaviour.CenteredSideValueBoxTransform;
 import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.content.fan.FanGenerator;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -51,13 +52,14 @@ public abstract class EncasedFanBlockEntityMixin extends KineticBlockEntity impl
     }
 
     @Inject(method = "addBehaviours", at = @At("TAIL"))
-    private void speedControlBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
+    private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
         caa$targetSpeed = new KineticScrollValueBehaviour(
             Component.translatable("create.kinetics.speed_controller.rotation_speed"), this,
             new CenteredSideValueBoxTransform((state, side) -> side.getAxis() != state.getValue(BlockStateProperties.FACING).getAxis()));
         caa$targetSpeed.between(-256, 256);
         caa$targetSpeed.withCallback(newSpeed -> caa$reActivateSource = true);
         behaviours.add(caa$targetSpeed);
+        behaviours.add(new OwnerBehaviour(this));
     }
 
     @Inject(

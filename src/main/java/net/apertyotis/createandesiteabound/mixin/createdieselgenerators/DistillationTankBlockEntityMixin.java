@@ -6,11 +6,16 @@ import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -37,5 +42,10 @@ public abstract class DistillationTankBlockEntityMixin {
     )
     private List<Recipe<?>> fixMemoryLeak(Object cachedKey, Level world, Predicate<Recipe<?>> conditions, Operation<List<Recipe<?>>> original) {
         return original.call(RECIPE_CACHE_KEY, world, conditions);
+    }
+
+    @Inject(method = "addBehaviours", at = @At("TAIL"))
+    private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
+        behaviours.add(new OwnerBehaviour((SmartBlockEntity)(Object) this));
     }
 }

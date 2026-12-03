@@ -10,9 +10,9 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 public enum Mods {
-    CreateAddition("ModularAccumulatorBlockEntityMixin", "CAArmInteractionsMixin",
-        "EnergyNetworkMixin", "TeslaCoilBlockEntityMixin", "RollingMillBlockEntityMixin",
-        "ChargingCategoryMixin", "RollingMillCategoryMixin"),
+    CreateAddition("ModularAccumulatorBlockEntityMixin", "CAArmInteractionsMixin", "EnergyNetworkMixin",
+        "ChargingCategoryMixin",  "TeslaCoilBlockEntityMixin", "TeslaCoilBlockMixin",
+        "RollingMillBlockEntityMixin", "RollingMillBlockMixin", "RollingMillCategoryMixin"),
     Design_Decor("LargeBoilerMixin", "RailingBlockMixin", "LargeBoilerStructureMixin"),
     VintageImprovements(),
     CreateLazyTick(),
@@ -20,11 +20,11 @@ public enum Mods {
     FTBUltimine(),
     Curios(),
     Supplementaries("FaucetBlockTileMixin", "FluidsUtilImplMixin"),
-    CreateOreExcavation("ExcavatingBlockEntityMixin", "ExcavatingCategoryMixin"),
+    CreateOreExcavation("ExcavatingBlockEntityMixin", "ExcavatingCategoryMixin", "MultiblockControllerMixin"),
     CreateDieselGenerators("BasinFermentingCategoryMixin", "BasinLidBlockEntityMixin",
         "BasinLidBlockMixin", "CDGJEIMixin", "DistillationCategoryMixin", "DistillationTankBlockEntityMixin",
         "HugeDieselEngineBlockEntityMixin", "HugeDieselEngineBlockMixin", "PoweredEngineShaftBlockEntityMixin",
-        "PoweredEngineShaftBlockMixin", "ShaftBlockMixin"),
+        "PoweredEngineShaftBlockMixin", "ShaftBlockMixin", "DistillationControllerItemMixin"),
     SophisticatedBackpacks(),
     BeyondDimensions();
 

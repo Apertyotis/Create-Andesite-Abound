@@ -7,6 +7,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Cancellable;
 import com.mrh0.createaddition.blocks.rolling_mill.RollingMillBlockEntity;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -14,6 +17,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.List;
 
 @Mixin(value = RollingMillBlockEntity.class, remap = false)
 public abstract class RollingMillBlockEntityMixin {
@@ -53,5 +58,10 @@ public abstract class RollingMillBlockEntityMixin {
     @Inject(method = "getProcessingDuration", at = @At("RETURN"), cancellable = true)
     private static void scaledDuration(CallbackInfoReturnable<Integer> cir) {
         cir.setReturnValue(cir.getReturnValue() * 16);
+    }
+
+    @Inject(method = "addBehaviours", at = @At("TAIL"))
+    private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
+        behaviours.add(new OwnerBehaviour((SmartBlockEntity)(Object) this));
     }
 }

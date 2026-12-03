@@ -6,11 +6,13 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity.FuelType;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.fluid.SmartFluidTank;
 import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.AllRecipeTypes;
 import net.apertyotis.createandesiteabound.content.burner.LiquidBurningRecipe;
 import net.apertyotis.createandesiteabound.content.burner.LiquidBurningRecipeWrapper;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -31,6 +33,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.List;
 import java.util.Optional;
 
 @Mixin(value = BlazeBurnerBlockEntity.class, remap = false)
@@ -88,7 +91,7 @@ public abstract class BlazeBurnerBlockEntityMixin extends SmartBlockEntity {
     private Optional<LiquidBurningRecipe> caa$findRecipe(FluidStack fluid) {
         if (level == null)
             return Optional.empty();
-        LiquidBurningRecipeWrapper wrapper = new LiquidBurningRecipeWrapper(fluid);
+        LiquidBurningRecipeWrapper wrapper = new LiquidBurningRecipeWrapper((BlazeBurnerBlockEntity)(Object) this, fluid);
         RecipeType<LiquidBurningRecipe> type = AllRecipeTypes.LIQUID_BURNING.type();
         return level.getRecipeManager().getRecipeFor(type, wrapper, level);
     }
@@ -169,5 +172,10 @@ public abstract class BlazeBurnerBlockEntityMixin extends SmartBlockEntity {
     public void invalidate() {
         super.invalidate();
         caa$tankCapacity.invalidate();
+    }
+
+    @Inject(method = "addBehaviours", at = @At("TAIL"))
+    private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
+        behaviours.add(new OwnerBehaviour(this));
     }
 }

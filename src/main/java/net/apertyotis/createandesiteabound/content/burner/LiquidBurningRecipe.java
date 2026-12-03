@@ -2,6 +2,7 @@ package net.apertyotis.createandesiteabound.content.burner;
 
 import com.simibubi.create.foundation.fluid.FluidIngredient;
 import net.apertyotis.createandesiteabound.AllRecipeTypes;
+import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
@@ -43,7 +44,9 @@ public class LiquidBurningRecipe implements Recipe<LiquidBurningRecipeWrapper> {
 
     @Override
     public boolean matches(LiquidBurningRecipeWrapper wrapper, Level level) {
-        return !wrapper.isEmpty() && fluidIngredient.test(wrapper.getFluid());
+        if (wrapper.isEmpty() || !fluidIngredient.test(wrapper.getFluid()))
+            return false;
+        return ResearchData.canExecuteRecipe(wrapper.getOwner(), id);
     }
 
     @Override

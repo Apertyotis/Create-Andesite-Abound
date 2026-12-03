@@ -3,11 +3,18 @@ package net.apertyotis.createandesiteabound.mixin.createoreexcavation;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.kinetics.base.IRotate;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.tom.createores.block.entity.ExcavatingBlockEntity;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.List;
 
 @Mixin(value = ExcavatingBlockEntity.class, remap = false)
 public abstract class ExcavatingBlockEntityMixin {
@@ -48,5 +55,10 @@ public abstract class ExcavatingBlockEntityMixin {
     )
     private float fixedSpeedValue2(IRotate.SpeedLevel instance, Operation<Float> original) {
         return 256;
+    }
+
+    @Inject(method = "addBehaviours", at = @At("TAIL"))
+    private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
+        behaviours.add(new OwnerBehaviour((SmartBlockEntity)(Object) this));
     }
 }
