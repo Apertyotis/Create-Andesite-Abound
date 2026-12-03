@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -106,7 +107,7 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
                     owner = id;
                 }
             }
-        } else if (placer instanceof ServerPlayer) {
+        } else if ((placer instanceof ServerPlayer) && !(placer instanceof FakePlayer)) {
             owner = placer.getUUID();
         }
     }

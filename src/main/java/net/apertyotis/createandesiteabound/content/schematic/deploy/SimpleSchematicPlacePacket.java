@@ -6,6 +6,7 @@ import com.simibubi.create.foundation.networking.SimplePacketBase;
 import com.simibubi.create.foundation.utility.BlockHelper;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import net.apertyotis.createandesiteabound.content.schematic.StructureHelper;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.apertyotis.createandesiteabound.foundation.PathHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -93,6 +94,9 @@ public class SimpleSchematicPlacePacket extends SimplePacketBase {
                     CompoundTag data = BlockHelper.prepareBlockEntityData(state, blockEntity);
                     StructureHelper.simpleBeltRotate(state, blockEntity, data, rotation);
                     StructureHelper.placeSchematicBlockUnlimited(world, state, pos, null, data);
+                    if (OwnerBehaviour.TARGET_BLOCKS.contains(state.getBlock().getClass())) {
+                        OwnerBehaviour.setPlacedBy(world, pos, player);
+                    }
                 }, (pos, entity) -> world.addFreshEntity(entity));
             }
 
