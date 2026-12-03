@@ -139,6 +139,7 @@
     "minecraft.noclip.StandingAndWallBlockItemMixin",
     "minecraft.player.GameTypeMixin",
     "minecraft.player.PlayerMixin",
+    "minecraft.recipe.RecipeManagerMixin",
     "suppementaries.FaucetBlockTileAccessor",
     "suppementaries.FaucetBlockTileMixin",
     "suppementaries.FluidsUtilImplMixin"
