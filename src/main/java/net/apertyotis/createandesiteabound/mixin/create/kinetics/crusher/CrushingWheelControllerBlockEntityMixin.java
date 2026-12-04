@@ -1,11 +1,14 @@
 package net.apertyotis.createandesiteabound.mixin.create.kinetics.crusher;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.simibubi.create.content.kinetics.crusher.CrushingWheelControllerBlockEntity;
 import com.simibubi.create.content.processing.recipe.ProcessingInventory;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.apertyotis.createandesiteabound.AllConfigs;
+import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
@@ -98,5 +101,12 @@ public abstract class CrushingWheelControllerBlockEntityMixin extends SmartBlock
     @Inject(method = "addBehaviours", at = @At("TAIL"))
     private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
         behaviours.add(new OwnerBehaviour(this));
+    }
+
+    @WrapMethod(method = "findRecipe")
+    private Optional<ProcessingRecipe<RecipeWrapper>> matchesTechnology(
+        Operation<Optional<ProcessingRecipe<RecipeWrapper>>> original
+    ) {
+        return CallerContext.getWithContext(this, original::call);
     }
 }

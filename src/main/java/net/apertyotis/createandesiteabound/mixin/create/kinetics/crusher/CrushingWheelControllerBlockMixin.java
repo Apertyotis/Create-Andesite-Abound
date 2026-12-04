@@ -1,28 +1,35 @@
 package net.apertyotis.createandesiteabound.mixin.create.kinetics.crusher;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.simibubi.create.content.kinetics.crusher.CrushingWheelBlockEntity;
 import com.simibubi.create.content.kinetics.crusher.CrushingWheelControllerBlock;
+import com.simibubi.create.content.kinetics.crusher.CrushingWheelControllerBlockEntity;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.DirectionalBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
-
-import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = CrushingWheelControllerBlock.class, remap = false)
-public abstract class CrushingWheelControllerBlockMixin extends DirectionalBlock {
-    protected CrushingWheelControllerBlockMixin(Properties p_52591_) {
-        super(p_52591_);
-    }
-
-    @Override
-    @ParametersAreNonnullByDefault
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        super.setPlacedBy(level, pos, state, placer, stack);
-        OwnerBehaviour.setPlacedBy(level, pos, placer);
+public abstract class CrushingWheelControllerBlockMixin {
+    @WrapOperation(
+        method = "lambda$updateSpeed$1",
+        at = @At(
+            value = "INVOKE",
+            target = "Lcom/simibubi/create/content/kinetics/crusher/CrushingWheelBlockEntity;getSpeed()F",
+            ordinal = 0
+        )
+    )
+    private static float setPlacedBy(
+        CrushingWheelBlockEntity instance, Operation<Float> original,
+        @Local(argsOnly = true) CrushingWheelControllerBlockEntity be
+    ) {
+        float result = original.call(instance);
+        OwnerBehaviour behaviour = be.getBehaviour(OwnerBehaviour.TYPE);
+        if (behaviour != null) {
+            OwnerBehaviour otherBehaviour = instance.getBehaviour(OwnerBehaviour.TYPE);
+            behaviour.setOwner(otherBehaviour == null ? null : otherBehaviour.getOwner());
+        }
+        return result;
     }
 }

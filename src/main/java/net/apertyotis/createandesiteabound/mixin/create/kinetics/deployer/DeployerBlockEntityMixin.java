@@ -3,6 +3,7 @@ package net.apertyotis.createandesiteabound.mixin.create.kinetics.deployer;
 import com.llamalad7.mixinextras.expression.Definition;
 import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Cancellable;
@@ -13,11 +14,14 @@ import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import net.apertyotis.createandesiteabound.AllConfigs;
+import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.objectweb.asm.Opcodes;
@@ -142,5 +146,10 @@ public abstract class DeployerBlockEntityMixin extends KineticBlockEntity {
     @Inject(method = "addBehaviours", at = @At("TAIL"))
     private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
         behaviours.add(new OwnerBehaviour(this));
+    }
+
+    @WrapMethod(method = "getRecipe")
+    private Recipe<? extends Container> matchesTechnology(ItemStack stack, Operation<Recipe<? extends Container>> original) {
+        return CallerContext.getWithContext(this, () -> original.call(stack));
     }
 }

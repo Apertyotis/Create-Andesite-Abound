@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableSet;
 import com.simibubi.create.content.fluids.drain.ItemDrainBlock;
 import com.simibubi.create.content.fluids.spout.SpoutBlock;
 import com.simibubi.create.content.kinetics.crafter.MechanicalCrafterBlock;
+import com.simibubi.create.content.kinetics.crusher.CrushingWheelBlock;
 import com.simibubi.create.content.kinetics.crusher.CrushingWheelControllerBlock;
 import com.simibubi.create.content.kinetics.deployer.DeployerBlock;
 import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
@@ -39,7 +40,7 @@ public class OwnerBehaviour extends BlockEntityBehaviour {
     static {
         ImmutableSet.Builder<Class<?>> builder = ImmutableSet.builder();
         builder.add(
-            EncasedFanBlock.class, ItemDrainBlock.class, MillstoneBlock.class,
+            EncasedFanBlock.class, ItemDrainBlock.class, MillstoneBlock.class, CrushingWheelBlock.class,
             CrushingWheelControllerBlock.class, MechanicalPressBlock.class, MechanicalMixerBlock.class,
             SpoutBlock.class, DeployerBlock.class, SawBlock.class, MechanicalCrafterBlock.class
         );
@@ -54,6 +55,10 @@ public class OwnerBehaviour extends BlockEntityBehaviour {
 
     public OwnerBehaviour(SmartBlockEntity be) {
         super(be);
+    }
+
+    public void setOwner(UUID id) {
+        owner = id;
     }
 
     public UUID getOwner() {

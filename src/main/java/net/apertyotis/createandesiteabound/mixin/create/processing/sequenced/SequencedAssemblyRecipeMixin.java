@@ -26,6 +26,7 @@ public abstract class SequencedAssemblyRecipeMixin {
     @Inject(method = "appliesTo", at = @At("HEAD"), cancellable = true)
     private void exactlyAppliesTo(ItemStack input, CallbackInfoReturnable<Boolean> cir) {
         // 输入是否为半成品
+        // noinspection DataFlowIssue
         boolean incomplete = input.hasTag() && input.getTag().contains("SequencedAssembly");
         // 输入是否匹配起始加工原料
         boolean matchStart = ingredient.test(input);

@@ -3,6 +3,8 @@ package net.apertyotis.createandesiteabound.mixin.create.kinetics.mixer;
 import com.llamalad7.mixinextras.expression.Definition;
 import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.kinetics.mixer.MechanicalMixerBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinOperatingBlockEntity;
@@ -11,11 +13,13 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
 import com.simibubi.create.foundation.utility.Couple;
 import net.apertyotis.createandesiteabound.AllConfigs;
+import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,6 +30,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Mixin(value = MechanicalMixerBlockEntity.class, remap = false)
 public abstract class MixerBlockEntityMixin extends BasinOperatingBlockEntity {
@@ -84,5 +89,18 @@ public abstract class MixerBlockEntityMixin extends BasinOperatingBlockEntity {
     @Inject(method = "addBehaviours", at = @At("TAIL"))
     private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
         behaviours.add(new OwnerBehaviour(this));
+    }
+
+    @WrapOperation(
+        method = "getMatchingRecipes",
+        at = @At(
+            value = "INVOKE",
+            target = "Lcom/simibubi/create/content/kinetics/mixer/MechanicalMixerBlockEntity;matchBasinRecipe(Lnet/minecraft/world/item/crafting/Recipe;)Z"
+        )
+    )
+    private boolean matchesTechnology(MechanicalMixerBlockEntity be, Recipe<?> recipe, Operation<Boolean> original) {
+        OwnerBehaviour behaviour = be.getBehaviour(OwnerBehaviour.TYPE);
+        UUID owner = behaviour == null ? null : behaviour.getOwner();
+        return ResearchData.canExecuteRecipe(level, owner, recipe.getId()) && original.call(be, recipe);
     }
 }

@@ -1,14 +1,18 @@
 package net.apertyotis.createandesiteabound.mixin.create.fluids.spout;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.simibubi.create.api.behaviour.BlockSpoutingBehaviour;
 import com.simibubi.create.content.fluids.spout.SpoutBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
+import com.simibubi.create.content.kinetics.belt.behaviour.BeltProcessingBehaviour;
 import com.simibubi.create.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
 import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.apertyotis.createandesiteabound.AllConfigs;
+import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.apertyotis.createandesiteabound.mixin.create.kinetics.belt.BeltInventoryAccessor;
 import net.minecraft.core.BlockPos;
@@ -23,6 +27,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 @Mixin(value = SpoutBlockEntity.class, remap = false)
 public abstract class SpoutBlockEntityMixin extends SmartBlockEntity {
@@ -104,5 +109,32 @@ public abstract class SpoutBlockEntityMixin extends SmartBlockEntity {
     @Inject(method = "addBehaviours", at = @At("TAIL"))
     private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
         behaviours.add(new OwnerBehaviour(this));
+    }
+
+    @WrapMethod(method = "onItemReceived")
+    private BeltProcessingBehaviour.ProcessingResult matchesTechnology1(
+        TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler,
+        Operation<BeltProcessingBehaviour.ProcessingResult> original
+    ) {
+        return CallerContext.getWithContext(this, () -> original.call(transported, handler));
+    }
+
+    @WrapMethod(method = "whenItemHeld")
+    private BeltProcessingBehaviour.ProcessingResult matchesTechnology2(
+        TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler,
+        Operation<BeltProcessingBehaviour.ProcessingResult> original
+    ) {
+        return CallerContext.getWithContext(this, () -> original.call(transported, handler));
+    }
+
+    @WrapOperation(
+        method = "tick",
+        at = @At(
+            value = "INVOKE",
+            target = "Lcom/simibubi/create/api/behaviour/BlockSpoutingBehaviour;forEach(Ljava/util/function/Consumer;)V"
+        )
+    )
+    private void matchesTechnology(Consumer<? super BlockSpoutingBehaviour> accept, Operation<Void> original) {
+        CallerContext.withContext(this, () -> original.call(accept));
     }
 }
