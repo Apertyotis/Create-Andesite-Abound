@@ -13,6 +13,7 @@
   "block.createandesiteabound.fluid_vessel.tooltip.behaviour3": "_M-Click_ in Survival mode to get empty canisters.",
   "block.createandesiteabound.fluid_vessel.tooltip.condition4": "Self-destruction",
   "block.createandesiteabound.fluid_vessel.tooltip.behaviour4": "_Empty canisters_ cannot exist as dropped items.",
+  "block.createandesiteabound.lab": "Lab",
   "item.createandesiteabound.simple_schematic": "Engineering Set",
   "item.createandesiteabound.simple_schematic.temp": "Temporary Engineering Set",
   "item.createandesiteabound.simple_wrapper": "Engineering Set Housing",

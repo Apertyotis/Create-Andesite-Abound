@@ -8,6 +8,7 @@ import com.simibubi.create.foundation.utility.Pair;
 import net.apertyotis.createandesiteabound.content.research.data.PlayerResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchProgress;
+import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -50,7 +51,7 @@ public class ResearchCommand {
                     Player player = EntityArgument.getPlayer(s, "player");
                     ResourceLocation id = ResourceLocationArgument.getId(s, "researchId");
                     ResearchProgress progress = ResearchData.getProgress(player.level(), player.getUUID(), id);
-                    if (progress != null) {
+                    if (progress != ResearchProgress.DUMMY) {
                         if (progress.isComplete()) {
                             source.sendSuccess(() -> Component.literal("Complete"), false);
                         } else {
@@ -74,6 +75,31 @@ public class ResearchCommand {
                                 }
                             }
                             source.sendSuccess(() -> component, false);
+                        }
+                    } else if (ResearchData.isResearchTarget(player.level(), player.getUUID(), id)) {
+                        TechTreeManager.Node node = TechTreeManager.getTechNode(player.level(), id);
+                        if (node != null) {
+                            MutableComponent component = Component.literal("Working in progress. Remaining:");
+                            for (Pair<Ingredient, Integer> pair: node.recipe.ingredients) {
+                                int remaining = pair.getSecond();
+                                if (remaining > 0) {
+                                    String name = pair.getFirst().getItems()[0].getDisplayName().getString();
+                                    String msg = "  x" + remaining + " " + name;
+                                    component.append("\n").append(msg);
+                                }
+                            }
+                            for (FluidIngredient ingredient: node.recipe.fluidIngredients) {
+                                int remaining = ingredient.getRequiredAmount();
+                                if (remaining > 0) {
+                                    String name = ingredient.getMatchingFluidStacks().get(0).getDisplayName().getString();
+                                    String msg = "  " + remaining + "mB " + name;
+                                    component.append("\n").append(msg);
+                                }
+                            }
+                            source.sendSuccess(() -> component, false);
+                        } else {
+                            source.sendFailure(Component.literal("Invalid researchId"));
+                            return 0;
                         }
                     } else {
                         source.sendSuccess(() -> Component.literal("Not started"), false);

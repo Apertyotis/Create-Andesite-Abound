@@ -18,7 +18,7 @@ public class ResearchData extends SavedData {
     public static final String SAVED_DATA_NAME = "caa_research";
 
     private final Map<UUID, PlayerResearchData> allPlayerResearchData = new HashMap<>();
-    private static boolean needsValidation = false;
+    private static boolean needsValidation = true;
 
     public static ResearchData get(Level level) {
         if (level instanceof ServerLevel serverLevel) {
