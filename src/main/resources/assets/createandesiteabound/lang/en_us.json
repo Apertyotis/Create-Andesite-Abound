@@ -101,6 +101,8 @@
   "caa.note.hint_1": "L/R Click: Open/Back",
   "caa.note.hint_2": "(Ctrl+)Scroll: Page",
 
+  "caa.research.complete": "Research [%s] completed!",
+
   "caa.config.qol.title": "QoL",
   "caa.config.tweaks.belt_funnel_detection_tweak": "Belt Funnel Detection Tweak",
   "caa.config.tweaks.belt_funnel_detection_tweak.1": "Allows funnels to extract items positioned exactly at the center of a belt.",

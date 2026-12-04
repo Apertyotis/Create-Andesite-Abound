@@ -50,6 +50,10 @@ public class PlayerResearchData {
         }
     }
 
+    public Map<ResourceLocation, ResearchProgress> getResearches() {
+        return research;
+    }
+
     public List<ResourceLocation> getResearchQueue() {
         return researchQueue;
     }
@@ -60,6 +64,15 @@ public class PlayerResearchData {
         researchQueue.add(id);
         setDirty(level);
         return true;
+    }
+
+    public void researchQueueRemove(Level level, ResourceLocation id) {
+        for (int i = 0; i < researchQueue.size(); i++) {
+            if (researchQueue.get(i).equals(id)) {
+                researchQueueRemove(level, i);
+                return;
+            }
+        }
     }
 
     public void researchQueueRemove(Level level, int index) {
@@ -107,7 +120,7 @@ public class PlayerResearchData {
         PlayerResearchData data = new PlayerResearchData();
         ListTag list1 = compoundTag.getList("Data", Tag.TAG_COMPOUND);
         for (Tag tag: list1) {
-            ResourceLocation id = new ResourceLocation(((CompoundTag) tag).getString("id"));
+            ResourceLocation id = new ResourceLocation(((CompoundTag) tag).getString("Id"));
             TechTreeManager.Node node = TechTreeManager.getTechNode(level, id);
             if (node != null) {
                 ResearchProgress progress = ResearchProgress.deserialize((CompoundTag) tag, node.recipe);
@@ -125,7 +138,7 @@ public class PlayerResearchData {
         ListTag list1 = new ListTag();
         for (var entry: research.entrySet()) {
             CompoundTag researchTag = entry.getValue().serialize(new CompoundTag());
-            tag.putString("id", entry.getKey().toString());
+            researchTag.putString("Id", entry.getKey().toString());
             list1.add(researchTag);
         }
         tag.put("Data", list1);

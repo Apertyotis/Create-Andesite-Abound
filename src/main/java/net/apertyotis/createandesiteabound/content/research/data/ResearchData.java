@@ -63,11 +63,29 @@ public class ResearchData extends SavedData {
         return getProgress(level, player, id).isComplete();
     }
 
+    public static void setResearchComplete(Level level, UUID player, ResourceLocation id, boolean complete) {
+        PlayerResearchData playerData = getOrCreatePlayerData(level, player);
+        if (playerData == null)
+            return;
+        if (complete)
+            playerData.research.put(id, ResearchProgress.COMPLETE);
+        else
+            playerData.research.remove(id);
+        playerData.setDirty(level);
+    }
+
     public static boolean canPlayerResearch(Level level, UUID player, ResourceLocation id) {
-        PlayerResearchData playerData = getPlayerData(level, player);
+        PlayerResearchData playerData = getOrCreatePlayerData(level, player);
         if (playerData == null)
             return false;
         return playerData.canPlayerResearch(level, id);
+    }
+
+    public static boolean isResearchTarget(Level level, UUID player, ResourceLocation id) {
+        PlayerResearchData data = getPlayerData(level, player);
+        if (data == null || data.researchQueue.isEmpty())
+            return false;
+        return data.researchQueue.get(0).equals(id);
     }
 
     public static boolean canExecuteRecipe(Level level, UUID player, ResourceLocation id) {
@@ -95,7 +113,7 @@ public class ResearchData extends SavedData {
         ListTag list = new ListTag();
         for (var entry: allPlayerResearchData.entrySet()) {
             CompoundTag researchTag = entry.getValue().serialize(new CompoundTag());
-            researchTag.putUUID("Id", entry.getKey());
+            researchTag.putUUID("Owner", entry.getKey());
             list.add(researchTag);
         }
         tag.put("Data", list);
@@ -106,7 +124,7 @@ public class ResearchData extends SavedData {
         ListTag list = compoundTag.getList("Data", Tag.TAG_COMPOUND);
         ResearchData researchData = new ResearchData();
         for (Tag tag: list) {
-            UUID id = ((CompoundTag) tag).getUUID("Id");
+            UUID id = ((CompoundTag) tag).getUUID("Owner");
             PlayerResearchData data = PlayerResearchData.deserialize(level, (CompoundTag) tag);
             researchData.allPlayerResearchData.put(id, data);
         }

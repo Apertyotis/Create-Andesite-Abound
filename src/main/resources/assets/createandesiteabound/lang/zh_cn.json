@@ -89,6 +89,8 @@
   "caa.note.hint_1": "左/右键: 打开/返回",
   "caa.note.hint_2": "(Ctrl+)滚轮: 翻页",
 
+  "caa.research.complete": "[%s] 研究完成！",
+
   "caa.config.client.title": "客户端",
   "caa.config.keep_flying_on_ground": "落地不退出飞行",
   "caa.config.keep_flying_on_ground.1": "防止玩家落地自动退出飞行。",

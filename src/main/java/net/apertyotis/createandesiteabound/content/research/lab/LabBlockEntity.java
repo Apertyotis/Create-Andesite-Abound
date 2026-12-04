@@ -7,14 +7,17 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import net.apertyotis.createandesiteabound.content.research.data.PlayerResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchProgress;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -132,7 +135,7 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         if (--researchCooldown > 0)
             return;
         researchCooldown = RESEARCH_RATE;
-        if (recipeId == null)
+        if (recipeId == null || !ResearchData.isResearchTarget(level, owner, recipeId))
             nextResearch();
         if (recipeId == null || (inventory.itemStack.isEmpty() && tank.fluidStack.isEmpty()))
             return;
@@ -166,7 +169,18 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
             queueSync();
         }
         if (progress.isComplete()) {
+            onComplete();
             nextResearch();
+        }
+    }
+
+    private void onComplete() {
+        // noinspection DataFlowIssue
+        Player player = level.getPlayerByUUID(owner);
+        if (player != null) {
+            String key = recipeId.getNamespace() + ".research." + recipeId.getPath() + ".title";
+            String name = I18n.exists(key) ? I18n.get(key) : recipeId.getPath();
+            player.displayClientMessage(Component.translatable("caa.research.complete", name), false);
         }
     }
 

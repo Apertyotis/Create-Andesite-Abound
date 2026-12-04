@@ -78,8 +78,8 @@ public class TechTreeManager implements ResourceManagerReloadListener {
             } else for (ResourceLocation id: recipe.dependencies) {
                 Node parent = research2node.get(id);
                 if (parent != null) {
-                    node.addParent(parent);
-                    parent.addChild(node);
+                    node.parents.add(parent);
+                    parent.children.add(node);
                 }
             }
         }
@@ -106,20 +106,8 @@ public class TechTreeManager implements ResourceManagerReloadListener {
     }
 
     public static class Node {
-        public List<Node> parents;
-        public List<Node> children;
+        public List<Node> parents = new ArrayList<>();
+        public List<Node> children = new ArrayList<>();
         public ResearchRecipe recipe;
-
-        public void addParent(Node node) {
-            if (parents == null)
-                parents = new ArrayList<>();
-            parents.add(node);
-        }
-
-        public void addChild(Node node) {
-            if (children == null)
-                children = new ArrayList<>();
-            children.add(node);
-        }
     }
 }

@@ -22,8 +22,12 @@ public class ResearchProgress {
     private int submittedTime = 0;
 
     public static final ResearchProgress DUMMY = new ResearchProgress();
+    public static final ResearchProgress COMPLETE = new ResearchProgress();
+    static {
+        COMPLETE.complete = true;
+    }
 
-    private ResearchProgress() {}
+    ResearchProgress() {}
 
     public static ResearchProgress create(ResearchRecipe recipe) {
         ResearchProgress progress = new ResearchProgress();
@@ -129,6 +133,18 @@ public class ResearchProgress {
             updateComplete();
             setDirty(level);
         }
+    }
+
+    public int[] getItems() {
+        return items;
+    }
+
+    public int[] getFluids() {
+        return fluids;
+    }
+
+    public ResearchRecipe getRecipe() {
+        return cachedRecipe;
     }
 
     public static ResearchProgress deserialize(CompoundTag tag, ResearchRecipe recipe) {
