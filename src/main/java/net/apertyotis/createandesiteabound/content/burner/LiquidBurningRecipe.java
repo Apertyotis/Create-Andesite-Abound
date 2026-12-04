@@ -46,7 +46,7 @@ public class LiquidBurningRecipe implements Recipe<LiquidBurningRecipeWrapper> {
     public boolean matches(LiquidBurningRecipeWrapper wrapper, Level level) {
         if (wrapper.isEmpty() || !fluidIngredient.test(wrapper.getFluid()))
             return false;
-        return ResearchData.canExecuteRecipe(wrapper.getOwner(), id);
+        return ResearchData.canExecuteRecipe(level, wrapper.getOwner(), id);
     }
 
     @Override

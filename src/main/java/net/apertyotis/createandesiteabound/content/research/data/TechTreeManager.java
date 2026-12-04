@@ -1,70 +1,68 @@
 package net.apertyotis.createandesiteabound.content.research.data;
 
 import net.apertyotis.createandesiteabound.AllRecipeTypes;
-import net.apertyotis.createandesiteabound.CreateAndesiteAbound;
 import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipe;
 import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
-import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.util.thread.SidedThreadGroups;
-import net.minecraftforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Mod.EventBusSubscriber(modid = CreateAndesiteAbound.MOD_ID)
-public class TechTreeManager extends SimplePreparableReloadListener<Object> {
+import static net.apertyotis.createandesiteabound.CreateAndesiteAbound.MOD_ID;
 
-    public static final TechTreeManager INSTANCE = new TechTreeManager();
+@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.DEDICATED_SERVER)
+public class TechTreeManager implements ResourceManagerReloadListener {
+
+    public static final TechTreeManager SERVER_INSTANCE = new TechTreeManager();
+    public static final TechTreeManager CLIENT_INSTANCE = new TechTreeManager();
 
     private List<Node> rootNodes;
     private Map<ResourceLocation, Node> research2node;
     private Map<ResourceLocation, ResourceLocation> recipe2research;
     private boolean dirty = true;
 
+    public static TechTreeManager getInstance(@NotNull Level level) {
+        TechTreeManager instance = level instanceof ServerLevel ? SERVER_INSTANCE : CLIENT_INSTANCE;
+        instance.init(level);
+        return instance;
+    }
+
     @SubscribeEvent
     public static void onAddReloadListener(AddReloadListenerEvent event) {
-        event.addListener(INSTANCE);
+        event.addListener(SERVER_INSTANCE);
     }
 
     @Override
-    @ParametersAreNonnullByDefault
-    protected @NotNull Object prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
-        return 0;
-    }
-
-    @Override
-    @ParametersAreNonnullByDefault
-    protected void apply(Object ignored, ResourceManager resourceManager, ProfilerFiller profiler) {
-        dirty = true;
+    public void onResourceManagerReload(@NotNull ResourceManager manager) {
+        setDirty();
         ResearchData.onReload();
     }
 
-    public void init() {
+    public void setDirty() {
+        dirty = true;
+    }
+
+    private void init(Level level) {
         if (!dirty)
             return;
         dirty = false;
-        if (Thread.currentThread().getThreadGroup() != SidedThreadGroups.SERVER)
-            return;
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null)
-            return;
         rootNodes = new ArrayList<>();
         research2node = new HashMap<>();
         recipe2research = new HashMap<>();
         List<ResearchRecipe> recipes = CallerContext.getWithContext(0,
-            () -> server.getRecipeManager().getAllRecipesFor(AllRecipeTypes.RESEARCH.type()));
+            () -> level.getRecipeManager().getAllRecipesFor(AllRecipeTypes.RESEARCH.type()));
         for(ResearchRecipe recipe: recipes) {
             Node node = new Node();
             research2node.put(recipe.id, node);
@@ -87,23 +85,23 @@ public class TechTreeManager extends SimplePreparableReloadListener<Object> {
         }
     }
 
-    public @Nullable List<Node> getRootNodes() {
-        init();
-        return rootNodes;
+    public static @Nullable List<Node> getRootNodes(Level level) {
+        TechTreeManager instance = getInstance(level);
+        return instance.rootNodes;
     }
 
-    public @Nullable ResourceLocation belongsToWhichResearch(ResourceLocation id) {
-        init();
-        return recipe2research.get(id);
+    public static @Nullable ResourceLocation belongsToWhichResearch(Level level, ResourceLocation id) {
+        TechTreeManager instance = getInstance(level);
+        return instance.recipe2research.get(id);
     }
 
-    public @Nullable Node getTechNode(ResourceLocation id) {
-        init();
-        return research2node.get(id);
+    public static @Nullable Node getTechNode(Level level, ResourceLocation id) {
+        TechTreeManager instance = getInstance(level);
+        return instance.research2node.get(id);
     }
 
-    public boolean isValidTech(ResourceLocation id) {
-        Node node = getTechNode(id);
+    public static boolean isValidTech(Level level, ResourceLocation id) {
+        Node node = getTechNode(level, id);
         return node != null;
     }
 

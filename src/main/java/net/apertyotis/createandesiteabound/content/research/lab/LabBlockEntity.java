@@ -136,7 +136,7 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
             nextResearch();
         if (recipeId == null || (inventory.itemStack.isEmpty() && tank.fluidStack.isEmpty()))
             return;
-        ResearchProgress progress = ResearchData.getProgress(owner, recipeId);
+        ResearchProgress progress = ResearchData.getProgress(level, owner, recipeId);
         if (progress == ResearchProgress.DUMMY || progress.isComplete()) {
             nextResearch();
             return;
@@ -156,7 +156,7 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
             return;
         int target = progress.calcTargetAmount(RESEARCH_RATE, index);
         target = Math.min(target, forItems ? inventory.itemStack.getCount() : tank.fluidStack.getAmount());
-        progress.submit(index, target, RESEARCH_RATE);
+        progress.submit(level, index, target, RESEARCH_RATE);
         if (target > 0) {
             if (forItems) {
                 inventory.itemStack.shrink(target);
@@ -177,9 +177,9 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
             changed = true;
         }
         if (owner != null) {
-            PlayerResearchData data = ResearchData.getPlayerData(owner);
+            PlayerResearchData data = ResearchData.getPlayerData(level, owner);
             if (data != null) {
-                recipeId = data.getIncompleteResearchAndStart();
+                recipeId = data.getIncompleteResearchAndStart(level);
                 if (recipeId != null)
                     changed = true;
             }

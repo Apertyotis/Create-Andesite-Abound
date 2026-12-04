@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.fluids.FluidStack;
 
 public class ResearchProgress {
@@ -105,7 +106,7 @@ public class ResearchProgress {
         return (int) target;
     }
 
-    public void submit(int index, int amount, int time) {
+    public void submit(Level level, int index, int amount, int time) {
         if (isComplete() || cachedRecipe == null || amount < 0)
             return;
         int size1 = cachedRecipe.ingredients.size();
@@ -117,7 +118,7 @@ public class ResearchProgress {
             if (items[index] >= max)
                 completeItemEntries++;
             updateComplete();
-            setDirty();
+            setDirty(level);
         } else if (index >= size1 && index < size1 + size2) {
             index -= size1;
             int max = cachedRecipe.fluidIngredients.get(index).getRequiredAmount();
@@ -126,7 +127,7 @@ public class ResearchProgress {
             if (fluids[index] >= max)
                 completeFluidEntries++;
             updateComplete();
-            setDirty();
+            setDirty(level);
         }
     }
 
@@ -174,8 +175,8 @@ public class ResearchProgress {
         return tag;
     }
 
-    public void setDirty() {
-        ResearchData data = ResearchData.get();
+    public void setDirty(Level level) {
+        ResearchData data = ResearchData.get(level);
         if (data != null)
             data.setDirty();
     }

@@ -10,6 +10,7 @@ import net.apertyotis.createandesiteabound.AllItems;
 import net.apertyotis.createandesiteabound.CreateAndesiteAbound;
 import net.apertyotis.createandesiteabound.content.note.RichNoteClientHandler;
 import net.apertyotis.createandesiteabound.content.note.RichNoteTooltipComponent;
+import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.ChecklistTooltipComponent;
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.SimpleWrapperItem;
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.SimpleWrapperTooltipHandler;
@@ -168,6 +169,11 @@ public class ClientEvents {
         buffer.draw();
         RenderSystem.enableCull();
         ms.popPose();
+    }
+
+    @SubscribeEvent
+    public static void onRecipeUpdated(RecipesUpdatedEvent event) {
+        TechTreeManager.CLIENT_INSTANCE.setDirty();
     }
 
     @Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)

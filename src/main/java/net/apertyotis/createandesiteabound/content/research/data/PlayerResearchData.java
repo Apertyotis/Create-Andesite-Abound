@@ -2,6 +2,7 @@ package net.apertyotis.createandesiteabound.content.research.data;
 
 import net.minecraft.nbt.*;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 
 import java.util.*;
 
@@ -11,8 +12,8 @@ public class PlayerResearchData {
     final Map<ResourceLocation, ResearchProgress> research = new HashMap<>();
     final List<ResourceLocation> researchQueue = new ArrayList<>(QUEUE_MAX_SIZE);
 
-    public boolean canPlayerResearch(ResourceLocation id) {
-        TechTreeManager.Node node = TechTreeManager.INSTANCE.getTechNode(id);
+    public boolean canPlayerResearch(Level level, ResourceLocation id) {
+        TechTreeManager.Node node = TechTreeManager.getTechNode(level, id);
         if (node == null)
             return false;
         for (TechTreeManager.Node parent: node.parents) {
@@ -24,28 +25,28 @@ public class PlayerResearchData {
         return true;
     }
 
-    public ResourceLocation getIncompleteResearchAndStart() {
+    public ResourceLocation getIncompleteResearchAndStart(Level level) {
         var it = researchQueue.iterator();
         while (it.hasNext()) {
             ResourceLocation id= it.next();
             ResearchProgress progress = research.get(id);
             if (progress != null && progress.isComplete()) {
                 it.remove();
-                setDirty();
+                setDirty(level);
             } else {
-                startResearch(id);
+                startResearch(level, id);
                 return id;
             }
         }
         return null;
     }
 
-    private void startResearch(ResourceLocation id) {
-        TechTreeManager.Node node = TechTreeManager.INSTANCE.getTechNode(id);
+    private void startResearch(Level level, ResourceLocation id) {
+        TechTreeManager.Node node = TechTreeManager.getTechNode(level, id);
         if (node != null) {
             ResearchProgress progress = ResearchProgress.create(node.recipe);
             research.put(id, progress);
-            setDirty();
+            setDirty(level);
         }
     }
 
@@ -53,25 +54,26 @@ public class PlayerResearchData {
         return researchQueue;
     }
 
-    public boolean researchQueueAdd(ResourceLocation id) {
+    public boolean researchQueueAdd(Level level, ResourceLocation id) {
         if (researchQueue.size() >= QUEUE_MAX_SIZE || researchQueueContains(id))
             return false;
         researchQueue.add(id);
-        setDirty();
+        setDirty(level);
         return true;
     }
 
-    public void researchQueueRemove(int index) {
+    public void researchQueueRemove(Level level, int index) {
         if (index < 0 || index >= researchQueue.size())
             return;
         researchQueue.remove(index);
         while (index < researchQueue.size()) {
-            if (canPlayerResearch(researchQueue.get(index))) {
+            if (canPlayerResearch(level, researchQueue.get(index))) {
                 index++;
             } else {
                 researchQueue.remove(index);
             }
         }
+        setDirty(level);
     }
 
     public boolean researchQueueContains(ResourceLocation id) {
@@ -81,32 +83,32 @@ public class PlayerResearchData {
         return false;
     }
 
-    public void validate() {
+    public void validate(Level level) {
         var it1 = research.entrySet().iterator();
         while (it1.hasNext()) {
             ResourceLocation id = it1.next().getKey();
-            if (!TechTreeManager.INSTANCE.isValidTech(id)) {
+            if (!TechTreeManager.isValidTech(level, id)) {
                 it1.remove();
-                setDirty();
+                setDirty(level);
             }
         }
         var it2 = researchQueue.iterator();
         while (it2.hasNext()) {
             ResourceLocation id = it2.next();
-            if (!TechTreeManager.INSTANCE.isValidTech(id)) {
+            if (!TechTreeManager.isValidTech(level, id)) {
                 it2.remove();
-                setDirty();
+                setDirty(level);
             }
         }
     }
 
     @SuppressWarnings("removal")
-    public static PlayerResearchData deserialize(CompoundTag compoundTag) {
+    public static PlayerResearchData deserialize(Level level, CompoundTag compoundTag) {
         PlayerResearchData data = new PlayerResearchData();
         ListTag list1 = compoundTag.getList("Data", Tag.TAG_COMPOUND);
         for (Tag tag: list1) {
             ResourceLocation id = new ResourceLocation(((CompoundTag) tag).getString("id"));
-            TechTreeManager.Node node = TechTreeManager.INSTANCE.getTechNode(id);
+            TechTreeManager.Node node = TechTreeManager.getTechNode(level, id);
             if (node != null) {
                 ResearchProgress progress = ResearchProgress.deserialize((CompoundTag) tag, node.recipe);
                 data.research.put(id, progress);
@@ -135,8 +137,8 @@ public class PlayerResearchData {
         return tag;
     }
 
-    public void setDirty() {
-        ResearchData data = ResearchData.get();
+    public void setDirty(Level level) {
+        ResearchData data = ResearchData.get(level);
         if (data != null)
             data.setDirty();
     }

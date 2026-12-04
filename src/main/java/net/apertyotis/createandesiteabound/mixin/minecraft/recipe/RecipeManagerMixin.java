@@ -34,7 +34,7 @@ public abstract class RecipeManagerMixin {
             if (CallerContext.CONTEXT.get() instanceof SmartBlockEntity be) {
                 OwnerBehaviour behaviour = be.getBehaviour(OwnerBehaviour.TYPE);
                 UUID owner = behaviour == null ? null : behaviour.getOwner();
-                return ResearchData.canExecuteRecipe(owner, recipe.getId());
+                return ResearchData.canExecuteRecipe(level, owner, recipe.getId());
             }
             return true;
         });
@@ -49,7 +49,7 @@ public abstract class RecipeManagerMixin {
             if (CallerContext.CONTEXT.get() instanceof SmartBlockEntity be) {
                 OwnerBehaviour behaviour = be.getBehaviour(OwnerBehaviour.TYPE);
                 UUID owner = behaviour == null ? null : behaviour.getOwner();
-                return ResearchData.canExecuteRecipe(owner, recipe.getSecond().getId());
+                return ResearchData.canExecuteRecipe(level, owner, recipe.getSecond().getId());
             }
             return true;
         });
@@ -65,10 +65,10 @@ public abstract class RecipeManagerMixin {
     private Stream<Recipe<?>> matchesTechnology(
         Stream<Recipe<?>> instance, Predicate<Recipe<?>> predicate, Operation<Stream<Recipe<?>>> original
     ) {
-        if (CallerContext.CONTEXT.get() instanceof SmartBlockEntity be) {
+        if (CallerContext.CONTEXT.get() instanceof SmartBlockEntity be && be.getLevel() != null) {
             OwnerBehaviour behaviour = be.getBehaviour(OwnerBehaviour.TYPE);
             UUID owner = behaviour == null ? null : behaviour.getOwner();
-            predicate = predicate.and(recipe -> ResearchData.canExecuteRecipe(owner, recipe.getId()));
+            predicate = predicate.and(recipe -> ResearchData.canExecuteRecipe(be.getLevel(), owner, recipe.getId()));
         }
         return original.call(instance, predicate);
     }
@@ -81,11 +81,11 @@ public abstract class RecipeManagerMixin {
         )
     )
     private List<Recipe<?>> matchesTechnology(Collection<Recipe<?>> instance, Operation<List<Recipe<?>>> original) {
-        if (CallerContext.CONTEXT.get() instanceof SmartBlockEntity be) {
+        if (CallerContext.CONTEXT.get() instanceof SmartBlockEntity be && be.getLevel() != null) {
             OwnerBehaviour behaviour = be.getBehaviour(OwnerBehaviour.TYPE);
             UUID owner = behaviour == null ? null : behaviour.getOwner();
             return instance.stream()
-                .filter(recipe -> ResearchData.canExecuteRecipe(owner, recipe.getId()))
+                .filter(recipe -> ResearchData.canExecuteRecipe(be.getLevel(), owner, recipe.getId()))
                 .toList();
         } else {
             return original.call(instance);
