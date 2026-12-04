@@ -3,6 +3,7 @@ package net.apertyotis.createandesiteabound.content.research.data;
 import net.apertyotis.createandesiteabound.AllRecipeTypes;
 import net.apertyotis.createandesiteabound.CreateAndesiteAbound;
 import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipe;
+import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -62,7 +63,8 @@ public class TechTreeManager extends SimplePreparableReloadListener<Object> {
         rootNodes = new ArrayList<>();
         research2node = new HashMap<>();
         recipe2research = new HashMap<>();
-        List<ResearchRecipe> recipes = server.getRecipeManager().getAllRecipesFor(AllRecipeTypes.RESEARCH.type());
+        List<ResearchRecipe> recipes = CallerContext.getWithContext(0,
+            () -> server.getRecipeManager().getAllRecipesFor(AllRecipeTypes.RESEARCH.type()));
         for(ResearchRecipe recipe: recipes) {
             Node node = new Node();
             research2node.put(recipe.id, node);

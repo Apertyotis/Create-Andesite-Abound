@@ -49,12 +49,7 @@ public class ResearchData extends SavedData {
         ResearchData data = get();
         if (data == null)
             return null;
-        PlayerResearchData playerData = data.allPlayerResearchData.get(player);
-        if (playerData == null) {
-            data.allPlayerResearchData.put(player, new PlayerResearchData());
-            data.setDirty();
-        }
-        return playerData;
+        return data.allPlayerResearchData.computeIfAbsent(player, k -> new PlayerResearchData());
     }
 
     public static ResearchProgress getProgress(UUID player, ResourceLocation id) {
@@ -79,9 +74,10 @@ public class ResearchData extends SavedData {
     }
 
     public static boolean canExecuteRecipe(UUID player, ResourceLocation id) {
-        if (!TechTreeManager.INSTANCE.isValidTech(id))
-            return false;
-        return isResearchComplete(player, id);
+        ResourceLocation techId = TechTreeManager.INSTANCE.belongsToWhichResearch(id);
+        if (techId == null)
+            return true;
+        return isResearchComplete(player, techId);
     }
 
     public static void onReload() {

@@ -82,7 +82,8 @@ public class ResearchProgress {
             target = Math.min(pair.getSecond() - items[index], target);
             return Math.max(target, 0);
         } else if (index >= size1 && index < size1 + size2) {
-            FluidIngredient ingredient = cachedRecipe.fluidIngredients.get(index - size1);
+            index -= size1;
+            FluidIngredient ingredient = cachedRecipe.fluidIngredients.get(index);
             int target = calcTargetAmount(elapsedTime, false);
             target = Math.min(ingredient.getRequiredAmount() - fluids[index], target);
             return Math.max(target, 0);
@@ -94,7 +95,11 @@ public class ResearchProgress {
     public int calcTargetAmount(int elapsedTime, boolean forItems) {
         long N = cachedRecipe.totalItems * 250L + cachedRecipe.totalFluids;
         long n = submittedItems * 250L + submittedFluids;
-        long target = N * (submittedTime + elapsedTime) / cachedRecipe.duration - n;
+        long target;
+        if (cachedRecipe.duration > 0)
+            target = N * (submittedTime + elapsedTime) / cachedRecipe.duration - n;
+        else
+            target = N - n;
         if (forItems)
             target = target / 250;
         return (int) target;
@@ -113,9 +118,9 @@ public class ResearchProgress {
                 completeItemEntries++;
             updateComplete();
             setDirty();
-        } else if (index >= size1 && index < size2) {
-            int max = cachedRecipe.fluidIngredients.get(index).getRequiredAmount();
+        } else if (index >= size1 && index < size1 + size2) {
             index -= size1;
+            int max = cachedRecipe.fluidIngredients.get(index).getRequiredAmount();
             fluids[index] = Math.min(fluids[index] + amount, max);
             submittedTime = Math.min(submittedTime + time, cachedRecipe.duration);
             if (fluids[index] >= max)

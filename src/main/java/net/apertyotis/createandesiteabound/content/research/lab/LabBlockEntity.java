@@ -134,7 +134,7 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         researchCooldown = RESEARCH_RATE;
         if (recipeId == null)
             nextResearch();
-        if (recipeId == null || inventory.itemStack.isEmpty() || tank.fluidStack.isEmpty())
+        if (recipeId == null || (inventory.itemStack.isEmpty() && tank.fluidStack.isEmpty()))
             return;
         ResearchProgress progress = ResearchData.getProgress(owner, recipeId);
         if (progress == ResearchProgress.DUMMY || progress.isComplete()) {
