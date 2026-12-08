@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.fluids.*;
 import com.simibubi.create.foundation.utility.BlockFace;
 import com.simibubi.create.foundation.utility.animation.LerpedFloat;
-import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.content.fluids.FluidNetworkEx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -74,8 +73,6 @@ public abstract class PipeConnectionMixin {
         Level world, BlockPos pos, FluidStack ignored,
         Predicate<FluidStack> filter, CallbackInfoReturnable<Boolean> cir
     ) {
-        if (!AllConfigs.pump_speed_change)
-            return;
         PipeConnection connection = (PipeConnection)(Object) this;
 
         // 仅区块卸载时会无效化原流体网络
@@ -129,8 +126,6 @@ public abstract class PipeConnectionMixin {
         )
     )
     private void immediateFlow(LerpedFloat instance, double value, Operation<Void> original) {
-        if (AllConfigs.pump_speed_change)
-            value = 1;
-        original.call(instance, value);
+        original.call(instance, 1d);
     }
 }

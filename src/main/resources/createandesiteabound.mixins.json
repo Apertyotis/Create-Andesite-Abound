@@ -37,6 +37,7 @@
     "create.fluids.hosePulley.HosePulleyFluidHandlerMixin",
     "create.fluids.pipes.FluidValveBlockEntityMixin",
     "create.fluids.pumps.PumpBlockEntityMixin",
+    "create.fluids.pumps.PumpFluidTransferBehaviourMixin",
     "create.fluids.spout.BlockSpoutingBehaviourMixin",
     "create.fluids.spout.SpoutBlockEntityMixin",
     "create.fluids.spout.SpoutBlockMixin",

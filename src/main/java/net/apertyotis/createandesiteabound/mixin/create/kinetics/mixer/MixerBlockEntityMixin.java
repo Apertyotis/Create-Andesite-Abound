@@ -12,13 +12,11 @@ import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
 import com.simibubi.create.foundation.utility.Couple;
-import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,19 +52,13 @@ public abstract class MixerBlockEntityMixin extends BasinOperatingBlockEntity {
         at = @At("MIXINEXTRAS:EXPRESSION")
     )
     private boolean modifyProcessingTicks(boolean original) {
-        if (!AllConfigs.mixer_speed_change) return original;
-        // 计算配方时间
-        if (processingTicks < 0) {
-            float recipeSpeed = 1;
-            if (currentRecipe instanceof ProcessingRecipe) {
-                int t = ((ProcessingRecipe<?>) currentRecipe).getProcessingDuration();
-                if (t != 0)
-                    recipeSpeed = t / 100f;
+        if (original) {
+            int duration = 1;
+            if (currentRecipe instanceof ProcessingRecipe<?> recipe) {
+                duration = recipe.getProcessingDuration();
+                duration = duration == 0 ? 15 : duration;
             }
-
-            // 调整了不恰当的log2函数使用，并再减少1gt时间
-            processingTicks = Mth.clamp((Mth.ceillog2((int) (512 / Math.abs(getSpeed())))) * Mth.ceil(recipeSpeed * 15), 1, 512);
-
+            processingTicks = Math.max((int) (Math.abs(speed) * duration / 256), 1);
             // 后续为目标原先服务端播放音效逻辑
             Optional<BasinBlockEntity> basin = getBasin();
             if (level != null && basin.isPresent()) {
@@ -82,7 +74,6 @@ public abstract class MixerBlockEntityMixin extends BasinOperatingBlockEntity {
     // 增加1tick启动延迟，来抵消抬头过快的bug
     @Inject(method = "startProcessingBasin", at = @At("TAIL"))
     private void afterStartProcessingBasin(CallbackInfo ci) {
-        if (!AllConfigs.mixer_speed_change) return;
         runningTicks = -1;
     }
 

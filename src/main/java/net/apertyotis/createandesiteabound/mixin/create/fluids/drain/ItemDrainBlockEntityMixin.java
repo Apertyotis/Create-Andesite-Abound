@@ -6,7 +6,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.fluids.drain.ItemDrainBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.world.item.ItemStack;
@@ -33,10 +32,7 @@ public abstract class ItemDrainBlockEntityMixin {
         )
     )
     private void modifyProcessingTicks(ItemDrainBlockEntity instance, int value, Operation<Void> original) {
-        if (!AllConfigs.item_drain_speed_change)
-            original.call(instance, value);
-        else
-            original.call(instance, value - 1);
+        original.call(instance, value - 1);
     }
 
     // 设定每次滚动为1/10格
@@ -46,7 +42,6 @@ public abstract class ItemDrainBlockEntityMixin {
         cancellable = true
     )
     private void redirectItemMovementPerTick(CallbackInfoReturnable<Float> cir){
-        if (!AllConfigs.item_drain_speed_change) return;
         cir.setReturnValue(0.1f);
     }
 
@@ -61,10 +56,7 @@ public abstract class ItemDrainBlockEntityMixin {
         )
     )
     private int continueProcessing_redirectProcessingTicks(int original) {
-        if (!AllConfigs.item_drain_speed_change)
-            return original;
-        else
-            return original + 1;
+        return original + 1;
     }
 
     @Inject(method = "addBehaviours", at = @At("TAIL"))

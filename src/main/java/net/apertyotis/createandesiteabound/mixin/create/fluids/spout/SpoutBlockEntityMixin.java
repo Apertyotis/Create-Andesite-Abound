@@ -1,5 +1,8 @@
 package net.apertyotis.createandesiteabound.mixin.create.fluids.spout;
 
+import com.llamalad7.mixinextras.expression.Definition;
+import com.llamalad7.mixinextras.expression.Expression;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -51,9 +54,15 @@ public abstract class SpoutBlockEntityMixin extends SmartBlockEntity {
         )
     )
     private void afterTick(CallbackInfo ci) {
-        if (!AllConfigs.spout_speed_change || processingTicks != 19) return;
+        if (processingTicks == 19)
+            processingTicks--;
+    }
 
-        processingTicks--;
+    @Definition(id = "processingTicks", field = "Lcom/simibubi/create/content/fluids/spout/SpoutBlockEntity;processingTicks:I")
+    @Expression("?.processingTicks == 5")
+    @ModifyExpressionValue(method = "tick", at = @At("MIXINEXTRAS:EXPRESSION"))
+    private boolean fastBlockFilling(boolean original) {
+        return processingTicks == 9;
     }
 
     // 设定储罐大小为2000mb

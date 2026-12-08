@@ -13,7 +13,6 @@ import com.simibubi.create.content.kinetics.deployer.DeployerBlockEntity;
 import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
-import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
@@ -77,11 +76,6 @@ public abstract class DeployerBlockEntityMixin extends KineticBlockEntity {
         ))
     )
     private void endWaitingState(DeployerBlockEntity instance, int value, Operation<Void> original) {
-        if (!AllConfigs.deployer_speed_change) {
-            original.call(instance, value);
-            return;
-        }
-
         Direction facing = getBlockState().getValue(FACING);
         if (facing == Direction.DOWN && BlockEntityBehaviour.get(
             level, worldPosition.below(2),
@@ -98,8 +92,6 @@ public abstract class DeployerBlockEntityMixin extends KineticBlockEntity {
     @Expression("this.timer > 0")
     @ModifyExpressionValue(method = "tick", at = @At("MIXINEXTRAS:EXPRESSION"))
     private boolean skipReturnIfStateCanChange(boolean original, @Cancellable CallbackInfo ci) {
-        if (!AllConfigs.deployer_speed_change) return original;
-
         timer -= getTimerSpeed();
         if (timer > 0)
             ci.cancel();
@@ -109,7 +101,7 @@ public abstract class DeployerBlockEntityMixin extends KineticBlockEntity {
     // 提前机械手溢出物品的判断，使额外产物能立即排出
     @Inject(method = "activate", at = @At("TAIL"))
     private void afterActivate(CallbackInfo ci) {
-        if (!AllConfigs.deployer_speed_change || !overflowItems.isEmpty())
+        if (!overflowItems.isEmpty())
             return;
 
         ItemStack stack = player.getMainHandItem();
@@ -137,10 +129,7 @@ public abstract class DeployerBlockEntityMixin extends KineticBlockEntity {
         remap = true
     )
     private int cancelOldOverflowItemsHandle(Inventory instance, Operation<Integer> original) {
-        if (AllConfigs.deployer_speed_change)
-            return 0;
-        else
-            return original.call(instance);
+        return 0;
     }
 
     @Inject(method = "addBehaviours", at = @At("TAIL"))

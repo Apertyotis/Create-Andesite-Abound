@@ -153,8 +153,6 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
     @Expression("cycle < ?")
     @ModifyExpressionValue(method = "tick", at = @At("MIXINEXTRAS:EXPRESSION"))
     private boolean betterFluidNetwork(boolean original, @Cancellable CallbackInfo ci) {
-        if (!AllConfigs.pump_speed_change)
-            return original;
         if (!isPresent(start)) {
             ci.cancel();
             return false;
@@ -282,7 +280,7 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
     // 重建网络时清除前方液流
     @Inject(method = "reset", at = @At("HEAD"))
     private void beforeReset(CallbackInfo ci) {
-        if (!AllConfigs.pump_speed_change || targets.isEmpty())
+        if (targets.isEmpty())
             return;
         // 不能在区块卸载后访问
         if (caa$blockEntity != null && caa$blockEntity.isChunkUnloaded())

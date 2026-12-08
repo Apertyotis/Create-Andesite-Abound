@@ -35,9 +35,6 @@ public abstract class DepotBehaviourMixin {
     // 将物品运动到中心动画改为 5tick
     @Inject(method = "tick(Lcom/simibubi/create/content/kinetics/belt/transport/TransportedItemStack;)Z", at = @At("HEAD"), cancellable = true)
     private void redirectAnimateTick(TransportedItemStack heldItem, CallbackInfoReturnable<Boolean> cir) {
-        if (!AllConfigs.depot_speed_change)
-            return;
-
         heldItem.prevBeltPosition = heldItem.beltPosition;
         heldItem.prevSideOffset = heldItem.sideOffset;
         float diff = .5f - heldItem.beltPosition;

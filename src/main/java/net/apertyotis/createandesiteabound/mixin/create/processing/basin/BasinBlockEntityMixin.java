@@ -4,7 +4,6 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.simibubi.create.content.processing.basin.BasinBlock;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinOperatingBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
@@ -19,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -55,15 +55,18 @@ public abstract class BasinBlockEntityMixin extends SmartBlockEntity {
             target = "Lcom/simibubi/create/content/processing/basin/BasinBlockEntity;updateSpoutput()V"
         )
     )
-    private void dontFindNewSpoutout(BasinBlockEntity basin, Operation<Void> ignored) {
-        BlockState blockState = getBlockState();
-        Direction currentFacing = blockState.getValue(BasinBlock.FACING);
-        // noinspection DataFlowIssue
-        if (!level.isLoaded(worldPosition.relative(currentFacing)))
-            return;
-        if (BasinBlock.canOutputTo(level, worldPosition, currentFacing))
-            return;
-        level.setBlockAndUpdate(worldPosition, blockState.setValue(BasinBlock.FACING, Direction.DOWN));
+    private void dontUpdateSpoutout(BasinBlockEntity basin, Operation<Void> original) {}
+
+    @WrapOperation(
+        method = "updateSpoutput",
+        at = @At(
+            value = "INVOKE",
+            target = "Lcom/simibubi/create/content/processing/basin/BasinBlock;canOutputTo(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z",
+            ordinal = 1
+        )
+    )
+    private boolean openAsWill(BlockGetter belt, BlockPos blockEntity, Direction world, Operation<Boolean> original) {
+        return true;
     }
 
     // 工作盆也会提醒头顶的工作方块更新（让锅盖类工作方块不必频繁主动搜索配方
@@ -92,10 +95,10 @@ public abstract class BasinBlockEntityMixin extends SmartBlockEntity {
     // 修复工作盆对1个空流体输出槽分别判断是否接受两种输出而导致吞流体的问题
     @Inject(method = "acceptFluidOutputsIntoBasin", at = @At("HEAD"), cancellable = true)
     private void redirectAcceptFluidOutputsIntoBasin(
-            List<FluidStack> outputFluids,
-            boolean simulate,
-            IFluidHandler targetTank,
-            CallbackInfoReturnable<Boolean> cir)
+        List<FluidStack> outputFluids,
+        boolean simulate,
+        IFluidHandler targetTank,
+        CallbackInfoReturnable<Boolean> cir)
     {
         if (targetTank instanceof SmartFluidTankBehaviour.InternalFluidHandler internalFluidHandler) {
             // 只有 simulate 且输出多种流体时存在 bug

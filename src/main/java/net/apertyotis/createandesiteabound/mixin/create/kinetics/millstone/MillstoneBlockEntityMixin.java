@@ -8,7 +8,6 @@ import com.simibubi.create.content.kinetics.millstone.MillingRecipe;
 import com.simibubi.create.content.kinetics.millstone.MillstoneBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.world.Container;
@@ -42,10 +41,7 @@ public abstract class MillstoneBlockEntityMixin {
         )
     )
     private void modifyDefaultTimer(MillstoneBlockEntity instance, int value, Operation<Void> original) {
-        if (!AllConfigs.millstone_speed_change)
-            original.call(instance, value);
-        else
-            original.call(instance, Math.max(160 - getProcessingSpeed(), 1));
+        original.call(instance, Math.max(160 - getProcessingSpeed(), 1));
     }
 
     // 配方时间翻16倍，使满速时为1倍速，并减少1tick计时抵消配方搜索耗时
@@ -57,10 +53,7 @@ public abstract class MillstoneBlockEntityMixin {
         )
     )
     private int modifyProcessingDuration(MillingRecipe instance, Operation<Integer> original) {
-        if (!AllConfigs.millstone_speed_change)
-            return original.call(instance);
-        else
-            return Math.max(original.call(instance) * 16 - getProcessingSpeed(), 1);
+        return Math.max(original.call(instance) * 16 - getProcessingSpeed(), 1);
     }
 
     @Inject(method = "addBehaviours", at = @At("TAIL"))

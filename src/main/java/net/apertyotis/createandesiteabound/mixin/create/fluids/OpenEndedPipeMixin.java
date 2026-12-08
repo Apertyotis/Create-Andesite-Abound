@@ -23,9 +23,9 @@ public abstract class OpenEndedPipeMixin {
     @Expression("?.getType() != ?.getFluid()")
     @ModifyExpressionValue(method = "provideFluidToSpace", at = @At("MIXINEXTRAS:EXPRESSION"))
     private boolean redirectFluidTypeComparison(
-            boolean original,
-            @Local(argsOnly = true) FluidStack fluid,
-            @Local(name = "fluidState") FluidState fluidState)
+        boolean original,
+        @Local(argsOnly = true) FluidStack fluid,
+        @Local(name = "fluidState") FluidState fluidState)
     {
         if (AllConfigs.replace_any_flowing_fluid)
             return false;

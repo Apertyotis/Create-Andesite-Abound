@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.simibubi.create.content.kinetics.saw.SawBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.world.item.crafting.Recipe;
@@ -27,7 +26,6 @@ public abstract class SawBlockEntityMixin {
         name = "time"
     )
     private int setDefaultTime(int time) {
-        if (!AllConfigs.saw_speed_change) return time;
         return 80;
     }
 

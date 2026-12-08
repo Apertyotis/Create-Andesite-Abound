@@ -52,20 +52,6 @@ public class ConfigScreen {
         qol.addEntry(intEntry(entryBuilder, SERVER.FAN_PASSIVE_GENERATION, true, 0, Integer.MAX_VALUE));
         qol.addEntry(intEntry(entryBuilder, SERVER.FAN_ACTIVE_GENERATION, true, 0, Integer.MAX_VALUE));
 
-        ConfigCategory norm = builder.getOrCreateCategory(Component.translatable("caa.config.normalization.title"));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.DEPLOYER_SPEED_CHANGE, true));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.CRUSHING_WHEEL_SPEED_CHANGE, true));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.ITEM_DRAIN_SPEED_CHANGE, true));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.MILLSTONE_SPEED_CHANGE, true));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.MIXER_SPEED_CHANGE, true));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.PRESS_SPEED_CHANGE, true));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.SAW_SPEED_CHANGE, true));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.SPOUT_SPEED_CHANGE, true));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.CHUTE_SPEED_CHANGE, true));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.PUMP_SPEED_CHANGE, true));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.DEPOT_SPEED_CHANGE, true));
-        norm.addEntry(booleanEntry(entryBuilder, SERVER.VALVE_SPEED_CHANGE, true));
-
         ConfigCategory misc = builder.getOrCreateCategory(Component.translatable("caa.config.misc.title"));
         misc.addEntry(intEntry(entryBuilder, SERVER.ITEM_ENTITY_LIFESPAN, true, 0, Integer.MAX_VALUE));
         misc.addEntry(booleanEntry(entryBuilder, SERVER.NONNULL_FLUID_VESSEL_STACKABLE, true));

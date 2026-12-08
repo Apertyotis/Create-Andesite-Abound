@@ -8,7 +8,6 @@ import com.simibubi.create.content.kinetics.belt.behaviour.TransportedItemStackH
 import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.content.kinetics.deployer.BeltDeployerCallbacks;
 import com.simibubi.create.content.kinetics.deployer.DeployerBlockEntity;
-import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.mixin.create.kinetics.belt.BeltInventoryAccessor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,11 +27,6 @@ public abstract class BeltDeployerCallbacksMixin {
         )
     )
     private static void waitStart_1(DeployerBlockEntity instance, Operation<Void> original) {
-        if (!AllConfigs.deployer_speed_change) {
-            original.call(instance);
-            return;
-        }
-
         DeployerBlockEntityAccessor accessor = (DeployerBlockEntityAccessor) instance;
         if (accessor.getTimer() <= -1000) {
             original.call(instance);
@@ -48,11 +42,6 @@ public abstract class BeltDeployerCallbacksMixin {
         )
     )
     private static void waitStart_2(DeployerBlockEntity instance, Operation<Void> original) {
-        if (!AllConfigs.deployer_speed_change) {
-            original.call(instance);
-            return;
-        }
-
         DeployerBlockEntityAccessor accessor = (DeployerBlockEntityAccessor) instance;
         if (accessor.getTimer() <= -1000) {
             original.call(instance);

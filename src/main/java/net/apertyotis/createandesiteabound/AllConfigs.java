@@ -29,19 +29,6 @@ public class AllConfigs {
 
     // server 配置定义
     public static class Server {
-        public final ForgeConfigSpec.BooleanValue DEPLOYER_SPEED_CHANGE;
-        public final ForgeConfigSpec.BooleanValue CRUSHING_WHEEL_SPEED_CHANGE;
-        public final ForgeConfigSpec.BooleanValue ITEM_DRAIN_SPEED_CHANGE;
-        public final ForgeConfigSpec.BooleanValue MILLSTONE_SPEED_CHANGE;
-        public final ForgeConfigSpec.BooleanValue MIXER_SPEED_CHANGE;
-        public final ForgeConfigSpec.BooleanValue PRESS_SPEED_CHANGE;
-        public final ForgeConfigSpec.BooleanValue SAW_SPEED_CHANGE;
-        public final ForgeConfigSpec.BooleanValue SPOUT_SPEED_CHANGE;
-        public final ForgeConfigSpec.BooleanValue CHUTE_SPEED_CHANGE;
-        public final ForgeConfigSpec.BooleanValue PUMP_SPEED_CHANGE;
-        public final ForgeConfigSpec.BooleanValue DEPOT_SPEED_CHANGE;
-        public final ForgeConfigSpec.BooleanValue VALVE_SPEED_CHANGE;
-
         public final ForgeConfigSpec.BooleanValue BELT_FUNNEL_DETECTION_TWEAK;
         public final ForgeConfigSpec.BooleanValue SPOUT_DOUBLE_CAPACITY;
         public final ForgeConfigSpec.BooleanValue ALWAYS_ALLOW_FLYING;
@@ -66,48 +53,6 @@ public class AllConfigs {
         public final ForgeConfigSpec.IntValue FAN_ACTIVE_GENERATION;
 
         Server(ForgeConfigSpec.Builder builder) {
-            // 配方时间归一化
-            builder.comment("Recipe Time Normalization").push("normalization");
-            DEPLOYER_SPEED_CHANGE = builder
-                .comment("Set the Deployer’s full-speed processing time to 5 ticks.")
-                .define("deployer", true);
-            CRUSHING_WHEEL_SPEED_CHANGE = builder
-                .comment("Set the Crushing Wheel’s full-speed processing time equals to recipe time and default value to 30 ticks.")
-                .define("crushing_wheel", true);
-            ITEM_DRAIN_SPEED_CHANGE = builder
-                .comment("Set the Item Drain's rolling time to 10 ticks and recipe time to 10 ticks.")
-                .define("item_drain", true);
-            MILLSTONE_SPEED_CHANGE = builder
-                .comment("Set the Millstone's full-speed processing time equals to recipe time.")
-                .define("millstone", true);
-            MIXER_SPEED_CHANGE = builder
-                .comment("Set the Mechanical Mixer's default full-speed processing time to 15 ticks.")
-                .define("mixer", true);
-            PRESS_SPEED_CHANGE = builder
-                .comment("Set the Mechanical Press's full-speed processing time to 10 ticks.")
-                .define("press", true);
-            SAW_SPEED_CHANGE = builder
-                .comment("Set the Mechanical Saw's full-speed processing time to 10 ticks each bulk.")
-                .define("saw", true);
-            SPOUT_SPEED_CHANGE = builder
-                .comment("Set the Spout's processing time to 20 ticks.")
-                .define("spout", true);
-            CHUTE_SPEED_CHANGE = builder
-                .comment("Set the Chute's default transport time to 5 ticks.")
-                .define("chute", true);
-            PUMP_SPEED_CHANGE = builder
-                .comment("Multiply the fluid network transfer speed by 8.")
-                .comment("Increase fluid flow propagation speed to 16 blocks/tick.")
-                .define("pump", true);
-            DEPOT_SPEED_CHANGE = builder
-                .comment("Set the Depot item movement animation duration to 5 ticks.")
-                .define("depot", true);
-            VALVE_SPEED_CHANGE = builder
-                .comment("Set the Valve state toggle duration at full speed to 1 tick.")
-                .define("valve", true);
-            builder.pop();
-
-            // 其他非 bugfix 调整
             builder.comment("Behaviour Tweaks").push("tweaks");
             BELT_FUNNEL_DETECTION_TWEAK = builder
                 .comment("Allows funnels to extract items positioned exactly at the center of a belt.")
@@ -209,19 +154,6 @@ public class AllConfigs {
     }
 
     // 缓存配置值
-    public static boolean deployer_speed_change;
-    public static boolean crushing_wheel_speed_change;
-    public static boolean item_drain_speed_change;
-    public static boolean millstone_speed_change;
-    public static boolean mixer_speed_change;
-    public static boolean press_speed_change;
-    public static boolean saw_speed_change;
-    public static boolean spout_speed_change;
-    public static boolean chute_speed_change;
-    public static boolean pump_speed_change;
-    public static boolean depot_speed_change;
-    public static boolean valve_speed_change;
-
     public static boolean belt_funnel_detection_tweak;
     public static boolean spout_double_capacity;
     public static boolean always_allow_flying;
@@ -251,19 +183,6 @@ public class AllConfigs {
 
     // 重载配置时，更新缓存
     public static void reloadServer() {
-        deployer_speed_change = SERVER.DEPLOYER_SPEED_CHANGE.get();
-        crushing_wheel_speed_change = SERVER.CRUSHING_WHEEL_SPEED_CHANGE.get();
-        item_drain_speed_change = SERVER.ITEM_DRAIN_SPEED_CHANGE.get();
-        millstone_speed_change = SERVER.MILLSTONE_SPEED_CHANGE.get();
-        mixer_speed_change = SERVER.MIXER_SPEED_CHANGE.get();
-        press_speed_change = SERVER.PRESS_SPEED_CHANGE.get();
-        saw_speed_change = SERVER.SAW_SPEED_CHANGE.get();
-        spout_speed_change = SERVER.SPOUT_SPEED_CHANGE.get();
-        chute_speed_change = SERVER.CHUTE_SPEED_CHANGE.get();
-        pump_speed_change = SERVER.PUMP_SPEED_CHANGE.get();
-        depot_speed_change = SERVER.DEPOT_SPEED_CHANGE.get();
-        valve_speed_change = SERVER.VALVE_SPEED_CHANGE.get();
-
         belt_funnel_detection_tweak = SERVER.BELT_FUNNEL_DETECTION_TWEAK.get();
         spout_double_capacity = SERVER.SPOUT_DOUBLE_CAPACITY.get();
         always_allow_flying = SERVER.ALWAYS_ALLOW_FLYING.get();
