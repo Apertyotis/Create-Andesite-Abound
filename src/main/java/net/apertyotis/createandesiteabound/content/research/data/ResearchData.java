@@ -1,10 +1,15 @@
 package net.apertyotis.createandesiteabound.content.research.data;
 
+import net.apertyotis.createandesiteabound.AllPackets;
+import net.apertyotis.createandesiteabound.content.research.network.ResearchQueueAddPacket;
+import net.apertyotis.createandesiteabound.content.research.network.ResearchQueueRemovePacket;
+import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
@@ -17,17 +22,23 @@ import java.util.UUID;
 public class ResearchData extends SavedData {
     public static final String SAVED_DATA_NAME = "caa_research";
 
-    private final Map<UUID, PlayerResearchData> allPlayerResearchData = new HashMap<>();
+    private static final ResearchData SERVER_INSTANCE = new ResearchData();
+    private static final ResearchData CLIENT_INSTANCE = new ResearchData();
     private static boolean needsValidation = true;
+
+    private final Map<UUID, PlayerResearchData> allPlayerResearchData = new HashMap<>();
+
+    private ResearchData() {}
 
     public static ResearchData get(Level level) {
         if (level instanceof ServerLevel serverLevel) {
             DimensionDataStorage storage = serverLevel.getDataStorage();
-            ResearchData data = storage.computeIfAbsent(nbt -> ResearchData.load(level, nbt), ResearchData::new, SAVED_DATA_NAME);
+            ResearchData data = storage.computeIfAbsent(
+                nbt -> ResearchData.load(level, nbt), () -> SERVER_INSTANCE, SAVED_DATA_NAME);
             data.validate(level);
             return data;
         } else {
-            return null;
+            return CLIENT_INSTANCE;
         }
     }
 
@@ -95,6 +106,28 @@ public class ResearchData extends SavedData {
         return isResearchComplete(level, player, techId);
     }
 
+    public static void sendResearchQueueAdd(ResourceLocation id) {
+        Level level = Minecraft.getInstance().level;
+        Player player = Minecraft.getInstance().player;
+        if (level == null || player == null)
+            return;
+        PlayerResearchData data = CLIENT_INSTANCE.allPlayerResearchData.computeIfAbsent(
+            player.getUUID(), k -> new PlayerResearchData());
+        data.researchQueueAdd(level, id);
+        AllPackets.getChannel().sendToServer(new ResearchQueueAddPacket(id));
+    }
+
+    public static void sendResearchQueueRemove(ResourceLocation id) {
+        Level level = Minecraft.getInstance().level;
+        Player player = Minecraft.getInstance().player;
+        if (level == null || player == null)
+            return;
+        PlayerResearchData data = CLIENT_INSTANCE.allPlayerResearchData.get(player.getUUID());
+        if (data != null)
+            data.researchQueueRemove(level, id);
+        AllPackets.getChannel().sendToServer(new ResearchQueueRemovePacket(id));
+    }
+
     public static void onReload() {
         needsValidation = true;
     }
@@ -106,6 +139,10 @@ public class ResearchData extends SavedData {
         for (PlayerResearchData data: allPlayerResearchData.values()) {
             data.validate(level);
         }
+    }
+
+    public static void acceptClientReplica(UUID id, PlayerResearchData data) {
+        CLIENT_INSTANCE.allPlayerResearchData.put(id, data);
     }
 
     @Override
@@ -122,7 +159,8 @@ public class ResearchData extends SavedData {
 
     public static ResearchData load(Level level, CompoundTag compoundTag) {
         ListTag list = compoundTag.getList("Data", Tag.TAG_COMPOUND);
-        ResearchData researchData = new ResearchData();
+        ResearchData researchData = level instanceof ServerLevel ? SERVER_INSTANCE : CLIENT_INSTANCE;
+        researchData.allPlayerResearchData.clear();
         for (Tag tag: list) {
             UUID id = ((CompoundTag) tag).getUUID("Owner");
             PlayerResearchData data = PlayerResearchData.deserialize(level, (CompoundTag) tag);

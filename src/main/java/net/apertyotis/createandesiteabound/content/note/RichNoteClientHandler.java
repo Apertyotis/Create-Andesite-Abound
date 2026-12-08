@@ -5,7 +5,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.datafixers.util.Either;
 import com.simibubi.create.foundation.utility.Components;
 import com.simibubi.create.foundation.utility.animation.LerpedFloat;
-import net.apertyotis.createandesiteabound.AllKey;
+import net.apertyotis.createandesiteabound.AllKeys;
 import net.apertyotis.createandesiteabound.CreateAndesiteAbound;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -101,7 +101,7 @@ public class RichNoteClientHandler {
     }
 
     public static boolean isNoteKeyDown() {
-        int keyCode = AllKey.NOTE_KEY.getKey().getValue();
+        int keyCode = AllKeys.NOTE_KEY.getKey().getValue();
         long window = Minecraft.getInstance().getWindow().getWindow();
         return InputConstants.isKeyDown(window, keyCode);
     }
@@ -151,7 +151,7 @@ public class RichNoteClientHandler {
     }
 
     private static Component makeProgressBar(float progress) {
-        MutableComponent keyCtrl = ((MutableComponent) AllKey.NOTE_KEY.getTranslatedKeyMessage())
+        MutableComponent keyCtrl = ((MutableComponent) AllKeys.NOTE_KEY.getTranslatedKeyMessage())
             .withStyle(ChatFormatting.GRAY);
         MutableComponent holdCtrl = Component.translatable("caa.note.hold_open", keyCtrl)
             .withStyle(ChatFormatting.DARK_GRAY);

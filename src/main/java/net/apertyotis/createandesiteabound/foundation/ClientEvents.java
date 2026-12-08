@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.render.SuperRenderTypeBuffer;
 import com.simibubi.create.foundation.utility.worldWrappers.WrappedClientWorld;
 import net.apertyotis.createandesiteabound.AllBlocks;
 import net.apertyotis.createandesiteabound.AllItems;
+import net.apertyotis.createandesiteabound.AllKeys;
 import net.apertyotis.createandesiteabound.CreateAndesiteAbound;
 import net.apertyotis.createandesiteabound.content.note.RichNoteClientHandler;
 import net.apertyotis.createandesiteabound.content.note.RichNoteTooltipComponent;
@@ -70,6 +71,7 @@ public class ClientEvents {
         RichNoteClientHandler.tick();
         QuickPickupClientHandler.tick();
         SimpleWrapperTooltipHandler.tick();
+        AllKeys.keyHandler();
     }
 
     @SubscribeEvent

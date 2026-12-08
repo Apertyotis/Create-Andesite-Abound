@@ -1,13 +1,14 @@
 package net.apertyotis.createandesiteabound.content.research.data;
 
 import net.minecraft.nbt.*;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
 import java.util.*;
 
 public class PlayerResearchData {
-    public static final int QUEUE_MAX_SIZE = 4;
+    public static final int QUEUE_MAX_SIZE = 7;
 
     final Map<ResourceLocation, ResearchProgress> research = new HashMap<>();
     final List<ResourceLocation> researchQueue = new ArrayList<>(QUEUE_MAX_SIZE);
@@ -15,6 +16,8 @@ public class PlayerResearchData {
     public boolean canPlayerResearch(Level level, ResourceLocation id) {
         TechTreeManager.Node node = TechTreeManager.getTechNode(level, id);
         if (node == null)
+            return false;
+        if (node.recipe.special)
             return false;
         for (TechTreeManager.Node parent: node.parents) {
             ResearchProgress progress = research.get(parent.recipe.id);
@@ -44,9 +47,12 @@ public class PlayerResearchData {
     private void startResearch(Level level, ResourceLocation id) {
         TechTreeManager.Node node = TechTreeManager.getTechNode(level, id);
         if (node != null) {
-            ResearchProgress progress = ResearchProgress.create(node.recipe);
-            research.put(id, progress);
-            setDirty(level);
+            ResearchProgress progress = research.get(id);
+            if (progress == null) {
+                progress = ResearchProgress.create(node.recipe);
+                research.put(id, progress);
+                setDirty(level);
+            }
         }
     }
 
@@ -134,6 +140,22 @@ public class PlayerResearchData {
         return data;
     }
 
+    public static PlayerResearchData deserialize(FriendlyByteBuf buf) {
+        PlayerResearchData data = new PlayerResearchData();
+        int size = buf.readVarInt();
+        for (int i = 0; i < size; i++) {
+            ResourceLocation id = buf.readResourceLocation();
+            ResearchProgress progress = ResearchProgress.deserialize(buf);
+            data.research.put(id, progress);
+        }
+        size = buf.readVarInt();
+        for (int i = 0; i < size; i++) {
+            ResourceLocation id = buf.readResourceLocation();
+            data.researchQueue.add(id);
+        }
+        return data;
+    }
+
     public CompoundTag serialize(CompoundTag tag) {
         ListTag list1 = new ListTag();
         for (var entry: research.entrySet()) {
@@ -148,6 +170,18 @@ public class PlayerResearchData {
         }
         tag.put("Queue", list2);
         return tag;
+    }
+
+    public void serialize(FriendlyByteBuf buf) {
+        buf.writeVarInt(research.size());
+        for (var entry: research.entrySet()) {
+            buf.writeResourceLocation(entry.getKey());
+            entry.getValue().serialize(buf);
+        }
+        buf.writeVarInt(researchQueue.size());
+        for (ResourceLocation id: researchQueue) {
+            buf.writeResourceLocation(id);
+        }
     }
 
     public void setDirty(Level level) {

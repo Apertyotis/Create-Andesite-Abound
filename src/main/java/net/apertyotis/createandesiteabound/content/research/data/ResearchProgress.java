@@ -5,6 +5,7 @@ import com.simibubi.create.foundation.utility.Pair;
 import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipe;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
@@ -119,6 +120,7 @@ public class ResearchProgress {
             int max = cachedRecipe.ingredients.get(index).getSecond();
             items[index] = Math.min(items[index] + amount, max);
             submittedTime = Math.min(submittedTime + time, cachedRecipe.duration);
+            submittedItems = Math.min(submittedItems + amount, cachedRecipe.totalItems);
             if (items[index] >= max)
                 completeItemEntries++;
             updateComplete();
@@ -128,6 +130,7 @@ public class ResearchProgress {
             int max = cachedRecipe.fluidIngredients.get(index).getRequiredAmount();
             fluids[index] = Math.min(fluids[index] + amount, max);
             submittedTime = Math.min(submittedTime + time, cachedRecipe.duration);
+            submittedFluids = Math.min(submittedFluids + amount, cachedRecipe.totalFluids);
             if (fluids[index] >= max)
                 completeFluidEntries++;
             updateComplete();
@@ -145,6 +148,10 @@ public class ResearchProgress {
 
     public ResearchRecipe getRecipe() {
         return cachedRecipe;
+    }
+
+    public int getSubmittedTime() {
+        return submittedTime;
     }
 
     public static ResearchProgress deserialize(CompoundTag tag, ResearchRecipe recipe) {
@@ -180,6 +187,23 @@ public class ResearchProgress {
         return progress;
     }
 
+    public static ResearchProgress deserialize(FriendlyByteBuf buf) {
+        ResearchProgress progress = new ResearchProgress();
+        progress.complete = buf.readBoolean();
+        if (!progress.complete) {
+            int size = buf.readVarInt();
+            progress.items = new int[size];
+            for (int i = 0; i < size; i++)
+                progress.items[i] = buf.readVarInt();
+            size = buf.readVarInt();
+            progress.fluids = new int[size];
+            for (int i = 0; i < size; i++)
+                progress.fluids[i] = buf.readVarInt();
+            progress.submittedTime = buf.readVarInt();
+        }
+        return progress;
+    }
+
     public CompoundTag serialize(CompoundTag tag) {
         if (isComplete()) {
             tag.putBoolean("Complete", true);
@@ -189,6 +213,20 @@ public class ResearchProgress {
             tag.putInt("Time", submittedTime);
         }
         return tag;
+    }
+
+    public void serialize(FriendlyByteBuf buf) {
+        boolean complete = isComplete();
+        buf.writeBoolean(complete);
+        if (!complete) {
+            buf.writeVarInt(items.length);
+            for (int i: items)
+                buf.writeVarInt(i);
+            buf.writeVarInt(fluids.length);
+            for (int i: fluids)
+                buf.writeVarInt(i);
+            buf.writeVarInt(submittedTime);
+        }
     }
 
     public void setDirty(Level level) {
