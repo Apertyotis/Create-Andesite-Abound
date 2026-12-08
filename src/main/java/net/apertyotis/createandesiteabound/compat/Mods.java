@@ -14,7 +14,17 @@ public enum Mods {
         "ChargingCategoryMixin",  "TeslaCoilBlockEntityMixin", "TeslaCoilBlockMixin",
         "RollingMillBlockEntityMixin", "RollingMillBlockMixin", "RollingMillCategoryMixin"),
     Design_Decor("LargeBoilerMixin", "RailingBlockMixin", "LargeBoilerStructureMixin"),
-    VintageImprovements(),
+    VintageImprovements(
+        "VintageRecipesListMixin",
+        "centrifuge.CentrifugeBlockEntityMixin", "centrifuge.CentrifugationCategoryMixin", "centrifuge.CentrifugeStructuralBlockEntityMixin", "centrifuge.CentrifugeStructuralBlockMixin",
+        "coiling.CoilingBlockEntityMixin", "coiling.CoilingCategoryMixin",
+        "curving_press.AutoCurvingCategoryMixin", "curving_press.CurvingCategoryMixin", "curving_press.CurvingPressBlockMixin",
+        "grinder.GrinderBlockEntityMixin", "grinder.GrinderPolishingCategoryMixin", "grinder.GrinderSandpaperPolishingCategoryMixin",
+        "laser.LaserBeltCallbacksMixin", "laser.LaserBlockEntityAccessor", "laser.LaserBlockEntityMixin", "laser.LaserCuttingCategoryMixin",
+        "lathe.LatheRotatingBlockClientMixin", "lathe.LatheRotatingBlockEntityMixin", "lathe.TurningCategoryMixin",
+        "vaccum.PressurizingCategoryMixin", "vaccum.PressurizingRecipeMixin", "vaccum.VacuumChamberBlockEntityMixin", "vaccum.VacuumizingCategoryMixin", "vaccum.VacuumizingRecipeMixin",
+        "vibration.LeavesVibratingCategoryMixin", "vibration.UnpackingCategoryMixin", "vibration.VibratingCategoryMixin", "vibration.VibratingTableBlockEntityMixin"
+    ),
     CreateLazyTick(),
     Create_Connected("InventoryAccessPortBlockMixin", "InventoryAccessPortBlockEntityMixin"),
     FTBUltimine(),

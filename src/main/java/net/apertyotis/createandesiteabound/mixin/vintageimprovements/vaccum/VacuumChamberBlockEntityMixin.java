@@ -13,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -47,19 +46,22 @@ public abstract class VacuumChamberBlockEntityMixin extends BasinOperatingBlockE
     @Expression("?.processingTicks < 0")
     @ModifyExpressionValue(method = "tick", at = @At("MIXINEXTRAS:EXPRESSION"))
     private boolean modifyProcessingSpeed(boolean original) {
-        int duration = 1;
-        if (currentRecipe instanceof ProcessingRecipe<?> recipe) {
-            duration = recipe.getProcessingDuration();
-        }
-        processingTicks = Mth.clamp(Mth.ceillog2((int) (512.0F / Math.abs(speed))) * duration, 1, 512);
+        if (original) {
+            int duration = 1;
+            if (currentRecipe instanceof ProcessingRecipe<?> recipe) {
+                duration = recipe.getProcessingDuration();
+                duration = duration == 0 ? 100 : duration;
+            }
+            processingTicks = Math.max((int) (Math.abs(speed) * duration / 256), 1);
 
-        Optional<BasinBlockEntity> basin = getBasin();
-        if (basin.isPresent()) {
-            Couple<SmartFluidTankBehaviour> tanks = basin.get().getTanks();
-            if (!tanks.getFirst().isEmpty() || !tanks.getSecond().isEmpty()) {
-                // noinspection DataFlowIssue
-                level.playSound(null, worldPosition, SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT,
-                    SoundSource.BLOCKS, .75f, speed < 65 ? .75f : 1.5f);
+            Optional<BasinBlockEntity> basin = getBasin();
+            if (basin.isPresent()) {
+                Couple<SmartFluidTankBehaviour> tanks = basin.get().getTanks();
+                if (!tanks.getFirst().isEmpty() || !tanks.getSecond().isEmpty()) {
+                    // noinspection DataFlowIssue
+                    level.playSound(null, worldPosition, SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT,
+                        SoundSource.BLOCKS, .75f, speed < 65 ? .75f : 1.5f);
+                }
             }
         }
         return false;

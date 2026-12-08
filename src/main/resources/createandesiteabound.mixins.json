@@ -150,6 +150,9 @@
     "vintageimprovements.coiling.CoilingBlockEntityMixin",
     "vintageimprovements.curving_press.CurvingPressBlockMixin",
     "vintageimprovements.grinder.GrinderBlockEntityMixin",
+    "vintageimprovements.laser.LaserBeltCallbacksMixin",
+    "vintageimprovements.laser.LaserBlockEntityAccessor",
+    "vintageimprovements.laser.LaserBlockEntityMixin",
     "vintageimprovements.lathe.LatheRotatingBlockEntityMixin",
     "vintageimprovements.vaccum.PressurizingRecipeMixin",
     "vintageimprovements.vaccum.VacuumChamberBlockEntityMixin",
@@ -197,7 +200,20 @@
     "jei.SpoutCategoryMixin",
     "minecraft.noclip.LevelRendererMixin",
     "minecraft.player.LocalPlayerMixin",
-    "vintageimprovements.lathe.LatheRotatingBlockClientMixin"
+    "vintageimprovements.centrifuge.CentrifugationCategoryMixin",
+    "vintageimprovements.coiling.CoilingCategoryMixin",
+    "vintageimprovements.curving_press.AutoCurvingCategoryMixin",
+    "vintageimprovements.curving_press.CurvingCategoryMixin",
+    "vintageimprovements.grinder.GrinderPolishingCategoryMixin",
+    "vintageimprovements.grinder.GrinderSandpaperPolishingCategoryMixin",
+    "vintageimprovements.laser.LaserCuttingCategoryMixin",
+    "vintageimprovements.lathe.LatheRotatingBlockClientMixin",
+    "vintageimprovements.lathe.TurningCategoryMixin",
+    "vintageimprovements.vaccum.PressurizingCategoryMixin",
+    "vintageimprovements.vaccum.VacuumizingCategoryMixin",
+    "vintageimprovements.vibration.LeavesVibratingCategoryMixin",
+    "vintageimprovements.vibration.UnpackingCategoryMixin",
+    "vintageimprovements.vibration.VibratingCategoryMixin"
   ],
   "injectors": {
     "defaultRequire": 1

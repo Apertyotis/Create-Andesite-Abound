@@ -10,14 +10,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class LiquidBurningSuperHeat {
+    private static List<ItemStack> buckets;
+
     private static List<ItemStack> getBuckets() {
-        return CreateJEI.getTypedRecipes(AllRecipeTypes.LIQUID_BURNING.type()).stream()
-            .filter(recipe -> recipe instanceof LiquidBurningRecipe burningRecipe && burningRecipe.isSuperheated())
-            .flatMap(recipe -> ((LiquidBurningRecipe) recipe).getFluidIngredient().getMatchingFluidStacks().stream())
-            .map(fluid -> fluid.getFluid().getBucket())
-            .distinct()
-            .map(ItemStack::new)
-            .toList();
+        if (buckets == null) {
+            buckets = CreateJEI.getTypedRecipes(AllRecipeTypes.LIQUID_BURNING.type()).stream()
+                .filter(recipe -> recipe instanceof LiquidBurningRecipe burningRecipe && burningRecipe.isSuperheated())
+                .flatMap(recipe -> ((LiquidBurningRecipe) recipe).getFluidIngredient().getMatchingFluidStacks().stream())
+                .map(fluid -> fluid.getFluid().getBucket())
+                .distinct()
+                .map(ItemStack::new)
+                .toList();
+        }
+        return buckets;
+    }
+
+    public static void onReload() {
+        buckets = null;
     }
 
     public static IIngredientAcceptor<IRecipeSlotBuilder> appendSuperHeatCatalyst(IRecipeSlotBuilder builder, ItemStack stack) {
