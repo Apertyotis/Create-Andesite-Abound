@@ -115,11 +115,9 @@
     "createaddition.RollingMillBlockMixin",
     "createaddition.TeslaCoilBlockEntityMixin",
     "createaddition.TeslaCoilBlockMixin",
-    "createdieselgenerators.BasinFermentingCategoryMixin",
     "createdieselgenerators.BasinLidBlockEntityMixin",
     "createdieselgenerators.BasinLidBlockMixin",
     "createdieselgenerators.CDGJEIMixin",
-    "createdieselgenerators.DistillationCategoryMixin",
     "createdieselgenerators.DistillationControllerItemMixin",
     "createdieselgenerators.DistillationTankBlockEntityMixin",
     "createdieselgenerators.HugeDieselEngineBlockEntityMixin",
@@ -128,7 +126,6 @@
     "createdieselgenerators.PoweredEngineShaftBlockMixin",
     "createdieselgenerators.ShaftBlockMixin",
     "createoreexcavation.ExcavatingBlockEntityMixin",
-    "createoreexcavation.ExcavatingCategoryMixin",
     "createoreexcavation.MultiblockControllerMixin",
     "design_decor.LargeBoilerMixin",
     "design_decor.LargeBoilerStructureMixin",
@@ -145,7 +142,19 @@
     "minecraft.recipe.RecipeManagerMixin",
     "suppementaries.FaucetBlockTileAccessor",
     "suppementaries.FaucetBlockTileMixin",
-    "suppementaries.FluidsUtilImplMixin"
+    "suppementaries.FluidsUtilImplMixin",
+    "vintageimprovements.VintageRecipesListMixin",
+    "vintageimprovements.centrifuge.CentrifugeBlockEntityMixin",
+    "vintageimprovements.centrifuge.CentrifugeStructuralBlockEntityMixin",
+    "vintageimprovements.centrifuge.CentrifugeStructuralBlockMixin",
+    "vintageimprovements.coiling.CoilingBlockEntityMixin",
+    "vintageimprovements.curving_press.CurvingPressBlockMixin",
+    "vintageimprovements.grinder.GrinderBlockEntityMixin",
+    "vintageimprovements.lathe.LatheRotatingBlockEntityMixin",
+    "vintageimprovements.vaccum.PressurizingRecipeMixin",
+    "vintageimprovements.vaccum.VacuumChamberBlockEntityMixin",
+    "vintageimprovements.vaccum.VacuumizingRecipeMixin",
+    "vintageimprovements.vibration.VibratingTableBlockEntityMixin"
   ],
   "client": [
     "create.contraption.glue.SuperGlueSelectionHandlerAccessor",
@@ -165,6 +174,9 @@
     "create.schematics.client.SchematicHandlerMixin",
     "createaddition.ChargingCategoryMixin",
     "createaddition.RollingMillCategoryMixin",
+    "createdieselgenerators.BasinFermentingCategoryMixin",
+    "createdieselgenerators.DistillationCategoryMixin",
+    "createoreexcavation.ExcavatingCategoryMixin",
     "jei.BasinCategoryMixin",
     "jei.BlockCuttingCategoryMixin",
     "jei.BookmarkOverlayAccessor",
@@ -184,7 +196,8 @@
     "jei.SequencedAssemblyCategoryMixin",
     "jei.SpoutCategoryMixin",
     "minecraft.noclip.LevelRendererMixin",
-    "minecraft.player.LocalPlayerMixin"
+    "minecraft.player.LocalPlayerMixin",
+    "vintageimprovements.lathe.LatheRotatingBlockClientMixin"
   ],
   "injectors": {
     "defaultRequire": 1
