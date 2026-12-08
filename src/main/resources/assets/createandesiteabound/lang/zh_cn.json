@@ -93,6 +93,7 @@
   "caa.note.hint_2": "(Ctrl+)滚轮: 翻页",
 
   "caa.research.complete": "[%s] 研究完成！",
+  "caa.research.researching": "正在研究:",
 
   "caa.keybind.open_research": "打开研究",
   "caa.research.ui.title": "研究",

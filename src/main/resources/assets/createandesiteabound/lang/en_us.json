@@ -105,6 +105,7 @@
   "caa.note.hint_2": "(Ctrl+)Scroll: Page",
 
   "caa.research.complete": "Research [%s] completed!",
+  "caa.research.researching": "Researching:",
 
   "caa.keybind.open_research": "Open Research",
   "caa.research.ui.title": "Research",

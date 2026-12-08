@@ -62,7 +62,7 @@ public class ResearchProgress {
             return -1;
         int size1 = cachedRecipe.ingredients.size();
         int size2 = cachedRecipe.fluidIngredients.size();
-        if (preferred >= size1 && preferred < size2) {
+        if (preferred >= size1 && preferred < size1 + size2) {
             FluidIngredient ingredient = cachedRecipe.fluidIngredients.get(preferred - size1);
             if (fluids[preferred - size1] < ingredient.getRequiredAmount() && ingredient.test(fluidStack))
                 return preferred;

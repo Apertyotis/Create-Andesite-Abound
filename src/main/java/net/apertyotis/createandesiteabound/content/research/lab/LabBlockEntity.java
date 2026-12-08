@@ -4,9 +4,13 @@ import com.simibubi.create.content.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.utility.Components;
+import com.simibubi.create.foundation.utility.Lang;
+import com.simibubi.create.foundation.utility.LangBuilder;
 import net.apertyotis.createandesiteabound.content.research.data.PlayerResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchProgress;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -80,7 +84,10 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
     @Override
     protected void write(CompoundTag tag, boolean clientPacket) {
         super.write(tag, clientPacket);
-        tag.put("ItemStack", inventory.itemStack.save(new CompoundTag()));
+        CompoundTag itemTag = new CompoundTag();
+        tag.put("ItemStack", inventory.itemStack.save(itemTag));
+        itemTag.putByte("Count", (byte) 1);
+        tag.putInt("ItemCount", inventory.itemStack.getCount());
         tag.put("FluidStack", tank.fluidStack.writeToNBT(new CompoundTag()));
         if (owner != null)
             tag.putUUID("Owner", owner);
@@ -94,6 +101,7 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
     protected void read(CompoundTag tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         inventory.itemStack = ItemStack.of(tag.getCompound("ItemStack"));
+        inventory.itemStack.setCount(tag.getInt("ItemCount"));
         tank.fluidStack = FluidStack.loadFluidStackFromNBT(tag.getCompound("FluidStack"));
         if (tag.hasUUID("Owner"))
             owner = tag.getUUID("Owner");
@@ -202,6 +210,65 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
             notifyUpdate();
     }
 
+    public boolean isValidItem(ItemStack stack) {
+        if (recipeId == null)
+            return false;
+        ResearchProgress progress = ResearchData.getProgress(level, owner, recipeId);
+        if (progress == ResearchProgress.DUMMY || progress.isComplete())
+            return false;
+        cachedIndex = progress.test(stack, cachedIndex);
+        return cachedIndex != -1;
+    }
+
+    public boolean isValidFluid(FluidStack stack) {
+        if (recipeId == null)
+            return false;
+        ResearchProgress progress = ResearchData.getProgress(level, owner, recipeId);
+        if (progress == ResearchProgress.DUMMY || progress.isComplete())
+            return false;
+        cachedIndex = progress.test(stack, cachedIndex);
+        return cachedIndex != -1;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        if (recipeId == null && inventory.itemStack.isEmpty() && tank.fluidStack.isEmpty())
+            return false;
+        new LangBuilder("")
+            .add(Component.translatable("block.createandesiteabound.lab"))
+            .forGoggles(tooltip);
+        if (!inventory.itemStack.isEmpty()) {
+            Lang.text("")
+                .add(Components.translatable(inventory.itemStack.getDescriptionId())
+                    .withStyle(ChatFormatting.GRAY))
+                .add(Lang.text(" x" + inventory.itemStack.getCount())
+                    .style(ChatFormatting.GREEN))
+                .forGoggles(tooltip);
+        }
+        if (!tank.fluidStack.isEmpty()) {
+            Lang.text("")
+                .add(tank.fluidStack.getDisplayName().copy()
+                    .withStyle(ChatFormatting.GRAY))
+                .add(Component.literal("  "))
+                .add(Lang.number(tank.fluidStack.getAmount())
+                    .add(Lang.translate("generic.unit.millibuckets"))
+                    .style(ChatFormatting.GOLD))
+                .forGoggles(tooltip);
+        }
+        if (recipeId != null) {
+            Lang.text("")
+                .add(Component.translatable("caa.research.researching"))
+                .forGoggles(tooltip);
+            String key = recipeId.getNamespace() + ".research." + recipeId.getPath() + ".title";
+            Component name = I18n.exists(key) ?
+                Component.translatable(key) : Component.literal(recipeId.getPath());
+            Lang.text("")
+                .add(name)
+                .forGoggles(tooltip, 2);
+        }
+        return true;
+    }
+
     public class LabItemHandler implements IItemHandler {
 
         ItemStack itemStack = ItemStack.EMPTY;
@@ -220,8 +287,13 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
             if (stack.isEmpty())
                 return ItemStack.EMPTY;
-            if (!itemStack.isEmpty() && !ItemHandlerHelper.canItemStacksStack(itemStack, stack))
+            if (itemStack.isEmpty()) {
+                if (!LabBlockEntity.this.isValidItem(stack))
+                    return stack;
+            } else if (!ItemHandlerHelper.canItemStacksStack(itemStack, stack)) {
                 return stack;
+            }
+
             int amount = Math.min(getStackLimit(stack) - itemStack.getCount(), stack.getCount());
             if (!simulate) {
                 if (itemStack.isEmpty())
@@ -236,6 +308,8 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         @Override
         public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
             if (amount <= 0 || itemStack.isEmpty())
+                return ItemStack.EMPTY;
+            if (LabBlockEntity.this.isValidItem(itemStack))
                 return ItemStack.EMPTY;
             amount = Math.min(amount, itemStack.getCount());
             ItemStack extracted = itemStack.copyWithCount(amount);
@@ -290,8 +364,13 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         public int fill(FluidStack resource, FluidAction action) {
             if (resource.isEmpty())
                 return 0;
-            if (!fluidStack.isEmpty() && !fluidStack.isFluidEqual(resource))
+            if (fluidStack.isEmpty()) {
+                if (!LabBlockEntity.this.isValidFluid(resource))
+                    return 0;
+            } else if (!fluidStack.isFluidEqual(resource)) {
                 return 0;
+            }
+
             int amount = Math.min(getTankCapacity(0) - fluidStack.getAmount(), resource.getAmount());
             if (action.execute()) {
                 if (fluidStack.isEmpty()) {
@@ -309,6 +388,8 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
             if (fluidStack.isEmpty() || resource.isEmpty() || !fluidStack.isFluidEqual(resource))
                 return FluidStack.EMPTY;
+            if (LabBlockEntity.this.isValidFluid(fluidStack))
+                return FluidStack.EMPTY;
             int amount = Math.min(fluidStack.getAmount(), resource.getAmount());
             FluidStack extracted = fluidStack.copy();
             extracted.setAmount(amount);
@@ -322,6 +403,8 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         @Override
         public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
             if (fluidStack.isEmpty() || maxDrain <= 0)
+                return FluidStack.EMPTY;
+            if (LabBlockEntity.this.isValidFluid(fluidStack))
                 return FluidStack.EMPTY;
             int amount = Math.min(fluidStack.getAmount(), maxDrain);
             FluidStack extracted = fluidStack.copy();
