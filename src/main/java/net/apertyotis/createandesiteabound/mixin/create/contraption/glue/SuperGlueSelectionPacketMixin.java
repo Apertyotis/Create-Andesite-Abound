@@ -22,14 +22,14 @@ public abstract class SuperGlueSelectionPacketMixin {
 
     // 允许强力胶设置选区时无视方块是否相连，不影响实际连接逻辑
     @WrapOperation(
-            method = "lambda$handle$0",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Ljava/util/Set;contains(Ljava/lang/Object;)Z"
-            )
+        method = "lambda$handle$0",
+        at = @At(
+            value = "INVOKE",
+            target = "Ljava/util/Set;contains(Ljava/lang/Object;)Z"
+        )
     )
     private boolean ignoreGlueGroup(Set<BlockPos> instance, Object o, Operation<Boolean> original) {
-        if (!AllConfigs.hachimi_glue) {
+        if (!AllConfigs.SERVER.HACHIMI_GLUE.get()) {
             return original.call(instance, o);
         }
         return !from.equals(to);

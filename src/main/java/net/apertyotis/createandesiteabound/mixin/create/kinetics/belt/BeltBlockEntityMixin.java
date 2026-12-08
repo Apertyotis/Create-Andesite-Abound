@@ -91,15 +91,15 @@ public abstract class BeltBlockEntityMixin extends KineticBlockEntity implements
             this, new BeltValueBoxTransform());
         caa$targetSpeed.between(-256, 256);
         caa$targetSpeed.requiresWrench();
-        caa$targetSpeed.onlyActiveWhen(() -> AllConfigs.easy_belt);
+        caa$targetSpeed.onlyActiveWhen(AllConfigs.SERVER.EASY_BELT);
         behaviours.add(caa$targetSpeed);
     }
 
     @Override
     public float getSpeed() {
-        if (AllConfigs.easy_belt && caa$stopWhenChanged != 0)
+        if (AllConfigs.SERVER.EASY_BELT.get() && caa$stopWhenChanged != 0)
             return 0;
-        int value = caa$targetSpeed == null || !AllConfigs.easy_belt ? 0 :
+        int value = caa$targetSpeed == null || !AllConfigs.SERVER.EASY_BELT.get() ? 0 :
             caa$targetSpeed.getValue();
         return value == 0 ? super.getSpeed() : value;
     }

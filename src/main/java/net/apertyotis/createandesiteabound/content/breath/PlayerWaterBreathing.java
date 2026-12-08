@@ -16,7 +16,7 @@ public class PlayerWaterBreathing {
     // 玩家不会在水下窒息
     @SubscribeEvent
     public static void onLivingBreath(LivingBreatheEvent event) {
-        if (!AllConfigs.player_can_breath)
+        if (!AllConfigs.SERVER.PLAYER_CAN_BREATH.get())
             return;
 
         if (event.getEntity() instanceof Player)

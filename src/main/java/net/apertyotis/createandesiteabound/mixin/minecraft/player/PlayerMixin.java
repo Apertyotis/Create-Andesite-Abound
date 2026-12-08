@@ -14,28 +14,28 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class PlayerMixin {
     // 禁用水中挖掘速度惩罚
     @WrapOperation(
-            method = "getDigSpeed",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/player/Player;isEyeInFluid(Lnet/minecraft/tags/TagKey;)Z"
-            )
+        method = "getDigSpeed",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;isEyeInFluid(Lnet/minecraft/tags/TagKey;)Z"
+        )
     )
     private boolean alwaysInAir(Player instance, TagKey<Fluid> tagKey, Operation<Boolean> original) {
-        if (!AllConfigs.disable_dig_speed_penalty)
+        if (!AllConfigs.SERVER.DISABLE_DIG_SPEED_PENALTY.get())
             return original.call(instance, tagKey);
         return false;
     }
 
     // 禁用空中挖掘速度惩罚
     @WrapOperation(
-            method = "getDigSpeed",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/player/Player;onGround()Z"
-            )
+        method = "getDigSpeed",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;onGround()Z"
+        )
     )
     private boolean alwaysOnGround(Player instance, Operation<Boolean> original) {
-        if (!AllConfigs.disable_dig_speed_penalty)
+        if (!AllConfigs.SERVER.DISABLE_DIG_SPEED_PENALTY.get())
             return original.call(instance);
         return true;
     }

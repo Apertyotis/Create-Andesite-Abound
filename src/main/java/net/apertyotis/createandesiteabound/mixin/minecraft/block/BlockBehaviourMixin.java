@@ -21,78 +21,73 @@ public abstract class BlockBehaviourMixin {
     // 对未实现旋转方法的方块应用启发式旋转
     // 自动检查常见方向属性并旋转
     @Inject(method = "rotate", at = @At("HEAD"), cancellable = true)
-    private void heuristicRotate(BlockState p_60530_, Rotation p_60531_, CallbackInfoReturnable<BlockState> cir) {
-        if (!AllConfigs.heuristic_rotation) return;
+    private void heuristicRotate(BlockState state, Rotation rotation, CallbackInfoReturnable<BlockState> cir) {
+        if (!AllConfigs.SERVER.HEURISTIC_ROTATION.get())
+            return;
 
         // 常规朝向
-        Collection<Property<?>> properties = p_60530_.getProperties();
+        Collection<Property<?>> properties = state.getProperties();
         if (properties.contains(BlockStateProperties.FACING)) {
-            p_60530_ = p_60530_.setValue(BlockStateProperties.FACING,
-                    p_60531_.rotate(p_60530_.getValue(BlockStateProperties.FACING)));
+            state = state.setValue(BlockStateProperties.FACING,
+                rotation.rotate(state.getValue(BlockStateProperties.FACING)));
         } else if (properties.contains(BlockStateProperties.HORIZONTAL_FACING)) {
-            p_60530_ = p_60530_.setValue(BlockStateProperties.HORIZONTAL_FACING,
-                    p_60531_.rotate(p_60530_.getValue(BlockStateProperties.HORIZONTAL_FACING)));
+            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING,
+                rotation.rotate(state.getValue(BlockStateProperties.HORIZONTAL_FACING)));
         }
 
         // 轴朝向
         else if (properties.contains(BlockStateProperties.AXIS)) {
-            p_60530_ = p_60530_.setValue(BlockStateProperties.AXIS,
-                    p_60531_.rotate(Direction.fromAxisAndDirection(
-                                    p_60530_.getValue(BlockStateProperties.AXIS),
-                                    Direction.AxisDirection.POSITIVE))
-                            .getAxis());
+            state = state.setValue(BlockStateProperties.AXIS, rotation.rotate(Direction.fromAxisAndDirection(
+                state.getValue(BlockStateProperties.AXIS), Direction.AxisDirection.POSITIVE)).getAxis());
         } else if (properties.contains(BlockStateProperties.HORIZONTAL_AXIS)) {
-            p_60530_ = p_60530_.setValue(BlockStateProperties.HORIZONTAL_AXIS,
-                    p_60531_.rotate(Direction.fromAxisAndDirection(
-                                    p_60530_.getValue(BlockStateProperties.HORIZONTAL_AXIS),
-                                    Direction.AxisDirection.POSITIVE))
-                            .getAxis());
+            state = state.setValue(BlockStateProperties.HORIZONTAL_AXIS, rotation.rotate(Direction.fromAxisAndDirection(
+                state.getValue(BlockStateProperties.HORIZONTAL_AXIS), Direction.AxisDirection.POSITIVE)).getAxis());
         }
 
         // 管道类朝向
         else if (properties.containsAll(
-                List.of(BlockStateProperties.NORTH, BlockStateProperties.SOUTH,
-                        BlockStateProperties.WEST, BlockStateProperties.EAST)
+            List.of(BlockStateProperties.NORTH, BlockStateProperties.SOUTH,
+                BlockStateProperties.WEST, BlockStateProperties.EAST)
         )) {
-            p_60530_ = switch (p_60531_) {
-                case CLOCKWISE_90 -> p_60530_
-                        .setValue(BlockStateProperties.NORTH, p_60530_.getValue(BlockStateProperties.WEST))
-                        .setValue(BlockStateProperties.SOUTH, p_60530_.getValue(BlockStateProperties.EAST))
-                        .setValue(BlockStateProperties.WEST, p_60530_.getValue(BlockStateProperties.SOUTH))
-                        .setValue(BlockStateProperties.EAST, p_60530_.getValue(BlockStateProperties.NORTH));
-                case CLOCKWISE_180 -> p_60530_
-                        .setValue(BlockStateProperties.NORTH, p_60530_.getValue(BlockStateProperties.SOUTH))
-                        .setValue(BlockStateProperties.SOUTH, p_60530_.getValue(BlockStateProperties.NORTH))
-                        .setValue(BlockStateProperties.WEST, p_60530_.getValue(BlockStateProperties.EAST))
-                        .setValue(BlockStateProperties.EAST, p_60530_.getValue(BlockStateProperties.WEST));
-                case COUNTERCLOCKWISE_90 -> p_60530_
-                        .setValue(BlockStateProperties.NORTH, p_60530_.getValue(BlockStateProperties.EAST))
-                        .setValue(BlockStateProperties.SOUTH, p_60530_.getValue(BlockStateProperties.WEST))
-                        .setValue(BlockStateProperties.WEST, p_60530_.getValue(BlockStateProperties.NORTH))
-                        .setValue(BlockStateProperties.EAST, p_60530_.getValue(BlockStateProperties.SOUTH));
-                case NONE -> p_60530_;
+            state = switch (rotation) {
+                case CLOCKWISE_90 -> state
+                    .setValue(BlockStateProperties.NORTH, state.getValue(BlockStateProperties.WEST))
+                    .setValue(BlockStateProperties.SOUTH, state.getValue(BlockStateProperties.EAST))
+                    .setValue(BlockStateProperties.WEST, state.getValue(BlockStateProperties.SOUTH))
+                    .setValue(BlockStateProperties.EAST, state.getValue(BlockStateProperties.NORTH));
+                case CLOCKWISE_180 -> state
+                    .setValue(BlockStateProperties.NORTH, state.getValue(BlockStateProperties.SOUTH))
+                    .setValue(BlockStateProperties.SOUTH, state.getValue(BlockStateProperties.NORTH))
+                    .setValue(BlockStateProperties.WEST, state.getValue(BlockStateProperties.EAST))
+                    .setValue(BlockStateProperties.EAST, state.getValue(BlockStateProperties.WEST));
+                case COUNTERCLOCKWISE_90 -> state
+                    .setValue(BlockStateProperties.NORTH, state.getValue(BlockStateProperties.EAST))
+                    .setValue(BlockStateProperties.SOUTH, state.getValue(BlockStateProperties.WEST))
+                    .setValue(BlockStateProperties.WEST, state.getValue(BlockStateProperties.NORTH))
+                    .setValue(BlockStateProperties.EAST, state.getValue(BlockStateProperties.SOUTH));
+                case NONE -> state;
             };
         }
-        cir.setReturnValue(p_60530_);
+        cir.setReturnValue(state);
     }
 
     // 对未实现镜像方法的方块应用启发式镜像
     // 自动检查常见方向属性并镜像
     @Inject(method = "mirror", at = @At("HEAD"), cancellable = true)
-    private void heuristicMirror(BlockState p_60528_, Mirror p_60529_, CallbackInfoReturnable<BlockState> cir) {
-        if (!AllConfigs.heuristic_rotation) return;
+    private void heuristicMirror(BlockState state, Mirror mirror, CallbackInfoReturnable<BlockState> cir) {
+        if (!AllConfigs.SERVER.HEURISTIC_ROTATION.get()) return;
 
-        Collection<Property<?>> properties = p_60528_.getProperties();
+        Collection<Property<?>> properties = state.getProperties();
         // 常规朝向
         if (properties.contains(BlockStateProperties.FACING)) {
-            if (p_60529_.getRotation(p_60528_.getValue(BlockStateProperties.FACING)) == Rotation.CLOCKWISE_180) {
-                p_60528_ = p_60528_.setValue(BlockStateProperties.FACING,
-                        Rotation.CLOCKWISE_180.rotate(p_60528_.getValue(BlockStateProperties.FACING)));
+            if (mirror.getRotation(state.getValue(BlockStateProperties.FACING)) == Rotation.CLOCKWISE_180) {
+                state = state.setValue(BlockStateProperties.FACING,
+                    Rotation.CLOCKWISE_180.rotate(state.getValue(BlockStateProperties.FACING)));
             }
         } else if (properties.contains(BlockStateProperties.HORIZONTAL_FACING)) {
-            if (p_60529_.getRotation(p_60528_.getValue(BlockStateProperties.HORIZONTAL_FACING)) == Rotation.CLOCKWISE_180) {
-                p_60528_ = p_60528_.setValue(BlockStateProperties.HORIZONTAL_FACING,
-                        Rotation.CLOCKWISE_180.rotate(p_60528_.getValue(BlockStateProperties.HORIZONTAL_FACING)));
+            if (mirror.getRotation(state.getValue(BlockStateProperties.HORIZONTAL_FACING)) == Rotation.CLOCKWISE_180) {
+                state = state.setValue(BlockStateProperties.HORIZONTAL_FACING,
+                    Rotation.CLOCKWISE_180.rotate(state.getValue(BlockStateProperties.HORIZONTAL_FACING)));
             }
         }
 
@@ -100,19 +95,19 @@ public abstract class BlockBehaviourMixin {
 
         // 管道类朝向
         else if (properties.containsAll(
-                List.of(BlockStateProperties.NORTH, BlockStateProperties.SOUTH,
-                        BlockStateProperties.WEST, BlockStateProperties.EAST)
+            List.of(BlockStateProperties.NORTH, BlockStateProperties.SOUTH,
+                BlockStateProperties.WEST, BlockStateProperties.EAST)
         )) {
-            p_60528_ = switch (p_60529_) {
-                case LEFT_RIGHT -> p_60528_
-                        .setValue(BlockStateProperties.NORTH, p_60528_.getValue(BlockStateProperties.SOUTH))
-                        .setValue(BlockStateProperties.SOUTH, p_60528_.getValue(BlockStateProperties.NORTH));
-                case FRONT_BACK -> p_60528_
-                        .setValue(BlockStateProperties.WEST, p_60528_.getValue(BlockStateProperties.EAST))
-                        .setValue(BlockStateProperties.EAST, p_60528_.getValue(BlockStateProperties.WEST));
-                case NONE -> p_60528_;
+            state = switch (mirror) {
+                case LEFT_RIGHT -> state
+                    .setValue(BlockStateProperties.NORTH, state.getValue(BlockStateProperties.SOUTH))
+                    .setValue(BlockStateProperties.SOUTH, state.getValue(BlockStateProperties.NORTH));
+                case FRONT_BACK -> state
+                    .setValue(BlockStateProperties.WEST, state.getValue(BlockStateProperties.EAST))
+                    .setValue(BlockStateProperties.EAST, state.getValue(BlockStateProperties.WEST));
+                case NONE -> state;
             };
         }
-        cir.setReturnValue(p_60528_);
+        cir.setReturnValue(state);
     }
 }

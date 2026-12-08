@@ -50,8 +50,8 @@ public abstract class InputEventsMixin {
         }
 
         BetterToolboxHandlerClient handler = BetterToolboxHandlerClient.BETTER_TOOLBOX_HANDLER_CLIENT;
-        if (!pressed && AllConfigs.quick_unequip_items && !handler.keyBlocked &&
-            handler.keyPressed && handler.holdTicks <= AllConfigs.toolbelt_hold_delay
+        if (!pressed && AllConfigs.CLIENT.QUICK_UNEQUIP_ITEMS.get() && !handler.keyBlocked &&
+            handler.keyPressed && handler.holdTicks <= AllConfigs.SERVER.HOSE_PULLEY_SOUND_COOLDOWN.get()
         ) {
             List<ToolboxBlockEntity> toolboxes = ToolboxHandler.getNearest(player.level(), player, 8);
             toolboxes.sort(Comparator.comparing(ToolboxBlockEntity::getUniqueId));

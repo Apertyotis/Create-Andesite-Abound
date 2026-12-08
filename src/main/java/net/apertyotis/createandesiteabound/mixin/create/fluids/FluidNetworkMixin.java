@@ -223,7 +223,7 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
 
                     Optional<PipeConnection.Flow> flow = ((PipeConnectionAccessor) adjacent).getFlow();
                     if (flow.isPresent() && !flow.get().fluid.isFluidEqual(fluid)) {
-                        if (AllConfigs.pipe_flow_collision) {
+                        if (AllConfigs.SERVER.PIPE_FLOW_COLLISION.get()) {
                             FluidReactions.handlePipeFlowCollision(world, blockFace.getPos(), flow.get().fluid, fluid);
                             ci.cancel();
                             return false;

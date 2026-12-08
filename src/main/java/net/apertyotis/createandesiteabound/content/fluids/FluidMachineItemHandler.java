@@ -16,7 +16,7 @@ public class FluidMachineItemHandler implements IItemHandlerModifiable {
 
     public FluidMachineItemHandler(AbstractFluidMachineBlockEntity blockEntity) {
         this.blockEntity = blockEntity;
-        items = new CircularArray<>(ItemStack.class, AllConfigs.fluid_machine_capacity);
+        items = new CircularArray<>(ItemStack.class, AllConfigs.SERVER.FLUID_MACHINE_CAPACITY.get());
     }
 
     public void onlyInput() {

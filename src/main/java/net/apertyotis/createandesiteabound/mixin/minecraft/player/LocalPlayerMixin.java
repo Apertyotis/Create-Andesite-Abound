@@ -11,15 +11,15 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(value = LocalPlayer.class)
 public abstract class LocalPlayerMixin {
     @WrapOperation(
-            method = "aiStep",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;isAlwaysFlying()Z",
-                    ordinal = 1
-            )
+        method = "aiStep",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;isAlwaysFlying()Z",
+            ordinal = 1
+        )
     )
     private boolean keepFlyingOnGround(MultiPlayerGameMode instance, Operation<Boolean> original) {
-        if (!AllConfigs.keep_flying_on_ground)
+        if (!AllConfigs.CLIENT.KEEP_FLYING_ON_GROUND.get())
             return original.call(instance);
         else
             return true;

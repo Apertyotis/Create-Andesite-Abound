@@ -40,7 +40,6 @@ public class ConfigScreen {
         qol.addEntry(booleanEntry(entryBuilder, SERVER.HEURISTIC_ROTATION,true));
         qol.addEntry(booleanEntry(entryBuilder, SERVER.NO_DEPOT_OVERFLOW_DROP,true));
         qol.addEntry(booleanEntry(entryBuilder, SERVER.REPLACE_ANY_FLOWING_FLUID,true));
-        qol.addEntry(booleanEntry(entryBuilder, SERVER.HARVESTER_NOT_CONSUME_SEED,true));
         qol.addEntry(booleanEntry(entryBuilder, SERVER.DISABLE_DIG_SPEED_PENALTY,true));
         qol.addEntry(booleanEntry(entryBuilder, SERVER.BETTER_PSI_ON_CARRIAGE,true));
         qol.addEntry(booleanEntry(entryBuilder, SERVER.PLAYER_CAN_BREATH,true));
@@ -62,8 +61,6 @@ public class ConfigScreen {
         builder.setSavingRunnable(() -> {
             AllConfigs.clientConfig.save();
             AllConfigs.serverConfig.save();
-            AllConfigs.reloadClient();
-            AllConfigs.reloadServer();
         });
         return builder.build();
     }

@@ -74,7 +74,7 @@ public abstract class SpoutBlockEntityMixin extends SmartBlockEntity {
         )
     )
     private int modifyTankCapacity(int original) {
-        if (!AllConfigs.spout_double_capacity) return original;
+        if (!AllConfigs.SERVER.SPOUT_DOUBLE_CAPACITY.get()) return original;
         return 2000;
     }
 

@@ -116,7 +116,7 @@ public abstract class BlazeBurnerBlockEntityMixin extends SmartBlockEntity {
     @Unique
     private void caa$update() {
         if (caa$cachedRecipe == null) {
-            if (AllConfigs.void_burning && activeFuel != FuelType.SPECIAL) {
+            if (AllConfigs.SERVER.VOID_BURNING.get() && activeFuel != FuelType.SPECIAL) {
                 activeFuel = FuelType.NORMAL;
                 remainingBurnTime = Math.max(remainingBurnTime, 200);
             }

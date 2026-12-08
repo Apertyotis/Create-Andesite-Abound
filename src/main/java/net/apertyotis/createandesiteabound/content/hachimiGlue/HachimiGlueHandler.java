@@ -33,7 +33,7 @@ public class HachimiGlueHandler {
     private int cooldown = 0;
 
     public void tick() {
-        if (!AllConfigs.hachimi_glue)
+        if (!AllConfigs.SERVER.HACHIMI_GLUE.get())
             return;
 
         Player player = Minecraft.getInstance().player;
@@ -104,18 +104,18 @@ public class HachimiGlueHandler {
 
         boolean inside = bb.contains(projectedView);
         RaycastHelper.PredicateTraceResult result = RaycastHelper.rayTraceUntil(player, 40,
-                pos -> inside ^ bb.contains(VecHelper.getCenterOf(pos)));
+            pos -> inside ^ bb.contains(VecHelper.getCenterOf(pos)));
 
         selectedFace = result.missed() ? null :
-                inside ? result.getFacing().getOpposite() : result.getFacing();
+            inside ? result.getFacing().getOpposite() : result.getFacing();
 
         boolean near = ((SuperGlueSelectionHandlerAccessor) CreateClient.GLUE_HANDLER).getSelected() == selected;
         CreateClient.OUTLINER.chaseAABB(selected, bb)
-                .colored(near ? 0xffa166 : 0xffeb85)
-                .withFaceTextures(AllSpecialTextures.GLUE, AllSpecialTextures.GLUE)
-                .disableLineNormals()
-                .lineWidth(1 / 16f)
-                .highlightFace(selectedFace);
+            .colored(near ? 0xffa166 : 0xffeb85)
+            .withFaceTextures(AllSpecialTextures.GLUE, AllSpecialTextures.GLUE)
+            .disableLineNormals()
+            .lineWidth(1 / 16f)
+            .highlightFace(selectedFace);
     }
 
     public boolean mouseScrolled(double delta) {

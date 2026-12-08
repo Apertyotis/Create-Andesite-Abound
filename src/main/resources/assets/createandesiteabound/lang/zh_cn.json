@@ -143,8 +143,6 @@
   "caa.config.tweaks.no_depot_overflow_drop.3": "或弹射置物台合并物品堆叠失败时。",
   "caa.config.tweaks.replace_any_flowing_fluid": "替换任意流动液体",
   "caa.config.tweaks.replace_any_flowing_fluid.1": "管道可以无视任何流动液体的阻挡直接放置液体，而不检查种类。",
-  "caa.config.tweaks.harvester_not_consume_seed": "收割机凭空补种",
-  "caa.config.tweaks.harvester_not_consume_seed.1": "收割机补种时不再消耗种子。",
   "caa.config.tweaks.disable_dig_speed_penalty": "禁用挖掘速度惩罚",
   "caa.config.tweaks.disable_dig_speed_penalty.1": "取消玩家在水中、空中时受到的5倍挖掘时间惩罚。",
   "caa.config.tweaks.better_psi_on_carriage": "列车存储接口优化",

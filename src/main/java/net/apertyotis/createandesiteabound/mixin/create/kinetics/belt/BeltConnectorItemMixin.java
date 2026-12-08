@@ -27,7 +27,7 @@ public abstract class BeltConnectorItemMixin {
         @Local(name = "slope") BeltSlope slope, @Local(name = "facing") Direction facing,
         @Local(name = "beltsToCreate") List<BlockPos> beltsToCreate
     ) {
-        if (!AllConfigs.easy_belt)
+        if (!AllConfigs.SERVER.EASY_BELT.get())
             return failed;
         if (!failed && (slope == BeltSlope.HORIZONTAL || slope == BeltSlope.UPWARD || slope == BeltSlope.DOWNWARD)) {
             int targetSpeed = facing == Direction.EAST || facing == Direction.NORTH ? -256 : 256;

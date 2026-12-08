@@ -40,7 +40,7 @@ public class FluidVesselItem extends BlockItem {
 
     @Override
     public int getMaxStackSize(ItemStack stack) {
-        return AllConfigs.nonnull_fluid_vessel_stackable || getFluid(stack).isEmpty() ? 64 : 1;
+        return AllConfigs.SERVER.NONNULL_FLUID_VESSEL_STACKABLE.get() || getFluid(stack).isEmpty() ? 64 : 1;
     }
 
     public static FluidStack getFluid(ItemStack stack) {
@@ -77,7 +77,7 @@ public class FluidVesselItem extends BlockItem {
                 .append(" ")
                 .append(Component.literal(String.valueOf(fluid.getAmount()))
                     .withStyle(ChatFormatting.GOLD))
-                .append(Component.literal(" / %d mB".formatted(AllConfigs.fluid_vessel_capacity * 1000))
+                .append(Component.literal(" / %d mB".formatted(AllConfigs.SERVER.FLUID_VESSEL_CAPACITY.get() * 1000))
                     .withStyle(ChatFormatting.GRAY));
             tooltip.add(component);
         } else {
@@ -99,7 +99,7 @@ public class FluidVesselItem extends BlockItem {
 
     @Override
     public ICapabilityProvider initCapabilities(ItemStack stack, CompoundTag nbt) {
-        return new VesselFluidHandlerItemStack(stack, AllConfigs.fluid_vessel_capacity * 1000);
+        return new VesselFluidHandlerItemStack(stack, AllConfigs.SERVER.FLUID_VESSEL_CAPACITY.get() * 1000);
     }
 
     public static class VesselFluidHandlerItemStack extends FluidHandlerItemStack {
@@ -146,7 +146,7 @@ public class FluidVesselItem extends BlockItem {
 
             int x = xOffset + 1;
             int y = yOffset + 13;
-            int width = Math.round(14f * fluid.getAmount() / 1000 / AllConfigs.fluid_vessel_capacity);
+            int width = Math.round(14f * fluid.getAmount() / 1000 / AllConfigs.SERVER.FLUID_VESSEL_CAPACITY.get());
             PoseStack pose = guiGraphics.pose();
             pose.pushPose();
             pose.translate(x, y, 199.9f);

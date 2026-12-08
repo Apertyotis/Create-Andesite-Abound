@@ -21,7 +21,7 @@ public class BetterToolboxHandlerClient {
         if (keyBlocked)
             return;
         if (keyPressed) {
-            if (holdTicks++ >= AllConfigs.toolbelt_hold_delay) {
+            if (holdTicks++ >= AllConfigs.CLIENT.TOOLBELT_HOLD_DELAY.get()) {
                 keyPressed = false;
                 keyBlocked = true;
                 holdTicks = 0;

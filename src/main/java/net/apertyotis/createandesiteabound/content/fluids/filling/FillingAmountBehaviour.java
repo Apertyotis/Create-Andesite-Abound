@@ -66,7 +66,7 @@ public class FillingAmountBehaviour extends FilteringBehaviour {
         } else if (vs.row() == 0) {
             return Component.literal(String.valueOf(vs.value() * 5));
         } else {
-            int bucket = AllConfigs.fluid_vessel_capacity * vs.value() / 200;
+            int bucket = AllConfigs.SERVER.FLUID_VESSEL_CAPACITY.get() * vs.value() / 200;
             return Component.literal(bucket == 0 ? "*" : String.valueOf(bucket));
         }
     }
@@ -78,7 +78,7 @@ public class FillingAmountBehaviour extends FilteringBehaviour {
         if (vs.row() == 0) {
             count = vs.value() * 5;
         } else {
-            count = AllConfigs.fluid_vessel_capacity * vs.value() / 200 * 1000;
+            count = AllConfigs.SERVER.FLUID_VESSEL_CAPACITY.get() * vs.value() / 200 * 1000;
         }
         upTo = count == 0;
     }
@@ -86,7 +86,7 @@ public class FillingAmountBehaviour extends FilteringBehaviour {
     @Override
     public ValueSettings getValueSettings() {
         if (count % 1000 == 0) {
-            return new ValueSettings(1, count * 200 / (AllConfigs.fluid_vessel_capacity * 1000) + 1);
+            return new ValueSettings(1, count * 200 / (AllConfigs.SERVER.FLUID_VESSEL_CAPACITY.get() * 1000) + 1);
         } else {
             return new ValueSettings(0, count / 5);
         }

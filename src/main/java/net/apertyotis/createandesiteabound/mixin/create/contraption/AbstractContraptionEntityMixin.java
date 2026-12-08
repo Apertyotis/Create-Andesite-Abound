@@ -25,7 +25,7 @@ public abstract class AbstractContraptionEntityMixin {
             MovementContext context, StructureTemplate.StructureBlockInfo blockInfo, MovementBehaviour actor,
             Vec3 actorPosition, BlockPos gridPosition, CallbackInfoReturnable<Boolean> cir
     ) {
-        if (!AllConfigs.better_psi_on_carriage)
+        if (!AllConfigs.SERVER.BETTER_PSI_ON_CARRIAGE.get())
             return;
 
         boolean isPEI = Mods.CreateAddition

@@ -77,7 +77,7 @@ public abstract class BeltFunnelInteractionHandlerMixin {
             @Local(name = "beltMovementPositive") boolean beltMovementPositive,
             @Local(name = "funnelEntry") float funnelEntry)
     {
-        if (!AllConfigs.belt_funnel_detection_tweak) return value;
+        if (!AllConfigs.SERVER.BELT_FUNNEL_DETECTION_TWEAK.get()) return value;
 
         return (nextOffset >= funnelEntry && beltMovementPositive) ||
                 (nextOffset <= funnelEntry && !beltMovementPositive);

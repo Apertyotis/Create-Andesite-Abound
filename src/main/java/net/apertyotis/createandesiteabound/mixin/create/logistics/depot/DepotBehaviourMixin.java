@@ -55,7 +55,7 @@ public abstract class DepotBehaviourMixin {
         )
     )
     private boolean preventDropping(boolean original) {
-        if (!AllConfigs.no_depot_overflow_drop)
+        if (!AllConfigs.SERVER.NO_DEPOT_OVERFLOW_DROP.get())
             return original;
 
         DepotBehaviour behaviour = (DepotBehaviour)(Object) this;
@@ -92,7 +92,7 @@ public abstract class DepotBehaviourMixin {
         cancellable = true
     )
     private void preventOverProcessing(CallbackInfo ci) {
-        if (!AllConfigs.no_depot_overflow_drop)
+        if (!AllConfigs.SERVER.NO_DEPOT_OVERFLOW_DROP.get())
             return;
         if (!incoming.isEmpty())
             ci.cancel();
@@ -108,7 +108,7 @@ public abstract class DepotBehaviourMixin {
         remap = true
     )
     private void moveOverflowItemsToIncoming(Level p_18993_, double p_18994_, double p_18995_, double p_18996_, ItemStack p_18997_, Operation<Void> original) {
-        if (!AllConfigs.no_depot_overflow_drop) {
+        if (!AllConfigs.SERVER.NO_DEPOT_OVERFLOW_DROP.get()) {
             original.call(p_18993_, p_18994_, p_18995_, p_18996_, p_18997_);
             return;
         }
@@ -129,7 +129,7 @@ public abstract class DepotBehaviourMixin {
         cancellable = true
     )
     private void preventInfiniteIncoming(TransportedItemStack heldItem, boolean simulate, CallbackInfoReturnable<ItemStack> cir) {
-        if (!AllConfigs.no_depot_overflow_drop)
+        if (!AllConfigs.SERVER.NO_DEPOT_OVERFLOW_DROP.get())
             return;
 
         if (this.heldItem != null && this.incoming.size() >= 4)

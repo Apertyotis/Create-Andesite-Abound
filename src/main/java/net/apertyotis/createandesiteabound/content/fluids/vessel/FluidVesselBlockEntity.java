@@ -144,7 +144,7 @@ public class FluidVesselBlockEntity extends SmartBlockEntity implements IHaveGog
         private final int capacity;
 
         public VesselTankHandler() {
-            capacity = AllConfigs.fluid_vessel_capacity * 1000;
+            capacity = AllConfigs.SERVER.FLUID_VESSEL_CAPACITY.get() * 1000;
         }
 
         public boolean canVoid() {

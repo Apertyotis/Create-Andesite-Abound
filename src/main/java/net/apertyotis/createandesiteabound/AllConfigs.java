@@ -1,13 +1,9 @@
 package net.apertyotis.createandesiteabound;
 
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
 
-@Mod.EventBusSubscriber(modid = CreateAndesiteAbound.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class AllConfigs {
     public static final Server SERVER;
     public static final ForgeConfigSpec SERVER_SPEC;
@@ -35,7 +31,6 @@ public class AllConfigs {
         public final ForgeConfigSpec.BooleanValue HEURISTIC_ROTATION;
         public final ForgeConfigSpec.BooleanValue NO_DEPOT_OVERFLOW_DROP;
         public final ForgeConfigSpec.BooleanValue REPLACE_ANY_FLOWING_FLUID;
-        public final ForgeConfigSpec.BooleanValue HARVESTER_NOT_CONSUME_SEED;
         public final ForgeConfigSpec.BooleanValue DISABLE_DIG_SPEED_PENALTY;
         public final ForgeConfigSpec.BooleanValue DONT_COMPARE_ITEM_CAPABILITY;
         public final ForgeConfigSpec.BooleanValue BETTER_PSI_ON_CARRIAGE;
@@ -79,9 +74,6 @@ public class AllConfigs {
             REPLACE_ANY_FLOWING_FLUID = builder
                 .comment("Allow pumps to replace any flowing fluid, ignoring the fluid type.")
                 .define("replace_any_flowing_fluid", true);
-            HARVESTER_NOT_CONSUME_SEED = builder
-                .comment("Prevent harvester from consuming seed when replanting.")
-                .define("harvester_not_consume_seed", true);
             DISABLE_DIG_SPEED_PENALTY = builder
                 .comment("When players are in the air or water, they will no longer be subject to a five-time increase in digging time penalty")
                 .define("disable_dig_speed_penalty", true);
@@ -150,89 +142,6 @@ public class AllConfigs {
             QUICK_UNEQUIP_ITEMS = builder
                 .comment("Short-press the toolbelt hotkey to quickly unequip items without opening the toolbox.")
                 .define("quick_unequip_items", true);
-        }
-    }
-
-    // 缓存配置值
-    public static boolean belt_funnel_detection_tweak;
-    public static boolean spout_double_capacity;
-    public static boolean always_allow_flying;
-    public static boolean heuristic_rotation;
-    public static boolean no_depot_overflow_drop;
-    public static boolean replace_any_flowing_fluid;
-    public static boolean harvester_not_consume_seed;
-    public static boolean disable_dig_speed_penalty;
-    public static boolean dont_compare_item_capability;
-    public static boolean better_psi_on_carriage;
-    public static boolean player_can_breath;
-    public static boolean keep_flying_on_ground;
-    public static boolean hachimi_glue;
-    public static boolean pipe_flow_collision;
-    public static int item_entity_lifespan;
-    public static boolean nonnull_fluid_vessel_stackable;
-    public static int fluid_vessel_capacity;
-    public static int fluid_machine_capacity;
-    public static int toolbelt_hold_delay;
-    public static int toolbelt_animation_ticks;
-    public static boolean quick_unequip_items;
-    public static int hose_pulley_sound_cooldown;
-    public static boolean easy_belt;
-    public static boolean void_burning;
-    public static int fan_passive_generation;
-    public static int fan_active_generation;
-
-    // 重载配置时，更新缓存
-    public static void reloadServer() {
-        belt_funnel_detection_tweak = SERVER.BELT_FUNNEL_DETECTION_TWEAK.get();
-        spout_double_capacity = SERVER.SPOUT_DOUBLE_CAPACITY.get();
-        always_allow_flying = SERVER.ALWAYS_ALLOW_FLYING.get();
-        heuristic_rotation = SERVER.HEURISTIC_ROTATION.get();
-        no_depot_overflow_drop = SERVER.NO_DEPOT_OVERFLOW_DROP.get();
-        replace_any_flowing_fluid = SERVER.REPLACE_ANY_FLOWING_FLUID.get();
-        harvester_not_consume_seed = SERVER.HARVESTER_NOT_CONSUME_SEED.get();
-        disable_dig_speed_penalty = SERVER.DISABLE_DIG_SPEED_PENALTY.get();
-        dont_compare_item_capability = SERVER.DONT_COMPARE_ITEM_CAPABILITY.get();
-        better_psi_on_carriage = SERVER.BETTER_PSI_ON_CARRIAGE.get();
-        player_can_breath = SERVER.PLAYER_CAN_BREATH.get();
-        hachimi_glue = SERVER.HACHIMI_GLUE.get();
-        pipe_flow_collision = SERVER.PIPE_FLOW_COLLISION.get();
-        item_entity_lifespan = SERVER.ITEM_ENTITY_LIFESPAN.get();
-        nonnull_fluid_vessel_stackable = SERVER.NONNULL_FLUID_VESSEL_STACKABLE.get();
-        fluid_vessel_capacity = SERVER.FLUID_VESSEL_CAPACITY.get();
-        fluid_machine_capacity = SERVER.FLUID_MACHINE_CAPACITY.get();
-        hose_pulley_sound_cooldown = SERVER.HOSE_PULLEY_SOUND_COOLDOWN.get();
-        easy_belt = SERVER.EASY_BELT.get();
-        void_burning = SERVER.VOID_BURNING.get();
-        fan_passive_generation = SERVER.FAN_PASSIVE_GENERATION.get();
-        fan_active_generation = SERVER.FAN_ACTIVE_GENERATION.get();
-    }
-
-    public static void reloadClient() {
-        keep_flying_on_ground = CLIENT.KEEP_FLYING_ON_GROUND.get();
-        toolbelt_hold_delay = CLIENT.TOOLBELT_HOLD_DELAY.get();
-        toolbelt_animation_ticks = CLIENT.TOOLBELT_ANIMATION_TICKS.get();
-        quick_unequip_items = CLIENT.QUICK_UNEQUIP_ITEMS.get();
-    }
-
-    @SubscribeEvent
-    static void onLoad(final ModConfigEvent.Loading event) {
-        if (event.getConfig().getSpec() == SERVER_SPEC) {
-            reloadServer();
-            serverConfig = event.getConfig();
-        } else if (event.getConfig().getSpec() == CLIENT_SPEC) {
-            reloadClient();
-            clientConfig = event.getConfig();
-        }
-    }
-
-    @SubscribeEvent
-    static void onReload(final ModConfigEvent.Reloading event) {
-        if (event.getConfig().getSpec() == SERVER_SPEC) {
-            reloadServer();
-            serverConfig = event.getConfig();
-        } else if (event.getConfig().getSpec() == CLIENT_SPEC) {
-            reloadClient();
-            clientConfig = event.getConfig();
         }
     }
 }

@@ -16,19 +16,19 @@ public abstract class ItemHandlerHelperMixin {
     // 也是因为作为纯函数，比较物品不应该出现创建能力的副作用
     @SuppressWarnings("UnstableApiUsage")
     @WrapOperation(
-            method = "canItemStacksStack",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/world/item/ItemStack;areCapsCompatible(" +
-                            "Lnet/minecraftforge/common/capabilities/CapabilityProvider;)Z"
-            )
+        method = "canItemStacksStack",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/world/item/ItemStack;areCapsCompatible(" +
+                        "Lnet/minecraftforge/common/capabilities/CapabilityProvider;)Z"
+        )
     )
     private static boolean cancelItemCapCompare(
-            ItemStack instance,
-            CapabilityProvider<ItemStack> capabilityProvider,
-            Operation<Boolean> original
+        ItemStack instance,
+        CapabilityProvider<ItemStack> capabilityProvider,
+        Operation<Boolean> original
     ) {
-        if (AllConfigs.dont_compare_item_capability)
+        if (AllConfigs.SERVER.DONT_COMPARE_ITEM_CAPABILITY.get())
             return true;
         else
             return original.call(instance, capabilityProvider);
@@ -36,19 +36,19 @@ public abstract class ItemHandlerHelperMixin {
 
     @SuppressWarnings("UnstableApiUsage")
     @WrapOperation(
-            method = "canItemStacksStackRelaxed",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/world/item/ItemStack;areCapsCompatible(" +
-                            "Lnet/minecraftforge/common/capabilities/CapabilityProvider;)Z"
-            )
+        method = "canItemStacksStackRelaxed",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/world/item/ItemStack;areCapsCompatible(" +
+                        "Lnet/minecraftforge/common/capabilities/CapabilityProvider;)Z"
+        )
     )
     private static boolean cancelItemCapCompare2(
-            ItemStack instance,
-            CapabilityProvider<ItemStack> capabilityProvider,
-            Operation<Boolean> original)
+        ItemStack instance,
+        CapabilityProvider<ItemStack> capabilityProvider,
+        Operation<Boolean> original)
     {
-        if (AllConfigs.dont_compare_item_capability)
+        if (AllConfigs.SERVER.DONT_COMPARE_ITEM_CAPABILITY.get())
             return true;
         else
             return original.call(instance, capabilityProvider);

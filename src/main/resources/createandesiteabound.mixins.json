@@ -13,7 +13,6 @@
     "create.contraption.ContraptionInvWrapperMixin",
     "create.contraption.ControlledContraptionEntityMixin",
     "create.contraption.glue.SuperGlueSelectionPacketMixin",
-    "create.contraption.haverster.HarvesterMovementBehaviourMixin",
     "create.contraption.psi.PortableItemInterfaceBlockEntityMixin",
     "create.contraption.psi.PortableStorageInterfaceMovementMixin",
     "create.contraption.pulley.PulleyBlockEntityMixin",

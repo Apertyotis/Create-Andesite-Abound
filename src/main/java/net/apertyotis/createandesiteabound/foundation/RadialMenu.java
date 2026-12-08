@@ -62,7 +62,7 @@ public class RadialMenu extends AbstractSimiScreen {
 
     @Override
     protected void renderWindow(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-        int ticks = Math.max(1, AllConfigs.toolbelt_animation_ticks);
+        int ticks = Math.max(1, AllConfigs.CLIENT.TOOLBELT_ANIMATION_TICKS.get());
         float fade = (ticksOpen + AnimationTickHolder.getPartialTicks()) / ticks;
         fade = Mth.clamp(fade, 1 / 512f, 1);
 

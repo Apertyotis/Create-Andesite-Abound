@@ -230,9 +230,9 @@ public abstract class EncasedFanBlockEntityMixin extends KineticBlockEntity impl
         if (generated == 0 || caa$heatLevel <= 0)
             return 0;
         if (caa$heatLevel == 1)
-            return AllConfigs.fan_passive_generation / generated;
+            return AllConfigs.SERVER.FAN_PASSIVE_GENERATION.get() / generated;
         else
-            return AllConfigs.fan_active_generation * (caa$heatLevel - 1) / generated;
+            return AllConfigs.SERVER.FAN_ACTIVE_GENERATION.get() * (caa$heatLevel - 1) / generated;
     }
 
     @Override

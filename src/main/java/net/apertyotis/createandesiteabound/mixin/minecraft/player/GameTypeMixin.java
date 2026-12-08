@@ -22,7 +22,7 @@ public abstract class GameTypeMixin {
         )
     )
     private void alwaysAllowFly(Abilities instance, boolean value, Operation<Void> original) {
-        if (!AllConfigs.always_allow_flying) {
+        if (!AllConfigs.SERVER.ALWAYS_ALLOW_FLYING.get()) {
             original.call(instance, value);
             return;
         }

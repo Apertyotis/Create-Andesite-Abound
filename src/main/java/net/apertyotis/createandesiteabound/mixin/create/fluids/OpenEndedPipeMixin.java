@@ -27,7 +27,7 @@ public abstract class OpenEndedPipeMixin {
         @Local(argsOnly = true) FluidStack fluid,
         @Local(name = "fluidState") FluidState fluidState)
     {
-        if (AllConfigs.replace_any_flowing_fluid)
+        if (AllConfigs.SERVER.REPLACE_ANY_FLOWING_FLUID.get())
             return false;
         return fluid.getFluid().getFluidType() != fluidState.getFluidType();
     }

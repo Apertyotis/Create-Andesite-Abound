@@ -82,7 +82,7 @@ public abstract class BlazeBurnerBlockMixin extends HorizontalDirectionalBlock {
     private Object voidBurning(
         BlockState instance, Property property, Comparable comparable, Operation<Object> original
     ) {
-        if (AllConfigs.void_burning && comparable == BlazeBurnerBlock.HeatLevel.SMOULDERING)
+        if (AllConfigs.SERVER.VOID_BURNING.get() && comparable == BlazeBurnerBlock.HeatLevel.SMOULDERING)
             comparable = BlazeBurnerBlock.HeatLevel.KINDLED;
         return original.call(instance, property, comparable);
     }

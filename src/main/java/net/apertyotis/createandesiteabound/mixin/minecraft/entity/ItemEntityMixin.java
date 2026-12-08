@@ -23,7 +23,7 @@ public abstract class ItemEntityMixin {
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void setLifespan(CallbackInfo ci) {
-        if (lifespan == 6000 && lifespan != AllConfigs.item_entity_lifespan && !(getOwner() instanceof Player))
-            lifespan = AllConfigs.item_entity_lifespan;
+        if (lifespan == 6000 && lifespan != AllConfigs.SERVER.ITEM_ENTITY_LIFESPAN.get() && !(getOwner() instanceof Player))
+            lifespan = AllConfigs.SERVER.ITEM_ENTITY_LIFESPAN.get();
     }
 }

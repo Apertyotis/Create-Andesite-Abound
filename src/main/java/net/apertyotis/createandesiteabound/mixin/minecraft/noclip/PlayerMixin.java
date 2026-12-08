@@ -64,6 +64,6 @@ public abstract class PlayerMixin extends LivingEntity {
 
     @Override
     public boolean isInWall() {
-        return !AllConfigs.player_can_breath && super.isInWall();
+        return !AllConfigs.SERVER.PLAYER_CAN_BREATH.get() && super.isInWall();
     }
 }

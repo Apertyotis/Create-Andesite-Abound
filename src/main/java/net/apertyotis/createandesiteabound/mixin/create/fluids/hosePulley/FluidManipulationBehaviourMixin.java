@@ -34,7 +34,7 @@ public abstract class FluidManipulationBehaviourMixin extends BlockEntityBehavio
         if (caa$effectCooldown > 0) {
             ci.cancel();
         } else {
-            caa$effectCooldown = AllConfigs.hose_pulley_sound_cooldown;
+            caa$effectCooldown = AllConfigs.SERVER.HOSE_PULLEY_SOUND_COOLDOWN.get();
         }
     }
 }

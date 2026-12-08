@@ -41,9 +41,9 @@ public class HachimiGlueModificationPacket extends SimplePacketBase {
             ServerPlayer player = context.getSender();
             if (player == null)
                 return;
-            if (!AllConfigs.hachimi_glue) {
+            if (!AllConfigs.SERVER.HACHIMI_GLUE.get()) {
                 player.displayClientMessage(Component.translatable("info.caa.option.hachimi_disabled")
-                        .withStyle(ChatFormatting.RED), true);
+                    .withStyle(ChatFormatting.RED), true);
                 return;
             }
             Entity entity = player.level().getEntity(entityId);

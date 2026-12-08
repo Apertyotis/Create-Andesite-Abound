@@ -143,8 +143,6 @@
   "caa.config.tweaks.no_depot_overflow_drop.3": "Or when an Ejector cannot merge received item stacks.",
   "caa.config.tweaks.replace_any_flowing_fluid": "Replace Any Flowing Fluid",
   "caa.config.tweaks.replace_any_flowing_fluid.1": "Allow pumps to replace any flowing fluid, ignoring the fluid type.",
-  "caa.config.tweaks.harvester_not_consume_seed": "Harvester Not Consume Seed",
-  "caa.config.tweaks.harvester_not_consume_seed.1": "Prevent harvester from consuming seed when replanting.",
   "caa.config.tweaks.disable_dig_speed_penalty": "Disable Dig Speed Penalty",
   "caa.config.tweaks.disable_dig_speed_penalty.1": "When players are in the air or water, they will no longer be subject to a five-time increase in digging time penalty",
   "caa.config.tweaks.better_psi_on_carriage": "Better Psi On Carriage",

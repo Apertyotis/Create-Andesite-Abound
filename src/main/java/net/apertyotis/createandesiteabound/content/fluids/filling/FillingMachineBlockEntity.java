@@ -82,7 +82,7 @@ public class FillingMachineBlockEntity extends AbstractFluidMachineBlockEntity {
                 break Filling;
 
             boolean precise = filter.count != 0;
-            int amount = precise ? filter.count : AllConfigs.fluid_vessel_capacity * 1000;
+            int amount = precise ? filter.count : AllConfigs.SERVER.FLUID_VESSEL_CAPACITY.get() * 1000;
             FluidStack resolvedFilter = resolveFilter(level, filter);
             FluidStack toExtract = FluidStack.EMPTY;
             if (resolvedFilter != null) {

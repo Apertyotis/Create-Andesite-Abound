@@ -15,9 +15,9 @@ public abstract class RadialToolboxMenuMixin {
     @Expression("? / 10.0")
     @ModifyExpressionValue(method = "renderWindow", at = @At("MIXINEXTRAS:EXPRESSION"))
     private float redirectOpenAnimationTicks(float original) {
-        if (AllConfigs.toolbelt_animation_ticks <= 0)
+        if (AllConfigs.CLIENT.TOOLBELT_ANIMATION_TICKS.get() <= 0)
             return 1;
-        return original * 10 / AllConfigs.toolbelt_animation_ticks;
+        return original * 10 / AllConfigs.CLIENT.TOOLBELT_ANIMATION_TICKS.get();
     }
 
     // 由于窗口拦截了按键事件，需要在此处追加处理
