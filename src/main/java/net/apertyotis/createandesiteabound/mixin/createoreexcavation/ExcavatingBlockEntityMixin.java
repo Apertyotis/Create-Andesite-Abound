@@ -1,11 +1,13 @@
 package net.apertyotis.createandesiteabound.mixin.createoreexcavation;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.tom.createores.block.entity.ExcavatingBlockEntity;
+import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -60,5 +62,10 @@ public abstract class ExcavatingBlockEntityMixin {
     @Inject(method = "addBehaviours", at = @At("TAIL"))
     private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
         behaviours.add(new OwnerBehaviour((SmartBlockEntity)(Object) this));
+    }
+
+    @WrapMethod(method = "updateRecipe")
+    private void matchesTechnology(Operation<Void> original) {
+        CallerContext.withContext(this, original::call);
     }
 }

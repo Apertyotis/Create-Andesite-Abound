@@ -3,13 +3,18 @@ package net.apertyotis.createandesiteabound.mixin.createaddition;
 import com.llamalad7.mixinextras.expression.Definition;
 import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Cancellable;
 import com.mrh0.createaddition.blocks.rolling_mill.RollingMillBlockEntity;
+import com.mrh0.createaddition.recipe.rolling.RollingRecipe;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.items.wrapper.RecipeWrapper;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
+import java.util.Optional;
 
 @Mixin(value = RollingMillBlockEntity.class, remap = false)
 public abstract class RollingMillBlockEntityMixin {
@@ -63,5 +69,10 @@ public abstract class RollingMillBlockEntityMixin {
     @Inject(method = "addBehaviours", at = @At("TAIL"))
     private void attachBehaviour(List<BlockEntityBehaviour> behaviours, CallbackInfo ci) {
         behaviours.add(new OwnerBehaviour((SmartBlockEntity)(Object) this));
+    }
+
+    @WrapMethod(method = "find")
+    private Optional<RollingRecipe> matchesTechnology(RecipeWrapper inv, Level world, Operation<Optional<RollingRecipe>> original) {
+        return CallerContext.getWithContext(this, () -> original.call(inv, world));
     }
 }

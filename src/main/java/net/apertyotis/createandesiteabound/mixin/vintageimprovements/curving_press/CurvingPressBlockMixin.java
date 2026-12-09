@@ -6,11 +6,18 @@ import com.llamalad7.mixinextras.sugar.Cancellable;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.negodya1.vintageimprovements.content.kinetics.curving_press.CurvingPressBlock;
 import com.negodya1.vintageimprovements.content.kinetics.curving_press.CurvingPressBlockEntity;
+import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = CurvingPressBlock.class, remap = false)
@@ -33,5 +40,10 @@ public abstract class CurvingPressBlockMixin {
         } else {
             return original.call(pItem);
         }
+    }
+
+    @Inject(method = "setPlacedBy", at = @At("TAIL"))
+    private void setOwner(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack, CallbackInfo ci) {
+        OwnerBehaviour.setPlacedBy(level, pos, placer);
     }
 }
