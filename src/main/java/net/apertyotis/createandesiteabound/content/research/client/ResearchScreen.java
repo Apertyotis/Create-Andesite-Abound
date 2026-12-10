@@ -4,10 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.gui.ILightingSettings;
 import com.simibubi.create.foundation.gui.element.GuiGameElement;
 import com.simibubi.create.foundation.item.render.PartialItemModelRenderer;
-import com.simibubi.create.foundation.utility.AnimationTickHolder;
 import net.apertyotis.createandesiteabound.AllKeys;
 import net.apertyotis.createandesiteabound.AllPackets;
 import net.apertyotis.createandesiteabound.compat.jei.CAAJEI;
+import net.apertyotis.createandesiteabound.content.research.client.ResearchViewModel.IconEx;
+import net.apertyotis.createandesiteabound.content.research.client.ResearchViewModel.UnlockEntry;
+import net.apertyotis.createandesiteabound.content.research.client.ResearchViewModel.CostEntryEx;
+import net.apertyotis.createandesiteabound.content.research.client.ResearchViewModel.TechEntryEx;
 import net.apertyotis.createandesiteabound.content.research.data.PlayerResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
@@ -35,6 +38,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -78,9 +82,9 @@ public class ResearchScreen extends Screen {
     private final @Nullable ResourceLocation initialFocus;
     private Level level;
 
-    private List<ResearchViewModel.TechEntry> entries = Collections.emptyList();
-    private final Map<ResourceLocation, ResearchViewModel.TechEntry> byId = new HashMap<>();
-    private List<ResearchViewModel.TechEntry> sortedEntries = Collections.emptyList();
+    private List<TechEntryEx> entries = Collections.emptyList();
+    private final Map<ResourceLocation, TechEntryEx> byId = new HashMap<>();
+    private List<TechEntryEx> sortedEntries = Collections.emptyList();
     private @Nullable ResourceLocation selected;
 
     private int listScroll;
@@ -88,8 +92,8 @@ public class ResearchScreen extends Screen {
     private int treeScrollX;
     private int treeScrollY;
 
-    private @Nullable ResearchViewModel.Icon hoveredIcon;
-    private @Nullable ResearchViewModel.TechEntry hoveredQueueEntry;
+    private @Nullable IconEx hoveredIcon;
+    private @Nullable TechEntryEx hoveredQueueEntry;
     private int refreshCooldown = 20;
     private boolean autoSelectFromQueue = true;
 
@@ -128,7 +132,7 @@ public class ResearchScreen extends Screen {
         // If the queue was empty when the screen opened, select its first entry once the sync
         // arrives (unless the player already selected something).
         if (autoSelectFromQueue && level != null) {
-            List<ResourceLocation> queue = ResearchViewModel.getQueue(level);
+            List<ResourceLocation> queue = Util.getQueue(level);
             if (!queue.isEmpty() && byId.containsKey(queue.get(0)))
                 select(queue.get(0));
         }
@@ -153,7 +157,7 @@ public class ResearchScreen extends Screen {
 
         entries = ResearchViewModel.collect(level);
         byId.clear();
-        for (ResearchViewModel.TechEntry entry : entries)
+        for (TechEntryEx entry : entries)
             byId.put(entry.id, entry);
 
         sortedEntries = new ArrayList<>(entries);
@@ -164,12 +168,12 @@ public class ResearchScreen extends Screen {
                 selected = initialFocus;
                 autoSelectFromQueue = false;
             } else {
-                List<ResourceLocation> queue = ResearchViewModel.getQueue(level);
+                List<ResourceLocation> queue = Util.getQueue(level);
                 if (!queue.isEmpty() && byId.containsKey(queue.get(0))) {
                     selected = queue.get(0);
                     autoSelectFromQueue = false;
                 } else {
-                    List<ResearchViewModel.TechEntry> display = displayEntries();
+                    List<TechEntryEx> display = displayEntries();
                     selected = display.isEmpty() ? null : display.get(0).id;
                     // The queue may only arrive with the next client sync.
                     autoSelectFromQueue = true;
@@ -210,9 +214,9 @@ public class ResearchScreen extends Screen {
         graphics.fill(0, 0, this.width, this.height, 0x8C0D0D0D);
 
         drawQueue(graphics, mouseX, mouseY);
-        drawDetails(graphics, mouseX, mouseY, partialTick);
+        drawDetails(graphics, mouseX, mouseY);
         drawList(graphics, mouseX, mouseY);
-        drawTree(graphics, mouseX, mouseY, partialTick);
+        drawTree(graphics, mouseX, mouseY);
 
         super.render(graphics, mouseX, mouseY, partialTick);
 
@@ -232,7 +236,7 @@ public class ResearchScreen extends Screen {
 
     private void drawQueue(GuiGraphics graphics, int mouseX, int mouseY) {
         drawPanel(graphics, queueRect, Component.translatable("caa.research.ui.queue"));
-        List<ResourceLocation> queue = level == null ? Collections.emptyList() : ResearchViewModel.getQueue(level);
+        List<ResourceLocation> queue = level == null ? Collections.emptyList() : Util.getQueue(level);
         if (queue.isEmpty())
             return;
 
@@ -244,7 +248,7 @@ public class ResearchScreen extends Screen {
             graphics.fill(cell.x(), cell.y(), cell.right(), cell.bottom(), 0xFF171717);
             graphics.fill(cell.x() + 1, cell.y() + 1, cell.right() - 1, cell.bottom() - 1, 0xFF343434);
 
-            ResearchViewModel.TechEntry entry = byId.get(queue.get(i));
+            TechEntryEx entry = byId.get(queue.get(i));
             if (entry == null)
                 continue;
 
@@ -272,10 +276,10 @@ public class ResearchScreen extends Screen {
     }
 
     @Nullable
-    private ResearchViewModel.TechEntry queueEntryAt(double mouseX, double mouseY) {
+    private TechEntryEx queueEntryAt(double mouseX, double mouseY) {
         if (!queueRect.contains(mouseX, mouseY))
             return null;
-        List<ResourceLocation> queue = ResearchViewModel.getQueue(level);
+        List<ResourceLocation> queue = Util.getQueue(level);
         for (int i = 0; i < queue.size(); i++) {
             Rect cell = queueCellRect(i);
             if (cell.right() > queueRect.right() - 4)
@@ -302,9 +306,9 @@ public class ResearchScreen extends Screen {
         final List<CostCell> costCells = new ArrayList<>();
     }
 
-    private record CostCell(ResearchViewModel.CostEntry entry, int x, int y) {}
+    private record CostCell(CostEntryEx entry, int x, int y) {}
 
-    private DetailsLayout layoutDetails(ResearchViewModel.TechEntry entry, int width) {
+    private DetailsLayout layoutDetails(TechEntryEx entry, int width) {
         DetailsLayout layout = new DetailsLayout();
         int y = 0;
 
@@ -316,9 +320,9 @@ public class ResearchScreen extends Screen {
             int cx = 0;
             int cy = y;
             boolean first = true;
-            for (ResearchViewModel.CostEntry cost : entry.costEntries) {
-                int submitted = ResearchViewModel.getSubmitted(level, entry.id, cost);
-                int cell = 19 + this.font.width(cost.label(submitted)) + 6;
+            for (CostEntryEx cost : entry.costs) {
+                int submitted = Util.getSubmitted(level, entry.id, cost);
+                int cell = 19 + this.font.width(cost.format(submitted)) + 6;
                 if (!first && cx + cell > width) {
                     cx = 0;
                     cy += 16;
@@ -341,16 +345,16 @@ public class ResearchScreen extends Screen {
 
         layout.descTop = y + 2;
         int descHeight = 0;
-        if (entry.hasDescription) {
-            descHeight = this.font.split(entry.description, width).size() * 10;
+        if (entry.hasDesc) {
+            descHeight = this.font.split(entry.desc, width).size() * 10;
         }
         layout.height = layout.descTop + descHeight;
         return layout;
     }
 
-    private void drawDetails(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    private void drawDetails(GuiGraphics graphics, int mouseX, int mouseY) {
         drawPanel(graphics, detailsRect, null);
-        ResearchViewModel.TechEntry entry = selectedEntry();
+        TechEntryEx entry = selectedEntry();
         if (entry == null) {
             graphics.drawCenteredString(this.font, Component.translatable("caa.research.ui.select"),
                 detailsRect.cx(), detailsRect.cy() - 4, 0xFF9A9A9A);
@@ -366,7 +370,7 @@ public class ResearchScreen extends Screen {
         DetailsLayout layout = layoutDetails(entry, width);
         this.detailsScroll = Mth.clamp(this.detailsScroll, 0, Math.max(0, layout.height - viewHeight));
 
-        ResearchViewModel.State state = ResearchViewModel.getState(level, entry.node);
+        Util.State state = Util.getState(level, entry.node);
         int yOff = viewTop - detailsScroll;
 
         // Fixed header, aligned with the other panels' headers.
@@ -383,7 +387,7 @@ public class ResearchScreen extends Screen {
                 yOff + layout.costLabelY, 0xFFB5B5B5, false);
 
             if (entry.recipe.duration > 0) {
-                int submittedTime = ResearchViewModel.getSubmittedTime(level, entry.id, entry.recipe.duration);
+                int submittedTime = Util.getSubmittedTime(level, entry.id, entry.recipe.duration);
                 String time = formatDuration(submittedTime, entry.recipe.duration);
                 graphics.drawString(this.font, time, x + width - this.font.width(time),
                     yOff + layout.costLabelY, 0xFFD8D8D8, false);
@@ -392,53 +396,42 @@ public class ResearchScreen extends Screen {
             for (CostCell cell : layout.costCells) {
                 int cellX = x + cell.x();
                 int cellY = yOff + cell.y();
-                ResearchViewModel.CostEntry cost = cell.entry();
-                ResearchViewModel.Icon icon = cost.iconAt(partialTick);
+                CostEntryEx cost = cell.entry();
+                IconEx icon = cost.icon;
                 Rect iconRect = new Rect(cellX, cellY, 16, 16);
-                if (icon != null)
-                    renderIcon(graphics, icon, cellX + 8, cellY + 8, 1.0F);
-                if (icon != null && hoverArea && iconRect.contains(mouseX, mouseY))
+                renderIcon(graphics, cost.icon, cellX + 8, cellY + 8, 1.0F);
+                if (hoverArea && iconRect.contains(mouseX, mouseY)) {
+                    this.hoveredIcon = icon;
                     drawHoverHighlight(graphics, iconRect);
-                if (icon != null && hoverArea)
-                    hoverIcon(icon, iconRect, mouseX, mouseY);
-                int submitted = ResearchViewModel.getSubmitted(level, entry.id, cost);
-                graphics.drawString(this.font, cost.label(submitted), cellX + 18, cellY + 3, 0xFFD8D8D8, false);
+                }
+                int submitted = Util.getSubmitted(level, entry.id, cost);
+                graphics.drawString(this.font, cost.format(submitted), cellX + 18, cellY + 3, 0xFFD8D8D8, false);
             }
         }
 
-        graphics.drawString(this.font, Component.translatable("caa.research.ui.unlocks"), x,
-            yOff + layout.unlocksLabelY, 0xFFB5B5B5, false);
+        if (!entry.unlocks.isEmpty()) {
+            graphics.drawString(this.font, Component.translatable("caa.research.ui.unlocks"), x,
+                yOff + layout.unlocksLabelY, 0xFFB5B5B5, false);
 
-        for (int i = 0; i < entry.unlocks.size(); i++) {
-            int column = i % layout.unlockColumns;
-            int row = i / layout.unlockColumns;
-            int cellX = x + column * (layout.unlockCell + layout.unlockGap);
-            int cellY = yOff + layout.unlocksTop + row * (layout.unlockCell + layout.unlockGap);
-            ResearchViewModel.Unlock unlock = entry.unlocks.get(i);
+            for (int i = 0; i < entry.unlocks.size(); i++) {
+                int column = i % layout.unlockColumns;
+                int row = i / layout.unlockColumns;
+                int cellX = x + column * (layout.unlockCell + layout.unlockGap);
+                int cellY = yOff + layout.unlocksTop + row * (layout.unlockCell + layout.unlockGap);
+                UnlockEntry unlock = entry.unlocks.get(i);
 
-            Rect cellRect = new Rect(cellX, cellY, layout.unlockCell, layout.unlockCell);
-            renderIcon(graphics, unlock.icon, cellRect.cx(), cellRect.cy(), 1.0F);
-            if (hoverArea)
-                hoverIcon(unlock.icon, cellRect, mouseX, mouseY);
-
-            // Corner icons overlap the icon (JEI catalyst style) and never take extra space.
-            // They are decorative: the whole icon opens the recipe, and they have no tooltip.
-            int miniSize = 8;
-            int anchorX = cellRect.right() + 3;
-            int anchorY = cellRect.bottom() + 3;
-            for (int j = 0; j < unlock.corners.size() && j < 4; j++) {
-                int ox = anchorX - miniSize - (j % 2) * miniSize;
-                int oy = anchorY - miniSize - (j / 2) * miniSize;
-                renderItemStack(graphics, unlock.corners.get(j),
-                    ox + miniSize / 2, oy + miniSize / 2, miniSize / 16.0F, 170.0F);
+                Rect cellRect = new Rect(cellX, cellY, layout.unlockCell, layout.unlockCell);
+                renderIcon(graphics, unlock.icon, cellRect.cx(), cellRect.cy(), 1.0F);
+                if (hoverArea && cellRect.contains(mouseX, mouseY)) {
+                    this.hoveredIcon = unlock.icon;
+                    drawHoverHighlight(graphics, cellRect);
+                }
             }
 
-            if (hoverArea && cellRect.contains(mouseX, mouseY))
-                drawHoverHighlight(graphics, cellRect);
         }
 
-        if (entry.hasDescription) {
-            List<FormattedCharSequence> lines = this.font.split(entry.description, width);
+        if (entry.hasDesc) {
+            List<FormattedCharSequence> lines = this.font.split(entry.desc, width);
             for (int i = 0; i < lines.size(); i++)
                 graphics.drawString(this.font, lines.get(i), x, yOff + layout.descTop + i * 10, 0xFFCCCCCC, false);
         }
@@ -454,7 +447,7 @@ public class ResearchScreen extends Screen {
     }
 
     private String formatDuration(int submitted, int total) {
-        boolean minutes = total >= 1200;
+        boolean minutes = total >= 20000;
         boolean seconds = !minutes && total >= 20;
         String unit = Component.translatable(
             minutes ? "caa.unit.min" : seconds ? "caa.unit.sec" : "caa.unit.tick").getString();
@@ -464,10 +457,11 @@ public class ResearchScreen extends Screen {
     }
 
     private static String durationValue(int ticks, boolean seconds, boolean minutes) {
+        DecimalFormat df = new DecimalFormat("0.#");
         if (minutes)
-            return String.format(Locale.ROOT, "%.1f", ticks / 1200.0F);
+            return df.format(ticks / 1200.0F);
         if (seconds)
-            return String.format(Locale.ROOT, "%.1f", ticks / 20.0F);
+            return df.format(ticks / 20.0F);
         return Integer.toString(ticks);
     }
 
@@ -476,12 +470,11 @@ public class ResearchScreen extends Screen {
             && mouseY >= viewTop && mouseY < viewBottom;
     }
 
-    private void drawDetailButtons(GuiGraphics graphics, ResearchViewModel.State state,
-                                   ResearchViewModel.TechEntry entry, int mouseX, int mouseY) {
+    private void drawDetailButtons(GuiGraphics graphics, Util.State state, TechEntryEx entry, int mouseX, int mouseY) {
         Rect start = startButton();
         Rect unresearch = unresearchButton();
         boolean canAdd = canAddToQueue(entry, state);
-        boolean canRemove = ResearchViewModel.isQueued(level, entry.id);
+        boolean canRemove = Util.isQueued(level, entry.id);
 
         drawButton(graphics, start, Component.translatable("caa.research.ui.start"),
             start.contains(mouseX, mouseY), canAdd);
@@ -489,12 +482,12 @@ public class ResearchScreen extends Screen {
             unresearch.contains(mouseX, mouseY), canRemove);
     }
 
-    private boolean canAddToQueue(ResearchViewModel.TechEntry entry, ResearchViewModel.State state) {
-        if (entry.recipe.special || state != ResearchViewModel.State.AVAILABLE)
+    private boolean canAddToQueue(TechEntryEx entry, Util.State state) {
+        if (entry.recipe.special || state != Util.State.AVAILABLE)
             return false;
-        if (ResearchViewModel.isQueued(level, entry.id))
+        if (Util.isQueued(level, entry.id))
             return false;
-        return ResearchViewModel.getQueue(level).size() < PlayerResearchData.QUEUE_MAX_SIZE;
+        return Util.getQueue(level).size() < PlayerResearchData.QUEUE_MAX_SIZE;
     }
 
     private void drawButton(GuiGraphics graphics, Rect rect, Component label, boolean hovered, boolean enabled) {
@@ -520,7 +513,7 @@ public class ResearchScreen extends Screen {
         if (inner.w() <= 0 || inner.h() <= 0)
             return;
 
-        List<ResearchViewModel.TechEntry> list = displayEntries();
+        List<TechEntryEx> list = displayEntries();
         int columns = listColumns(inner);
         int rows = (list.size() + columns - 1) / columns;
         int contentHeight = rows * (LIST_CELL + LIST_GAP) + 2;
@@ -534,7 +527,7 @@ public class ResearchScreen extends Screen {
             int y = inner.y() + 2 + row * (LIST_CELL + LIST_GAP) - listScroll;
             if (y + LIST_CELL < inner.y() || y > inner.bottom())
                 continue;
-            ResearchViewModel.TechEntry entry = list.get(i);
+            TechEntryEx entry = list.get(i);
             Rect cell = new Rect(x, y, LIST_CELL, LIST_CELL);
             drawListCell(graphics, entry, cell, entry.id.equals(selected), cell.contains(mouseX, mouseY));
         }
@@ -549,20 +542,21 @@ public class ResearchScreen extends Screen {
                 inner.cx(), inner.cy() - 4, 0xFF9C9C9C);
     }
 
-    private void drawListCell(GuiGraphics graphics, ResearchViewModel.TechEntry entry, Rect cell,
-                              boolean selected, boolean hovered) {
-        ResearchViewModel.State state = ResearchViewModel.getState(level, entry.node);
-        float progress = ResearchViewModel.getProgressFraction(level, entry.id);
+    private void drawListCell(
+        GuiGraphics graphics, TechEntryEx entry, Rect cell, boolean selected, boolean hovered
+    ) {
+        Util.State state = Util.getState(level, entry.node);
+        float progress = Util.getProgressFraction(level, entry.id);
         // Keep showing partial progress even after the research left the queue (canceled).
         boolean showProgress = progress > 0.0F && progress < 1.0F;
         int barHeight = 4;
 
         int border = selected ? COL_SELECTED : hovered ? 0xFFBDBDBD : 0xFF1A1A1A;
         graphics.fill(cell.x(), cell.y(), cell.right(), cell.bottom(), border);
-        graphics.fill(cell.x() + 1, cell.y() + 1, cell.right() - 1, cell.bottom() - 1,
-            stateBody(state));
-        graphics.fill(cell.x() + 1, cell.bottom() - barHeight, cell.right() - 1, cell.bottom() - 1,
-            stateBar(state));
+        graphics.fill(cell.x() + 1, cell.y() + 1,
+            cell.right() - 1, cell.bottom() - 1, stateBody(state));
+        graphics.fill(cell.x() + 1, cell.bottom() - barHeight,
+            cell.right() - 1, cell.bottom() - 1, stateBar(state));
         if (showProgress) {
             int filled = Math.max(0, Math.round((cell.w() - 2) * progress));
             graphics.fill(cell.x() + 1, cell.bottom() - barHeight,
@@ -578,9 +572,9 @@ public class ResearchScreen extends Screen {
 
     private static final class TreeLayout {
         final Map<ResourceLocation, Rect> rects = new HashMap<>();
-        final List<ResearchViewModel.TechEntry> parents = new ArrayList<>();
-        final List<ResearchViewModel.TechEntry> children = new ArrayList<>();
-        @Nullable ResearchViewModel.TechEntry selected;
+        final List<TechEntryEx> parents = new ArrayList<>();
+        final List<TechEntryEx> children = new ArrayList<>();
+        @Nullable TechEntryEx selected;
         int size = 40;
         int gap = 18;
         int rowGap = TREE_ROW_GAP;
@@ -590,7 +584,7 @@ public class ResearchScreen extends Screen {
 
     private TreeLayout computeTreeLayout() {
         TreeLayout layout = new TreeLayout();
-        ResearchViewModel.TechEntry selectedEntry = selectedEntry();
+        TechEntryEx selectedEntry = selectedEntry();
         Rect inner = treeInner();
         if (selectedEntry == null || inner.w() <= 0 || inner.h() <= 0)
             return layout;
@@ -644,15 +638,15 @@ public class ResearchScreen extends Screen {
         return layout;
     }
 
-    private List<ResearchViewModel.TechEntry> resolveNodes(List<TechTreeManager.Node> nodes) {
-        List<ResearchViewModel.TechEntry> result = new ArrayList<>();
+    private List<TechEntryEx> resolveNodes(List<TechTreeManager.Node> nodes) {
+        List<TechEntryEx> result = new ArrayList<>();
         Set<ResourceLocation> seen = new HashSet<>();
         for (TechTreeManager.Node node : nodes) {
             if (node == null || node.recipe == null || node.recipe.id == null)
                 continue;
             if (!seen.add(node.recipe.id))
                 continue;
-            ResearchViewModel.TechEntry entry = byId.get(node.recipe.id);
+            TechEntryEx entry = byId.get(node.recipe.id);
             if (entry != null)
                 result.add(entry);
         }
@@ -660,7 +654,7 @@ public class ResearchScreen extends Screen {
         return result;
     }
 
-    private void drawTree(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    private void drawTree(GuiGraphics graphics, int mouseX, int mouseY) {
         drawPanel(graphics, treeRect, Component.translatable("caa.research.ui.tree"));
 
         Rect close = closeButtonRect();
@@ -694,7 +688,7 @@ public class ResearchScreen extends Screen {
         graphics.enableScissor(inner.x(), inner.y(), inner.right(), inner.bottom());
 
         if (!layout.parents.isEmpty()) {
-            for (ResearchViewModel.TechEntry entry : layout.parents) {
+            for (TechEntryEx entry : layout.parents) {
                 Rect parent = layout.rects.get(entry.id);
                 if (parent == null)
                     continue;
@@ -702,7 +696,7 @@ public class ResearchScreen extends Screen {
             }
         }
         if (!layout.children.isEmpty()) {
-            for (ResearchViewModel.TechEntry entry : layout.children) {
+            for (TechEntryEx entry : layout.children) {
                 Rect child = layout.rects.get(entry.id);
                 if (child == null)
                     continue;
@@ -711,17 +705,17 @@ public class ResearchScreen extends Screen {
         }
 
         if (!layout.parents.isEmpty()) {
-            for (ResearchViewModel.TechEntry entry : layout.parents) {
+            for (TechEntryEx entry : layout.parents) {
                 Rect rect = layout.rects.get(entry.id);
                 if (rect != null)
-                    drawNodeCard(graphics, entry, rect, rect.contains(mouseX, mouseY), partialTick);
+                    drawNodeCard(graphics, entry, rect, rect.contains(mouseX, mouseY));
             }
         }
-        drawNodeCard(graphics, layout.selected, selectedRect, selectedRect.contains(mouseX, mouseY), partialTick);
-        for (ResearchViewModel.TechEntry entry : layout.children) {
+        drawNodeCard(graphics, layout.selected, selectedRect, selectedRect.contains(mouseX, mouseY));
+        for (TechEntryEx entry : layout.children) {
             Rect rect = layout.rects.get(entry.id);
             if (rect != null)
-                drawNodeCard(graphics, entry, rect, rect.contains(mouseX, mouseY), partialTick);
+                drawNodeCard(graphics, entry, rect, rect.contains(mouseX, mouseY));
         }
 
         graphics.disableScissor();
@@ -738,18 +732,17 @@ public class ResearchScreen extends Screen {
                 inner.cx(), inner.cy() - 4, 0xFF9C9C9C);
     }
 
-    private void placeRow(TreeLayout layout, List<ResearchViewModel.TechEntry> row, int contentX, int rowY) {
+    private void placeRow(TreeLayout layout, List<TechEntryEx> row, int contentX, int rowY) {
         int rowWidth = row.size() * layout.size + Math.max(0, row.size() - 1) * layout.gap;
         int x = contentX + (layout.contentW - rowWidth) / 2;
-        for (ResearchViewModel.TechEntry entry : row) {
+        for (TechEntryEx entry : row) {
             layout.rects.put(entry.id, new Rect(x, rowY, layout.size, layout.size));
             x += layout.size + layout.gap;
         }
     }
 
-    private void drawNodeCard(GuiGraphics graphics, ResearchViewModel.TechEntry entry, Rect rect, boolean hovered,
-                              float partialTick) {
-        ResearchViewModel.State state = ResearchViewModel.getState(level, entry.node);
+    private void drawNodeCard(GuiGraphics graphics, TechEntryEx entry, Rect rect, boolean hovered) {
+        Util.State state = Util.getState(level, entry.node);
         boolean selectedNode = entry.id.equals(selected);
         int border = selectedNode ? COL_SELECTED : hovered ? 0xFFE8E8E8 : 0xFF121212;
         int barHeight = Math.max(5, rect.h() / 5);
@@ -758,19 +751,18 @@ public class ResearchScreen extends Screen {
 
         graphics.fill(rect.x() - 1, rect.y() - 1, rect.right() + 1, rect.bottom() + 1, border);
         graphics.fill(rect.x(), rect.y(), rect.right(), rect.bottom(), stateBody(state));
-        graphics.fill(rect.x() + 1, rect.y() + 1, rect.right() - 1, rect.bottom() - barHeight - 1,
-            stateHead(state));
-        graphics.fill(rect.x() + 1, rect.bottom() - barHeight, rect.right() - 1, rect.bottom() - 1,
-            stateBar(state));
+        graphics.fill(rect.x() + 1, rect.y() + 1, rect.right() - 1,
+            rect.bottom() - barHeight - 1, stateHead(state));
+        graphics.fill(rect.x() + 1, rect.bottom() - barHeight,
+            rect.right() - 1, rect.bottom() - 1, stateBar(state));
 
         renderIcon(graphics, entry.icon, rect.cx(), rect.y() + iconArea / 2 + 1, iconScale);
 
         int mini = Math.max(4, rect.w() / 9);
         int iconX = rect.x() + 2;
-        for (int i = 0; i < entry.costEntries.size() && i < 4; i++) {
-            ResearchViewModel.Icon costIcon = entry.costEntries.get(i).iconAt(partialTick);
-            if (costIcon != null)
-                renderIcon(graphics, costIcon, iconX + mini / 2, rect.bottom() - barHeight / 2, mini / 16.0F);
+        for (int i = 0; i < entry.costs.size() && i < 4; i++) {
+            IconEx costIcon = entry.costs.get(i).icon;
+            renderIcon(graphics, costIcon, iconX + mini / 2, rect.bottom() - barHeight / 2, mini / 16.0F);
             iconX += mini + 1;
         }
     }
@@ -818,23 +810,27 @@ public class ResearchScreen extends Screen {
     // ---------------------------------------------------------------------------------------------
     // Icon rendering
 
-    private void renderIcon(GuiGraphics graphics, ResearchViewModel.Icon icon, int centerX, int centerY, float scale) {
-        if (icon == null || icon.isEmpty())
+    private void renderIcon(GuiGraphics graphics, IconEx icon, int cx, int cy, float scale) {
+        if (icon.isEmpty())
             return;
-        if (icon.isFluid())
-            renderFluid(graphics, icon.fluidStack(), centerX, centerY,
-                Math.max(4, Math.round(16.0F * scale)));
+        if (icon.isFluid)
+            renderFluid(graphics, icon.getFluid(), cx, cy, Math.max(4, Math.round(16.0F * scale)), 100.0F);
         else
-            renderItemStack(graphics, icon.itemStack(), centerX, centerY, scale);
+            renderItemStack(graphics, icon.getItem(), cx, cy, scale);
+        if (!icon.corner.isEmpty()) {
+            if (icon.corner.isFluid)
+                renderFluid(graphics, icon.corner.getFluid(), cx - 1, cy - 1, Math.max(4, Math.round(8.0F * scale)), 200.0F);
+            else
+                renderItemStack(graphics, icon.corner.getItem(), cx - 1, cy - 1, scale, 200.0F);
+        }
     }
 
-    private void renderItemStack(GuiGraphics graphics, ItemStack stack, int centerX, int centerY, float scale) {
-        renderItemStack(graphics, stack, centerX, centerY, scale, 150.0F);
+    private void renderItemStack(GuiGraphics graphics, ItemStack stack, int cx, int cy, float scale) {
+        renderItemStack(graphics, stack, cx, cy, scale, 150.0F);
     }
 
     @SuppressWarnings("UnstableApiUsage")
-    private void renderItemStack(GuiGraphics graphics, ItemStack stack, int centerX, int centerY,
-                                 float scale, float z) {
+    private void renderItemStack(GuiGraphics graphics, ItemStack stack, int centerX, int centerY, float scale, float z) {
         if (stack.isEmpty() || scale <= 0.0F)
             return;
         int size = Math.max(1, Math.round(16.0F * scale));
@@ -851,22 +847,16 @@ public class ResearchScreen extends Screen {
         graphics.flush();
     }
 
-    private void renderFluid(GuiGraphics graphics, FluidStack fluid, int centerX, int centerY, int size) {
+    private void renderFluid(GuiGraphics graphics, FluidStack fluid, int centerX, int centerY, int size, float z) {
         if (fluid.isEmpty() || size <= 0)
             return;
         int x = centerX - size / 2;
         int y = centerY - size / 2;
         GuiGameElement.of(fluid.getFluid())
-            .<GuiGameElement.GuiRenderBuilder>at(x, y + size, 100)
+            .<GuiGameElement.GuiRenderBuilder>at(x, y + size, z)
             .lighting(ILightingSettings.DEFAULT_FLAT)
             .scale(size)
             .render(graphics);
-    }
-
-    private void hoverIcon(ResearchViewModel.Icon icon, Rect rect, int mouseX, int mouseY) {
-        if (icon == null || icon.isEmpty() || !rect.contains(mouseX, mouseY))
-            return;
-        this.hoveredIcon = icon;
     }
 
     /**
@@ -879,8 +869,8 @@ public class ResearchScreen extends Screen {
 
     private void drawHoverTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         if (this.hoveredIcon != null) {
-            if (this.hoveredIcon.isFluid()) {
-                FluidStack fluid = this.hoveredIcon.fluidStack();
+            if (this.hoveredIcon.isFluid) {
+                FluidStack fluid = this.hoveredIcon.getFluid();
                 List<Component> lines = new ArrayList<>();
                 lines.add(fluid.getDisplayName());
                 ResourceLocation fluidId = ForgeRegistries.FLUIDS.getKey(fluid.getFluid());
@@ -893,7 +883,7 @@ public class ResearchScreen extends Screen {
                 }
                 graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
             } else {
-                graphics.renderTooltip(this.font, this.hoveredIcon.itemStack(), mouseX, mouseY);
+                graphics.renderTooltip(this.font, this.hoveredIcon.getItem(), mouseX, mouseY);
             }
             return;
         }
@@ -903,24 +893,24 @@ public class ResearchScreen extends Screen {
             return;
         }
 
-        ResearchViewModel.TechEntry entry = nodeAt(mouseX, mouseY);
+        TechEntryEx entry = nodeAt(mouseX, mouseY);
         if (entry == null)
             entry = listEntryAt(mouseX, mouseY);
         if (entry != null)
             drawTechTooltip(graphics, entry, mouseX, mouseY);
     }
 
-    private void drawTechTooltip(GuiGraphics graphics, ResearchViewModel.TechEntry entry, int mouseX, int mouseY) {
-        ResearchViewModel.State state = ResearchViewModel.getState(level, entry.node);
+    private void drawTechTooltip(GuiGraphics graphics, TechEntryEx entry, int mouseX, int mouseY) {
+        Util.State state = Util.getState(level, entry.node);
         List<Component> lines = new ArrayList<>();
         lines.add(entry.title.copy().withStyle(ChatFormatting.GOLD));
-        lines.add(ResearchViewModel.stateLabel(state).copy().withStyle(switch (state) {
+        lines.add(Util.stateLabel(state).copy().withStyle(switch (state) {
             case RESEARCHED -> ChatFormatting.GREEN;
             case AVAILABLE, IN_PROGRESS -> ChatFormatting.GOLD;
             default -> ChatFormatting.GRAY;
         }));
-        if (entry.hasDescription) {
-            String remaining = entry.description.getString();
+        if (entry.hasDesc) {
+            String remaining = entry.desc.getString();
             while (!remaining.isEmpty() && lines.size() < 8) {
                 String line = this.font.plainSubstrByWidth(remaining, 190);
                 if (line.isEmpty())
@@ -947,28 +937,28 @@ public class ResearchScreen extends Screen {
             return true;
         }
 
-        ResearchViewModel.TechEntry queued = queueEntryAt(mouseX, mouseY);
+        TechEntryEx queued = queueEntryAt(mouseX, mouseY);
         if (queued != null) {
             select(queued.id);
             return true;
         }
 
-        ResearchViewModel.TechEntry node = nodeAt(mouseX, mouseY);
+        TechEntryEx node = nodeAt(mouseX, mouseY);
         if (node != null) {
             select(node.id);
             return true;
         }
 
-        ResearchViewModel.TechEntry listEntry = listEntryAt(mouseX, mouseY);
+        TechEntryEx listEntry = listEntryAt(mouseX, mouseY);
         if (listEntry != null) {
             select(listEntry.id);
             return true;
         }
 
-        ResearchViewModel.TechEntry entry = selectedEntry();
+        TechEntryEx entry = selectedEntry();
         if (entry != null && !entry.recipe.special) {
             if (startButton().contains(mouseX, mouseY)) {
-                ResearchViewModel.State state = ResearchViewModel.getState(level, entry.node);
+                Util.State state = Util.getState(level, entry.node);
                 if (canAddToQueue(entry, state)) {
                     playButtonClick();
                     ResearchData.sendResearchQueueAdd(entry.id);
@@ -976,7 +966,7 @@ public class ResearchScreen extends Screen {
                 return true;
             }
             if (unresearchButton().contains(mouseX, mouseY)) {
-                if (ResearchViewModel.isQueued(level, entry.id)) {
+                if (Util.isQueued(level, entry.id)) {
                     playButtonClick();
                     ResearchData.sendResearchQueueRemove(entry.id);
                 }
@@ -984,22 +974,22 @@ public class ResearchScreen extends Screen {
             }
         }
 
-        return handleDetailsIconClick(mouseX, mouseY, AnimationTickHolder.getPartialTicks());
+        return handleDetailsIconClick(mouseX, mouseY);
     }
 
     // ---------------------------------------------------------------------------------------------
     // JEI integration
 
-    private void openIngredient(ResearchViewModel.Icon icon) {
+    private void openIngredient(IconEx icon) {
         if (icon == null || icon.isEmpty())
             return;
-        if (icon.isFluid())
-            CAAJEI.showRecipesForFluid(icon.fluidStack());
+        if (icon.isFluid)
+            CAAJEI.showRecipesForFluid(icon.getFluid());
         else
-            CAAJEI.showRecipesForItem(icon.itemStack());
+            CAAJEI.showRecipesForItem(icon.getItem());
     }
 
-    private void openUnlock(ResearchViewModel.Unlock unlock) {
+    private void openUnlock(UnlockEntry unlock) {
         if (unlock.recipe != null)
             CAAJEI.showRecipe(unlock.recipe, level == null ? null : level.registryAccess());
         else
@@ -1010,8 +1000,8 @@ public class ResearchScreen extends Screen {
      * Handles clicks on the cost icons (show recipes for the ingredient, like JEI's R key) and on
      * the unlock icons (open the exact recipe, like clicking a JEI bookmark).
      */
-    private boolean handleDetailsIconClick(double mouseX, double mouseY, float partialTick) {
-        ResearchViewModel.TechEntry entry = selectedEntry();
+    private boolean handleDetailsIconClick(double mouseX, double mouseY) {
+        TechEntryEx entry = selectedEntry();
         if (entry == null || !CAAJEI.isAvailable())
             return false;
 
@@ -1028,8 +1018,8 @@ public class ResearchScreen extends Screen {
         for (CostCell cell : layout.costCells) {
             Rect iconRect = new Rect(x + cell.x(), yOff + cell.y(), 16, 16);
             if (iconRect.contains(mouseX, mouseY)) {
-                ResearchViewModel.Icon icon = cell.entry().iconAt(partialTick);
-                if (icon != null)
+                IconEx icon = cell.entry().icon;
+                if (!icon.isEmpty())
                     openIngredient(icon);
                 return true;
             }
@@ -1042,7 +1032,7 @@ public class ResearchScreen extends Screen {
                 x + column * (layout.unlockCell + layout.unlockGap),
                 yOff + layout.unlocksTop + row * (layout.unlockCell + layout.unlockGap),
                 layout.unlockCell, layout.unlockCell);
-            ResearchViewModel.Unlock unlock = entry.unlocks.get(i);
+            UnlockEntry unlock = entry.unlocks.get(i);
 
             // The whole icon is one click target; the corner inputs are purely decorative here.
             if (cellRect.contains(mouseX, mouseY)) {
@@ -1145,21 +1135,20 @@ public class ResearchScreen extends Screen {
     }
 
     @Nullable
-    private ResearchViewModel.TechEntry selectedEntry() {
+    private TechEntryEx selectedEntry() {
         return selected == null ? null : byId.get(selected);
     }
 
-    private List<ResearchViewModel.TechEntry> displayEntries() {
-        List<ResearchViewModel.TechEntry> result = new ArrayList<>(sortedEntries);
+    private List<TechEntryEx> displayEntries() {
+        List<TechEntryEx> result = new ArrayList<>(sortedEntries);
         // Available first, then in-progress, locked in the middle, researched last.
         result.sort(Comparator
-            .comparingInt((ResearchViewModel.TechEntry entry) ->
-                stateRank(ResearchViewModel.getState(level, entry.node)))
+            .comparingInt((TechEntryEx entry) -> stateRank(Util.getState(level, entry.node)))
             .thenComparing(entry -> entry.title.getString().toLowerCase(Locale.ROOT)));
         return result;
     }
 
-    private static int stateRank(ResearchViewModel.State state) {
+    private static int stateRank(Util.State state) {
         return switch (state) {
             case AVAILABLE -> 0;
             case IN_PROGRESS -> 1;
@@ -1169,7 +1158,7 @@ public class ResearchScreen extends Screen {
     }
 
     @Nullable
-    private ResearchViewModel.TechEntry nodeAt(double mouseX, double mouseY) {
+    private TechEntryEx nodeAt(double mouseX, double mouseY) {
         Rect inner = treeInner();
         if (!inner.contains(mouseX, mouseY))
             return null;
@@ -1182,11 +1171,11 @@ public class ResearchScreen extends Screen {
     }
 
     @Nullable
-    private ResearchViewModel.TechEntry listEntryAt(double mouseX, double mouseY) {
+    private TechEntryEx listEntryAt(double mouseX, double mouseY) {
         Rect inner = listInner();
         if (!inner.contains(mouseX, mouseY))
             return null;
-        List<ResearchViewModel.TechEntry> list = displayEntries();
+        List<TechEntryEx> list = displayEntries();
         int columns = listColumns(inner);
         double localX = mouseX - inner.x() - 4;
         double localY = mouseY - inner.y() - 2 + listScroll;
@@ -1207,7 +1196,7 @@ public class ResearchScreen extends Screen {
     // ---------------------------------------------------------------------------------------------
     // Colours
 
-    private static int stateHead(ResearchViewModel.State state) {
+    private static int stateHead(Util.State state) {
         return switch (state) {
             case RESEARCHED -> 0xFF46763E;
             case IN_PROGRESS -> 0xFF8E6C26;
@@ -1216,7 +1205,7 @@ public class ResearchScreen extends Screen {
         };
     }
 
-    private static int stateBody(ResearchViewModel.State state) {
+    private static int stateBody(Util.State state) {
         return switch (state) {
             case RESEARCHED -> 0xFF35582F;
             case IN_PROGRESS -> 0xFF665020;
@@ -1225,7 +1214,7 @@ public class ResearchScreen extends Screen {
         };
     }
 
-    private static int stateBar(ResearchViewModel.State state) {
+    private static int stateBar(Util.State state) {
         return switch (state) {
             case RESEARCHED -> 0xFF5C8F3A;
             case IN_PROGRESS -> 0xFFB8862B;
