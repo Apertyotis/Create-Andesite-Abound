@@ -123,6 +123,7 @@
   "caa.research.ui.state.in_progress": "In progress",
   "caa.research.ui.state.available": "Available",
   "caa.research.ui.state.locked": "Locked",
+  "caa.research.jei.requirement": "Required Technology: ",
 
   "caa.config.qol.title": "QoL",
   "caa.config.tweaks.belt_funnel_detection_tweak": "Belt Funnel Detection Tweak",

@@ -111,6 +111,7 @@
   "caa.research.ui.state.in_progress": "研究中",
   "caa.research.ui.state.available": "可研究",
   "caa.research.ui.state.locked": "未解锁",
+  "caa.research.jei.requirement": "需要科技：",
 
   "caa.config.client.title": "客户端",
   "caa.config.keep_flying_on_ground": "落地不退出飞行",

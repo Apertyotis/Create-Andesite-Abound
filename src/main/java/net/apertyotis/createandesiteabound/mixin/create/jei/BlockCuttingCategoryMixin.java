@@ -1,4 +1,4 @@
-package net.apertyotis.createandesiteabound.mixin.jei;
+package net.apertyotis.createandesiteabound.mixin.create.jei;
 
 import com.simibubi.create.compat.jei.category.BlockCuttingCategory;
 import com.simibubi.create.compat.jei.category.BlockCuttingCategory.CondensedBlockCuttingRecipe;

@@ -1,4 +1,4 @@
-package net.apertyotis.createandesiteabound.mixin.jei;
+package net.apertyotis.createandesiteabound.mixin.create.jei;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -16,6 +16,7 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.apertyotis.createandesiteabound.foundation.AssemblyJunkSlotWidget;
 import net.apertyotis.createandesiteabound.foundation.RecipeSlotEx;
+import net.apertyotis.createandesiteabound.mixin.jei.RecipeSlotAccessor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -150,12 +151,12 @@ public abstract class SequencedAssemblyCategoryMixin extends CreateRecipeCategor
     @Override
     @ParametersAreNonnullByDefault
     public void createRecipeExtras(IRecipeExtrasBuilder builder, SequencedAssemblyRecipe recipe, IFocusGroup focuses) {
+        super.createRecipeExtras(builder, recipe, focuses);
         Optional<IRecipeSlotDrawable> junkSlot = builder.getRecipeSlots().findSlotByName("junk");
-        if (junkSlot.isEmpty())
-            return;
-
-        AssemblyJunkSlotWidget widget = new AssemblyJunkSlotWidget(recipe, junkSlot.get());
-        builder.addSlottedWidget(widget, List.of(junkSlot.get()));
-        builder.addInputHandler(widget);
+        if (junkSlot.isPresent()) {
+            AssemblyJunkSlotWidget widget = new AssemblyJunkSlotWidget(recipe, junkSlot.get());
+            builder.addSlottedWidget(widget, List.of(junkSlot.get()));
+            builder.addInputHandler(widget);
+        }
     }
 }

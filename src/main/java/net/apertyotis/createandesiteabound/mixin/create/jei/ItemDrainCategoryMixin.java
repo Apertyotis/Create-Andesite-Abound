@@ -1,4 +1,4 @@
-package net.apertyotis.createandesiteabound.mixin.jei;
+package net.apertyotis.createandesiteabound.mixin.create.jei;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

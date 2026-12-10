@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -44,7 +45,7 @@ public class Util {
         return id.getNamespace() + ".research." + id.getPath() + ".desc";
     }
 
-    public static Component localized(String key, String fallback) {
+    public static MutableComponent localized(String key, String fallback) {
         return I18n.exists(key) ? Component.translatable(key) : Component.literal(fallback);
     }
 
@@ -138,7 +139,7 @@ public class Util {
         return id != null && getQueue(level).contains(id);
     }
 
-    public static int getSubmitted(Level level, ResourceLocation id, ResearchViewModel.CostEntryEx cost) {
+    public static int getSubmitted(Level level, ResourceLocation id, ResearchViewModel.CostEntry cost) {
         if (cost == null)
             return 0;
         ResearchProgress progress = getProgress(level, id);

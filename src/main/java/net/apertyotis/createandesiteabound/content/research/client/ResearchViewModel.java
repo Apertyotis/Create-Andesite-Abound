@@ -37,7 +37,7 @@ import java.util.List;
 public final class ResearchViewModel {
     private ResearchViewModel() {}
 
-    public static List<TechEntryEx> collect(Level level) {
+    public static List<TechEntry> collect(Level level) {
         List<TechTreeManager.Node> roots = TechTreeManager.getRootNodes(level);
         if (roots == null || roots.isEmpty())
             return Collections.emptyList();
@@ -56,39 +56,39 @@ public final class ResearchViewModel {
             }
         }
 
-        List<TechEntryEx> entries = new ArrayList<>(nodes.size());
+        List<TechEntry> entries = new ArrayList<>(nodes.size());
         for (TechTreeManager.Node node : nodes.values())
-            entries.add(new TechEntryEx(level, node));
+            entries.add(new TechEntry(level, node));
         return entries;
     }
 
-    public static final class IconEx {
-        public static final IconEx EMPTY = new IconEx(null, null, false);
+    public static final class Icon {
+        public static final Icon EMPTY = new Icon(null, null, false);
 
         public final List<ItemStack> items;
         public final List<FluidStack> fluids;
         public final boolean isFluid;
-        public IconEx corner = EMPTY;
+        public Icon corner = EMPTY;
 
-        private IconEx(List<ItemStack> items, List<FluidStack> fluids, boolean isFluid) {
+        private Icon(List<ItemStack> items, List<FluidStack> fluids, boolean isFluid) {
             this.items = items;
             this.fluids = fluids;
             this.isFluid = isFluid;
         }
 
-        private static IconEx item(ItemStack stack) {
+        private static Icon item(ItemStack stack) {
             if (stack == null || stack.isEmpty())
                 return EMPTY;
-            return new IconEx(List.of(stack), null, false);
+            return new Icon(List.of(stack), null, false);
         }
 
-        private static IconEx fluid(FluidStack fluid) {
+        private static Icon fluid(FluidStack fluid) {
             if (fluid == null || fluid.isEmpty())
                 return EMPTY;
-            return new IconEx(null, List.of(fluid), true);
+            return new Icon(null, List.of(fluid), true);
         }
 
-        private static IconEx of(Either<ItemStack, FluidStack> stack) {
+        private static Icon of(Either<ItemStack, FluidStack> stack) {
             if (stack == null)
                 return EMPTY;
             else if (stack.left().isPresent())
@@ -98,7 +98,7 @@ public final class ResearchViewModel {
             return EMPTY;
         }
 
-        private static IconEx of(Ingredient ingredient) {
+        private static Icon of(Ingredient ingredient) {
             List<ItemStack> list = new ArrayList<>();
             for (ItemStack stack: ingredient.getItems()) {
                 if (stack != null && !stack.isEmpty())
@@ -106,10 +106,10 @@ public final class ResearchViewModel {
             }
             if (list.isEmpty())
                 return EMPTY;
-            return new IconEx(Collections.unmodifiableList(list), null, false);
+            return new Icon(Collections.unmodifiableList(list), null, false);
         }
 
-        private static IconEx of(FluidIngredient ingredient) {
+        private static Icon of(FluidIngredient ingredient) {
             List<FluidStack> list = new ArrayList<>();
             for (FluidStack stack: ingredient.getMatchingFluidStacks()) {
                 if (stack != null && !stack.isEmpty())
@@ -117,7 +117,7 @@ public final class ResearchViewModel {
             }
             if (list.isEmpty())
                 return EMPTY;
-            return new IconEx(null, Collections.unmodifiableList(list), true);
+            return new Icon(null, Collections.unmodifiableList(list), true);
         }
 
         public boolean isEmpty() {
@@ -137,30 +137,30 @@ public final class ResearchViewModel {
         }
     }
 
-    public static final class CostEntryEx {
-        public final IconEx icon;
+    public static final class CostEntry {
+        public final Icon icon;
         public final int total;
         public final int index;
         public final boolean isFluid;
-        private CostEntryEx(IconEx icon, int total, int index, boolean isFluid) {
+        private CostEntry(Icon icon, int total, int index, boolean isFluid) {
             this.icon = icon;
             this.total = total;
             this.index = index;
             this.isFluid = isFluid;
         }
 
-        public static CostEntryEx items(Pair<Ingredient, Integer> ingredient, int index) {
-            IconEx icon = IconEx.of(ingredient.getFirst());
+        public static CostEntry items(Pair<Ingredient, Integer> ingredient, int index) {
+            Icon icon = Icon.of(ingredient.getFirst());
             if (icon.isEmpty())
                 return null;
-            return new CostEntryEx(icon, ingredient.getSecond(), index, false);
+            return new CostEntry(icon, ingredient.getSecond(), index, false);
         }
 
-        public static CostEntryEx fluids(FluidIngredient ingredient, int index) {
-            IconEx icon = IconEx.of(ingredient);
+        public static CostEntry fluids(FluidIngredient ingredient, int index) {
+            Icon icon = Icon.of(ingredient);
             if (icon.isEmpty())
                 return null;
-            return new CostEntryEx(icon, ingredient.getRequiredAmount(), index, true);
+            return new CostEntry(icon, ingredient.getRequiredAmount(), index, true);
         }
 
         public String format(int amount) {
@@ -182,10 +182,10 @@ public final class ResearchViewModel {
     }
 
     public static final class UnlockEntry {
-        public final IconEx icon;
+        public final Icon icon;
         public final Recipe<?> recipe;
 
-        private UnlockEntry(IconEx icon, Recipe<?> recipe) {
+        private UnlockEntry(Icon icon, Recipe<?> recipe) {
             this.icon = icon;
             this.recipe = recipe;
         }
@@ -196,11 +196,11 @@ public final class ResearchViewModel {
             if (recipe == null)
                 return null;
 
-            IconEx main = IconEx.of(Util.findAnyOutput(level, recipe));
+            Icon main = Icon.of(Util.findAnyOutput(level, recipe));
 
             List<ItemStack> machines = CAAJEI.getCatalysts(recipe);
             if (!machines.isEmpty()) {
-                IconEx machine = IconEx.item(machines.get(0));
+                Icon machine = Icon.item(machines.get(0));
                 if (main.isEmpty())
                     main = machine;
                 else
@@ -208,7 +208,7 @@ public final class ResearchViewModel {
             }
 
             if (main.isEmpty() || main.corner.isEmpty()) {
-                IconEx icon = IconEx.of(Util.findAnyInput(recipe));
+                Icon icon = Icon.of(Util.findAnyInput(recipe));
                 if (main.isEmpty())
                     main = icon;
                 else
@@ -219,7 +219,7 @@ public final class ResearchViewModel {
         }
     }
 
-    public static final class TechEntryEx {
+    public static final class TechEntry {
 
         public final TechTreeManager.Node node;
         public final ResearchRecipe recipe;
@@ -227,11 +227,11 @@ public final class ResearchViewModel {
         public final Component title;
         public final Component desc;
         public final boolean hasDesc;
-        public final IconEx icon;
-        public final List<CostEntryEx> costs = new ArrayList<>();
+        public final Icon icon;
+        public final List<CostEntry> costs = new ArrayList<>();
         public final List<UnlockEntry> unlocks = new ArrayList<>();
 
-        private TechEntryEx(Level level, TechTreeManager.Node node) {
+        private TechEntry(Level level, TechTreeManager.Node node) {
             this.node = node;
             this.recipe = node.recipe;
             this.id = recipe.id;
@@ -241,12 +241,12 @@ public final class ResearchViewModel {
             this.desc = hasDesc ? Component.translatable(key) : null;
 
             for (int i = 0; i < recipe.ingredients.size(); i++) {
-                CostEntryEx entry = CostEntryEx.items(recipe.ingredients.get(i), i);
+                CostEntry entry = CostEntry.items(recipe.ingredients.get(i), i);
                 if (entry != null)
                     costs.add(entry);
             }
             for (int i = 0; i < recipe.fluidIngredients.size(); i++) {
-                CostEntryEx entry = CostEntryEx.fluids(recipe.fluidIngredients.get(i), i);
+                CostEntry entry = CostEntry.fluids(recipe.fluidIngredients.get(i), i);
                 if (entry != null)
                     costs.add(entry);
             }
@@ -257,10 +257,10 @@ public final class ResearchViewModel {
                     unlocks.add(unlock);
             }
 
-            IconEx main = IconEx.EMPTY;
+            Icon main = Icon.EMPTY;
             if (!unlocks.isEmpty())
                 main = unlocks.get(0).icon;
-            this.icon = main.isEmpty() ? IconEx.item(Items.BARRIER.getDefaultInstance()) : main;
+            this.icon = main.isEmpty() ? Icon.item(Items.BARRIER.getDefaultInstance()) : main;
         }
     }
 }
