@@ -13,7 +13,9 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.fluids.FluidStack;
 
+import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @MethodsReturnNonnullByDefault
@@ -29,11 +31,29 @@ public class ResearchRecipe implements Recipe<ResearchRecipeWrapper> {
     public NonNullList<FluidIngredient> fluidIngredients;
     public NonNullList<ResourceLocation> dependencies;
     public NonNullList<ResourceLocation> contents;
+    public NonNullList<DisplayEntry> display;
+    public @Nullable DisplayIcon icon;
+
+    public static class DisplayIcon {
+        public final ItemStack item;
+        public final FluidStack fluid;
+        public final boolean isFluid;
+        public DisplayIcon corner = null;
+
+        public DisplayIcon(@Nullable ItemStack item, @Nullable FluidStack fluid, boolean isFluid) {
+            this.item = item;
+            this.fluid = fluid;
+            this.isFluid = isFluid;
+        }
+    }
+
+    public record DisplayEntry(ResourceLocation id, @Nullable DisplayIcon icon) {}
 
     public ResearchRecipe(
         ResourceLocation id, boolean special, int duration, int totalItems, int totalFluids,
         NonNullList<Pair<Ingredient, Integer>> ingredients, NonNullList<FluidIngredient> fluidIngredients,
-        NonNullList<ResourceLocation> dependencies, NonNullList<ResourceLocation> contents
+        NonNullList<ResourceLocation> dependencies, NonNullList<ResourceLocation> contents,
+        NonNullList<DisplayEntry> display, @Nullable DisplayIcon icon
     ) {
         this.id = id;
         this.special = special;
@@ -44,6 +64,8 @@ public class ResearchRecipe implements Recipe<ResearchRecipeWrapper> {
         this.fluidIngredients = fluidIngredients;
         this.dependencies = dependencies;
         this.contents = contents;
+        this.display = display;
+        this.icon = icon;
     }
 
     @Override

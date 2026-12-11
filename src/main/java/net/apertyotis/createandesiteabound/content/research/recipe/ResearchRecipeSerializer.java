@@ -2,14 +2,17 @@ package net.apertyotis.createandesiteabound.content.research.recipe;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.simibubi.create.foundation.fluid.FluidIngredient;
 import com.simibubi.create.foundation.utility.Pair;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,6 +33,7 @@ public class ResearchRecipeSerializer implements RecipeSerializer<ResearchRecipe
         NonNullList<FluidIngredient> fluidIngredients = NonNullList.create();
         NonNullList<ResourceLocation> dependencies = NonNullList.create();
         NonNullList<ResourceLocation> contents = NonNullList.create();
+        NonNullList<ResearchRecipe.DisplayEntry> display = NonNullList.create();
 
         if (!special) {
             duration = GsonHelper.getAsInt(json, "duration", 0);
@@ -60,8 +64,51 @@ public class ResearchRecipeSerializer implements RecipeSerializer<ResearchRecipe
             contents.add(new ResourceLocation(content));
         }
 
+        if (json.has("display")) {
+            for (JsonElement e: GsonHelper.getAsJsonArray(json, "display")) {
+                String displayId = GsonHelper.getAsString(e.getAsJsonObject(), "id");
+                ResearchRecipe.DisplayIcon icon = getIcon(e);
+                display.add(new ResearchRecipe.DisplayEntry(new ResourceLocation(displayId), icon));
+            }
+        }
+
+        ResearchRecipe.DisplayIcon icon = getIcon(json);
+
         return new ResearchRecipe(id, special, duration, totalItems, totalFluids,
-            ingredients, fluidIngredients, dependencies, contents);
+            ingredients, fluidIngredients, dependencies, contents, display, icon);
+    }
+
+    private static ResearchRecipe.DisplayIcon getIcon(JsonElement jsonElement) {
+        if (!jsonElement.isJsonObject())
+            return null;
+        JsonObject jsonObject = jsonElement.getAsJsonObject();
+        if (jsonObject.has("main_icon")) {
+            ResearchRecipe.DisplayIcon icon = getIconInner(jsonObject.get("main_icon"));
+            if (icon != null && jsonObject.has("corner_icon")) {
+                icon.corner = getIconInner(jsonObject.get("corner_icon"));
+            }
+            return icon;
+        }
+        return null;
+    }
+
+    private static ResearchRecipe.DisplayIcon getIconInner(JsonElement jsonElement) {
+        if (!jsonElement.isJsonObject())
+            return null;
+        JsonObject jsonObject = jsonElement.getAsJsonObject();
+        if (FluidIngredient.isFluidIngredient(jsonObject)) {
+            jsonObject.getAsJsonObject().add("amount", new JsonPrimitive(1));
+            FluidIngredient i = FluidIngredient.deserialize(jsonObject);
+            for (FluidStack stack: i.getMatchingFluidStacks())
+                if (!stack.isEmpty())
+                    return new ResearchRecipe.DisplayIcon(null, stack, true);
+        } else {
+            Ingredient i = Ingredient.fromJson(jsonObject);
+            for (ItemStack stack: i.getItems())
+                if (!stack.isEmpty())
+                    return new ResearchRecipe.DisplayIcon(stack, null, false);
+        }
+        return null;
     }
 
     @Override
@@ -72,6 +119,7 @@ public class ResearchRecipeSerializer implements RecipeSerializer<ResearchRecipe
         NonNullList<FluidIngredient> fluidIngredients = NonNullList.create();
         NonNullList<ResourceLocation> dependencies = NonNullList.create();
         NonNullList<ResourceLocation> contents = NonNullList.create();
+        NonNullList<ResearchRecipe.DisplayEntry> display = NonNullList.create();
         int duration = 0;
         boolean special = buffer.readBoolean();
         if (!special) {
@@ -90,14 +138,21 @@ public class ResearchRecipeSerializer implements RecipeSerializer<ResearchRecipe
                 totalFluids += ingredient.getRequiredAmount();
             }
         }
+        ResearchRecipe.DisplayIcon icon = readIcon(buffer);
         int size = buffer.readVarInt();
         for (int i = 0; i < size; i++)
             dependencies.add(buffer.readResourceLocation());
         size = buffer.readVarInt();
         for (int i = 0; i < size; i++)
             contents.add(buffer.readResourceLocation());
+        size = buffer.readVarInt();
+        for (int i = 0; i < size; i++) {
+            ResourceLocation displayId = buffer.readResourceLocation();
+            ResearchRecipe.DisplayIcon displayIcon = readIcon(buffer);
+            display.add(new ResearchRecipe.DisplayEntry(displayId, displayIcon));
+        }
         return new ResearchRecipe(id, special, duration, totalItems, totalFluids,
-            ingredients, fluidIngredients, dependencies, contents);
+            ingredients, fluidIngredients, dependencies, contents, display, icon);
     }
 
     @Override
@@ -114,11 +169,69 @@ public class ResearchRecipeSerializer implements RecipeSerializer<ResearchRecipe
             for (FluidIngredient i: recipe.fluidIngredients)
                 i.write(buffer);
         }
+        writeIcon(buffer, recipe.icon);
         buffer.writeVarInt(recipe.dependencies.size());
         for (ResourceLocation key: recipe.dependencies)
             buffer.writeResourceLocation(key);
         buffer.writeVarInt(recipe.contents.size());
         for (ResourceLocation key: recipe.contents)
             buffer.writeResourceLocation(key);
+        buffer.writeVarInt(recipe.display.size());
+        for (ResearchRecipe.DisplayEntry entry: recipe.display) {
+            buffer.writeResourceLocation(entry.id());
+            writeIcon(buffer, entry.icon());
+        }
+    }
+
+    private static void writeIcon(FriendlyByteBuf buffer, @Nullable ResearchRecipe.DisplayIcon icon) {
+        if (icon == null) {
+            buffer.writeBoolean(false);
+            return;
+        }
+        buffer.writeBoolean(true);
+        buffer.writeBoolean(icon.isFluid);
+        if (icon.isFluid) {
+            icon.fluid.writeToPacket(buffer);
+        } else {
+            buffer.writeItem(icon.item);
+        }
+        if (icon.corner == null) {
+            buffer.writeBoolean(false);
+            return;
+        }
+        buffer.writeBoolean(true);
+        buffer.writeBoolean(icon.corner.isFluid);
+        if (icon.corner.isFluid) {
+            icon.corner.fluid.writeToPacket(buffer);
+        } else {
+            buffer.writeItem(icon.corner.item);
+        }
+    }
+
+    private static ResearchRecipe.DisplayIcon readIcon(FriendlyByteBuf buffer) {
+        if (!buffer.readBoolean())
+            return null;
+        ResearchRecipe.DisplayIcon icon = null;
+        if (buffer.readBoolean()) {
+            ItemStack item = buffer.readItem();
+            if (!item.isEmpty())
+                icon = new ResearchRecipe.DisplayIcon(item, null, false);
+        } else {
+            FluidStack fluid = FluidStack.readFromPacket(buffer);
+            if (!fluid.isEmpty())
+                icon = new ResearchRecipe.DisplayIcon(null, fluid, true);
+        }
+        if (buffer.readBoolean() && icon != null) {
+            if (buffer.readBoolean()) {
+                ItemStack item = buffer.readItem();
+                if (!item.isEmpty())
+                    icon.corner = new ResearchRecipe.DisplayIcon(item, null, false);
+            } else {
+                FluidStack fluid = FluidStack.readFromPacket(buffer);
+                if (!fluid.isEmpty())
+                    icon.corner = new ResearchRecipe.DisplayIcon(null, fluid, true);
+            }
+        }
+        return icon;
     }
 }

@@ -120,6 +120,17 @@ public final class ResearchViewModel {
             return new Icon(null, Collections.unmodifiableList(list), true);
         }
 
+        private static Icon of(ResearchRecipe.DisplayIcon icon) {
+            if (icon == null)
+                return EMPTY;
+            Icon result = icon.isFluid ? of(Either.right(icon.fluid)) : of(Either.left(icon.item));
+            if (result != EMPTY && icon.corner != null) {
+                result.corner = icon.corner.isFluid ?
+                    of(Either.right(icon.corner.fluid)) : of(Either.left(icon.corner.item));
+            }
+            return result;
+        }
+
         public boolean isEmpty() {
             return this == EMPTY;
         }
@@ -191,11 +202,7 @@ public final class ResearchViewModel {
         }
 
         @Nullable
-        private static UnlockEntry of(Level level, ResourceLocation id) {
-            Recipe<?> recipe = level.getRecipeManager().byKey(id).orElse(null);
-            if (recipe == null)
-                return null;
-
+        private static UnlockEntry of(Level level, Recipe<?> recipe) {
             Icon main = Icon.of(Util.findAnyOutput(level, recipe));
 
             List<ItemStack> machines = CAAJEI.getCatalysts(recipe);
@@ -216,6 +223,24 @@ public final class ResearchViewModel {
             }
 
             return main.isEmpty() ? null : new UnlockEntry(main, recipe);
+        }
+        @Nullable
+        private static UnlockEntry of(Level level, ResourceLocation id) {
+            Recipe<?> recipe = level.getRecipeManager().byKey(id).orElse(null);
+            if (recipe == null)
+                return null;
+            return of(level, recipe);
+        }
+
+        @Nullable
+        private static UnlockEntry of(Level level, ResearchRecipe.DisplayEntry entry) {
+            Recipe<?> recipe = level.getRecipeManager().byKey(entry.id()).orElse(null);
+            if (recipe == null)
+                return null;
+            Icon main = Icon.of(entry.icon());
+            if (main == null)
+                return of(level, recipe);
+            return new UnlockEntry(main, recipe);
         }
     }
 
@@ -251,14 +276,22 @@ public final class ResearchViewModel {
                     costs.add(entry);
             }
 
-            for (ResourceLocation content: recipe.contents) {
-                UnlockEntry unlock = UnlockEntry.of(level, content);
-                if (unlock != null)
-                    unlocks.add(unlock);
+            if (recipe.display.isEmpty()) {
+                for (ResourceLocation content: recipe.contents) {
+                    UnlockEntry unlock = UnlockEntry.of(level, content);
+                    if (unlock != null)
+                        unlocks.add(unlock);
+                }
+            } else {
+                for (ResearchRecipe.DisplayEntry entry: recipe.display) {
+                    UnlockEntry unlock = UnlockEntry.of(level, entry);
+                    if (unlock != null)
+                        unlocks.add(unlock);
+                }
             }
 
-            Icon main = Icon.EMPTY;
-            if (!unlocks.isEmpty())
+            Icon main = Icon.of(recipe.icon);
+            if (main.isEmpty() && !unlocks.isEmpty())
                 main = unlocks.get(0).icon;
             this.icon = main.isEmpty() ? Icon.item(Items.BARRIER.getDefaultInstance()) : main;
         }
