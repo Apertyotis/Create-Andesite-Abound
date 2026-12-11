@@ -42,7 +42,7 @@ public abstract class CurvingPressBlockMixin {
         }
     }
 
-    @Inject(method = "setPlacedBy", at = @At("TAIL"))
+    @Inject(method = "setPlacedBy", at = @At("TAIL"), remap = true)
     private void setOwner(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack, CallbackInfo ci) {
         OwnerBehaviour.setPlacedBy(level, pos, placer);
     }

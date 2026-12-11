@@ -4,6 +4,13 @@ import com.mojang.datafixers.util.Either;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import com.simibubi.create.foundation.fluid.FluidIngredient;
+import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.forge.ForgeTypes;
+import mezz.jei.api.gui.ingredient.IRecipeSlotView;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.recipe.RecipeIngredientRole;
+import net.apertyotis.createandesiteabound.compat.jei.CAAJEI;
 import net.apertyotis.createandesiteabound.content.burner.LiquidBurningRecipe;
 import net.apertyotis.createandesiteabound.content.research.data.PlayerResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
@@ -26,6 +33,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public class Util {
@@ -192,7 +200,7 @@ public class Util {
                 }
             }
         }
-        return null;
+        return findTypedIngredient(recipe, RecipeIngredientRole.INPUT);
     }
 
     public static Either<ItemStack, FluidStack> findAnyOutput(Level level, Recipe<?> recipe) {
@@ -217,6 +225,31 @@ public class Util {
             ItemStack itemStack = recipe.getResultItem(level.registryAccess());
             if (!itemStack.isEmpty())
                 return Either.left(itemStack);
+        }
+        return findTypedIngredient(recipe, RecipeIngredientRole.OUTPUT);
+    }
+
+    public static Either<ItemStack, FluidStack> findTypedIngredient(Recipe<?> recipe, RecipeIngredientRole role) {
+        IRecipeSlotsView view = CAAJEI.getSlotView(recipe);
+        if (view == null)
+            return null;
+        for (IRecipeSlotView slot : view.getSlotViews()) {
+            if (slot.getRole() != role)
+                continue;
+            Optional<ITypedIngredient<?>> output = slot.getAllIngredients()
+                .filter(ingredient -> {
+                    if (ingredient.getType() == VanillaTypes.ITEM_STACK)
+                        return !((ItemStack) ingredient.getIngredient()).isEmpty();
+                    else if (ingredient.getType() == ForgeTypes.FLUID_STACK)
+                        return !((FluidStack) ingredient.getIngredient()).isEmpty();
+                    return false;
+                }).findAny();
+            if (output.isPresent()) {
+                if (output.get().getType() == VanillaTypes.ITEM_STACK)
+                    return Either.left((ItemStack) output.get().getIngredient());
+                else if (output.get().getType() == ForgeTypes.FLUID_STACK)
+                    return Either.right((FluidStack) output.get().getIngredient());
+            }
         }
         return null;
     }

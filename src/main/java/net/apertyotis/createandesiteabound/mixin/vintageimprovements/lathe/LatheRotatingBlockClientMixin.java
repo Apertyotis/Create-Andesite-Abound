@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(value = LatheRotatingBlock.class, remap = false)
+@Mixin(LatheRotatingBlock.class)
 public abstract class LatheRotatingBlockClientMixin {
     @Inject(method = "appendHoverText", at = @At("HEAD"), cancellable = true)
     private void changedSpeedRequirement(ItemStack itemStack, BlockGetter getter, List<Component> list, TooltipFlag flag, CallbackInfo ci) {

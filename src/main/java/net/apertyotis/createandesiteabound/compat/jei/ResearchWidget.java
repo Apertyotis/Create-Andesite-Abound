@@ -36,22 +36,22 @@ public class ResearchWidget implements IRecipeWidget, IJeiInputHandler {
     static {
         ImmutableMap.Builder<Class<?>, ScreenPosition> builder = ImmutableMap.builder();
         builder.put(BlockCuttingCategory.class, new ScreenPosition(4, 24))
-            .put(CrushingCategory.class, new ScreenPosition(0, 2))
-            .put(DeployingCategory.class, new ScreenPosition(0, 4))
-            .put(ItemDrainCategory.class, new ScreenPosition(0, 7))
-            .put(LiquidBurningCategory.class, new ScreenPosition(0, 2))
-            .put(MillingCategory.class, new ScreenPosition(95, 7))
-            .put(MixingCategory.class, new ScreenPosition(0, 0))
-            .put(PackingCategory.class, new ScreenPosition(0, 0))
-            .put(PolishingCategory.class, new ScreenPosition(0, 0))
-            .put(PressingCategory.class, new ScreenPosition(0, 0))
+            .put(CrushingCategory.class, new ScreenPosition(2, 2))
+            .put(DeployingCategory.class, new ScreenPosition(4, 4))
+            .put(ItemDrainCategory.class, new ScreenPosition(6, 7))
+            .put(LiquidBurningCategory.class, new ScreenPosition(4, 2))
+            .put(MillingCategory.class, new ScreenPosition(93, 7))
+            .put(MixingCategory.class, new ScreenPosition(4, 4))
+            .put(PackingCategory.class, new ScreenPosition(4, 4))
+            .put(PolishingCategory.class, new ScreenPosition(7, 28))
+            .put(PressingCategory.class, new ScreenPosition(4, 4))
             .put(FanBlastingCategory.class, new ScreenPosition(20, 0))
             .put(FanHauntingCategory.class, new ScreenPosition(20, 0))
             .put(FanSmokingCategory.class, new ScreenPosition(20, 0))
             .put(FanWashingCategory.class, new ScreenPosition(20, 0))
-            .put(SawingCategory.class, new ScreenPosition(0, 4))
-            .put(SequencedAssemblyCategory.class, new ScreenPosition(0, 0))
-            .put(SpoutCategory.class, new ScreenPosition(0, 0));
+            .put(SawingCategory.class, new ScreenPosition(4, 4))
+            .put(SequencedAssemblyCategory.class, new ScreenPosition(0, 90))
+            .put(SpoutCategory.class, new ScreenPosition(4, 4));
         Mods.CreateAddition.executeIfInstalled(() -> () -> AllCCAMachines.allCategories(builder));
         Mods.CreateDieselGenerators.executeIfInstalled(() -> () -> AllCDGMachines.allCategories(builder));
         Mods.CreateOreExcavation.executeIfInstalled(() -> () -> AllCOEMachines.allCategories(builder));

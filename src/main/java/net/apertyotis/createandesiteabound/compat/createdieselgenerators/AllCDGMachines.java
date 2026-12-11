@@ -15,7 +15,7 @@ public class AllCDGMachines {
     }
 
     public static void allCategories(ImmutableMap.Builder<Class<?>, ScreenPosition> builder) {
-        builder.put(BasinFermentingCategory.class, new ScreenPosition(0, 0))
-            .put(DistillationCategory.class, new ScreenPosition(16, 0));
+        builder.put(BasinFermentingCategory.class, new ScreenPosition(4, 4))
+            .put(DistillationCategory.class, new ScreenPosition(16, 80));
     }
 }

@@ -37,7 +37,8 @@ public abstract class LatheRotatingBlockEntityMixin extends KineticBlockEntity {
         super(typeIn, pos, state);
     }
 
-    @Definition(id = "isEmpty", method = "Lcom/simibubi/create/foundation/item/SmartInventory;isEmpty()Z")
+    @SuppressWarnings("DefaultAnnotationParam")
+    @Definition(id = "isEmpty", method = "Lcom/simibubi/create/foundation/item/SmartInventory;isEmpty()Z", remap = true)
     @Expression("?.isEmpty()")
     @ModifyExpressionValue(method = "tick", at = @At(value = "MIXINEXTRAS:EXPRESSION", ordinal = 0))
     private boolean cancelIfEmpty(boolean original, @Cancellable CallbackInfo ci) {

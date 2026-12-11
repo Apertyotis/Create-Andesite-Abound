@@ -36,7 +36,8 @@ public enum Mods {
         "HugeDieselEngineBlockEntityMixin", "HugeDieselEngineBlockMixin", "PoweredEngineShaftBlockEntityMixin",
         "PoweredEngineShaftBlockMixin", "ShaftBlockMixin", "DistillationControllerItemMixin"),
     SophisticatedBackpacks(),
-    BeyondDimensions();
+    BeyondDimensions(),
+    CustomMachinery("AbstractRecipeCategoryMixin", "CustomMachineBlockMixin", "CustomMachineTileClientMixin", "RecipeCheckerMixin");
 
     private final String id;
     private final String[] mixins;
@@ -81,7 +82,7 @@ public enum Mods {
      */
     public <T> Optional<T> runIfInstalled(Supplier<Supplier<T>> toRun) {
         if (isLoaded())
-            return Optional.of(toRun.get().get());
+            return Optional.ofNullable(toRun.get().get());
         return Optional.empty();
     }
 

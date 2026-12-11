@@ -21,9 +21,9 @@ public abstract class CentrifugeStructuralBlockMixin {
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/level/BlockGetter;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;",
-            ordinal = 0,
-            remap = true
-        )
+            ordinal = 0
+        ),
+        remap = true
     )
     private BlockState validate(BlockGetter instance, BlockPos blockPos, Operation<BlockState> original) {
         BlockState state = original.call(instance, blockPos);

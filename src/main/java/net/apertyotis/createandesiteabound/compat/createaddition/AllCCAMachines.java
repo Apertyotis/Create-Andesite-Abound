@@ -15,7 +15,7 @@ public class AllCCAMachines {
     }
 
     public static void allCategories(ImmutableMap.Builder<Class<?>, ScreenPosition> builder) {
-        builder.put(ChargingCategory.class, new ScreenPosition(14, 27))
-            .put(RollingMillCategory.class, new ScreenPosition(95, 8));
+        builder.put(ChargingCategory.class, new ScreenPosition(14, 28))
+            .put(RollingMillCategory.class, new ScreenPosition(93, 8));
     }
 }

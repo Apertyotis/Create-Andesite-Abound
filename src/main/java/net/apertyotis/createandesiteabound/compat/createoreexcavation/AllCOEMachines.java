@@ -15,7 +15,7 @@ public class AllCOEMachines {
     }
 
     public static void allCategories(ImmutableMap.Builder<Class<?>, ScreenPosition> builder) {
-        builder.put(ExtractingCategory.class, new ScreenPosition(0, 2))
-            .put(DrillingCategory.class, new ScreenPosition(0, 2));
+        builder.put(ExtractingCategory.class, new ScreenPosition(2, 2))
+            .put(DrillingCategory.class, new ScreenPosition(2, 2));
     }
 }

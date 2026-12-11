@@ -5,6 +5,8 @@ import com.simibubi.create.content.logistics.funnel.AbstractFunnelBlock;
 import com.simibubi.create.foundation.networking.SimplePacketBase;
 import com.simibubi.create.foundation.utility.BlockHelper;
 import com.simibubi.create.infrastructure.config.AllConfigs;
+import net.apertyotis.createandesiteabound.compat.Mods;
+import net.apertyotis.createandesiteabound.compat.custommachinery.SetPlacedBy;
 import net.apertyotis.createandesiteabound.content.schematic.StructureHelper;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.apertyotis.createandesiteabound.foundation.PathHelper;
@@ -96,6 +98,8 @@ public class SimpleSchematicPlacePacket extends SimplePacketBase {
                     StructureHelper.placeSchematicBlockUnlimited(world, state, pos, null, data);
                     if (OwnerBehaviour.TARGET_BLOCKS.contains(state.getBlock().getClass())) {
                         OwnerBehaviour.setPlacedBy(world, pos, player);
+                    } else {
+                        Mods.CustomMachinery.executeIfInstalled(() -> () -> SetPlacedBy.apply(blockEntity, player));
                     }
                 }, (pos, entity) -> world.addFreshEntity(entity));
             }

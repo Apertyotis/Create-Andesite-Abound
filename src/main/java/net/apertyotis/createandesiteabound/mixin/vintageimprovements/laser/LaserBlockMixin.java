@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = LaserBlock.class, remap = false)
+@Mixin(LaserBlock.class)
 public abstract class LaserBlockMixin {
     @Inject(method = "setPlacedBy", at = @At("TAIL"))
     private void setOwner(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack, CallbackInfo ci) {

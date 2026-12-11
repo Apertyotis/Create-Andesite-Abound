@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = VacuumChamberBlock.class, remap = false)
+@Mixin(VacuumChamberBlock.class)
 public abstract class VacuumChamberBlockMixin {
     @Inject(method = "setPlacedBy", at = @At("TAIL"))
     private void setOwner(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack, CallbackInfo ci) {

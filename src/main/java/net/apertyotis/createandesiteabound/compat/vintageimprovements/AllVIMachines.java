@@ -24,18 +24,18 @@ public class AllVIMachines {
     }
 
     public static void allCategories(ImmutableMap.Builder<Class<?>, ScreenPosition> builder) {
-        builder.put(CentrifugationCategory.class, new ScreenPosition(159, 4))
-            .put(CoilingCategory.class, new ScreenPosition(0, 4))
+        builder.put(CentrifugationCategory.class, new ScreenPosition(150, 4))
+            .put(CoilingCategory.class, new ScreenPosition(4, 4))
             .put(AutoCurvingCategory.class, new ScreenPosition(3, 0))
             .put(CurvingCategory.class, new ScreenPosition(3, 0))
-            .put(GrinderPolishingCategory.class, new ScreenPosition(0, 4))
-            .put(GrinderSandpaperPolishingCategory.class, new ScreenPosition(0, 4))
-            .put(LaserCuttingCategory.class, new ScreenPosition(3, 0))
-            .put(TurningCategory.class, new ScreenPosition(0, 4))
-            .put(PressurizingCategory.class, new ScreenPosition(58, 1))
-            .put(VacuumizingCategory.class, new ScreenPosition(58, 1))
+            .put(GrinderPolishingCategory.class, new ScreenPosition(4, 4))
+            .put(GrinderSandpaperPolishingCategory.class, new ScreenPosition(4, 4))
+            .put(LaserCuttingCategory.class, new ScreenPosition(3, 16))
+            .put(TurningCategory.class, new ScreenPosition(4, 4))
+            .put(PressurizingCategory.class, new ScreenPosition(54, 13))
+            .put(VacuumizingCategory.class, new ScreenPosition(54, 13))
             .put(LeavesVibratingCategory.class, new ScreenPosition(14, 28))
-            .put(UnpackingCategory.class, new ScreenPosition(95, 8))
-            .put(VibratingCategory.class, new ScreenPosition(159, 8));
+            .put(UnpackingCategory.class, new ScreenPosition(14, 28))
+            .put(VibratingCategory.class, new ScreenPosition(14, 28));
     }
 }

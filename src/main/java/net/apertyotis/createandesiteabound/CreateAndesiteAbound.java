@@ -4,6 +4,8 @@ import com.mojang.logging.LogUtils;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.simibubi.create.foundation.item.ItemDescription;
 import com.simibubi.create.foundation.item.TooltipHelper.Palette;
+import net.apertyotis.createandesiteabound.compat.Mods;
+import net.apertyotis.createandesiteabound.compat.custommachinery.CMRegistration;
 import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
@@ -38,6 +40,8 @@ public class CreateAndesiteAbound {
         AllPackets.registerPackets();
         AllRecipeTypes.register(modEventBus);
         AllTags.init();
+
+        Mods.CustomMachinery.executeIfInstalled(() -> CMRegistration::register);
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, AllConfigs.SERVER_SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, AllConfigs.CLIENT_SPEC);
