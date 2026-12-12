@@ -10,6 +10,7 @@ import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager
 import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipe;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -195,15 +196,21 @@ public final class ResearchViewModel {
     public static final class UnlockEntry {
         public final Icon icon;
         public final Recipe<?> recipe;
+        public final Component title;
 
-        private UnlockEntry(Icon icon, Recipe<?> recipe) {
+        private UnlockEntry(Icon icon, Recipe<?> recipe, Component title) {
             this.icon = icon;
             this.recipe = recipe;
+            this.title = title;
         }
 
         @Nullable
         private static UnlockEntry of(Level level, Recipe<?> recipe) {
-            Icon main = Icon.of(Util.findAnyOutput(level, recipe));
+            Component name = Component.empty();
+            Either<ItemStack, FluidStack> output = Util.findAnyOutput(level, recipe);
+            if (output != null)
+                name = output.map(ItemStack::getDisplayName, FluidStack::getDisplayName);
+            Icon main = Icon.of(output);
 
             List<ItemStack> machines = CAAJEI.getCatalysts(recipe);
             if (!machines.isEmpty()) {
@@ -214,16 +221,25 @@ public final class ResearchViewModel {
                     main.corner = machine;
             }
 
-            if (main.isEmpty() || main.corner.isEmpty()) {
-                Icon icon = Icon.of(Util.findAnyInput(recipe));
+            if (main.isEmpty() || (main.corner.isEmpty() && !machines.isEmpty())) {
+                Either<ItemStack, FluidStack> input = Util.findAnyInput(recipe);
+                if (input != null)
+                    name = input.map(ItemStack::getDisplayName, FluidStack::getDisplayName);
+                Icon icon = Icon.of(input);
                 if (main.isEmpty())
                     main = icon;
                 else
                     main.corner = icon;
             }
 
-            return main.isEmpty() ? null : new UnlockEntry(main, recipe);
+            MutableComponent title = CAAJEI.getRecipeTitle(recipe).copy();
+            if (!title.getString().isEmpty() && !name.getString().isEmpty())
+                title.append(": ").append(name);
+
+
+            return main.isEmpty() ? null : new UnlockEntry(main, recipe, title);
         }
+
         @Nullable
         private static UnlockEntry of(Level level, ResourceLocation id) {
             Recipe<?> recipe = level.getRecipeManager().byKey(id).orElse(null);
@@ -238,9 +254,15 @@ public final class ResearchViewModel {
             if (recipe == null)
                 return null;
             Icon main = Icon.of(entry.icon());
-            if (main == null)
-                return of(level, recipe);
-            return new UnlockEntry(main, recipe);
+            Component title = entry.title();
+            if (main.isEmpty() || title.getString().isEmpty()) {
+                UnlockEntry defaultEntry = of(level, recipe);
+                if (defaultEntry == null)
+                    return null;
+                main = main.isEmpty() ? defaultEntry.icon : main;
+                title = title.getString().isEmpty() ? defaultEntry.title : title;
+            }
+            return new UnlockEntry(main, recipe, title);
         }
     }
 

@@ -5,10 +5,12 @@ import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.simibubi.create.foundation.fluid.FluidIngredient;
 import com.simibubi.create.foundation.utility.Pair;
+import net.apertyotis.createandesiteabound.AllPackets;
 import net.apertyotis.createandesiteabound.content.research.data.PlayerResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchProgress;
 import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
+import net.apertyotis.createandesiteabound.content.research.network.SyncResearchDataPacket;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -16,8 +18,10 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraftforge.network.PacketDistributor;
 
 import java.util.List;
 
@@ -111,10 +115,15 @@ public class ResearchCommand {
                 .then(Commands.argument("researchId", ResourceLocationArgument.id())
                 .then(Commands.argument("complete", BoolArgumentType.bool())
                 .executes(s -> {
-                    Player player = EntityArgument.getPlayer(s, "player");
+                    ServerPlayer player = EntityArgument.getPlayer(s, "player");
                     ResourceLocation id = ResourceLocationArgument.getId(s, "researchId");
                     boolean complete = BoolArgumentType.getBool(s, "complete");
                     ResearchData.setResearchComplete(player.level(), player.getUUID(), id, complete);
+                    PlayerResearchData data = ResearchData.getPlayerData(player.level(), player.getUUID());
+                    if (data != null) {
+                        AllPackets.getChannel().send(
+                            PacketDistributor.PLAYER.with(() -> player), new SyncResearchDataPacket(data));
+                    }
                     return Command.SINGLE_SUCCESS;
                 })))))
             .then(Commands.literal("queue")

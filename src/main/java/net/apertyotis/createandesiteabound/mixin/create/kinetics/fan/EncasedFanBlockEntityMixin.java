@@ -8,13 +8,16 @@ import com.simibubi.create.content.kinetics.fan.EncasedFanBlockEntity;
 import com.simibubi.create.content.kinetics.motor.KineticScrollValueBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.CenteredSideValueBoxTransform;
+import com.simibubi.create.foundation.utility.Lang;
 import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.content.fan.FanGenerator;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -252,5 +255,38 @@ public abstract class EncasedFanBlockEntityMixin extends KineticBlockEntity impl
             return;
         if (caa$reActivateSource && Math.abs(sourceBE.getSpeed()) >= Math.abs(getGeneratedSpeed()))
             caa$reActivateSource = false;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        boolean added = super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        if (!IRotate.StressImpact.isEnabled() || caa$heatLevel <= 0)
+            return added;
+
+        float stressBase = calculateAddedStressCapacity();
+        if (Mth.equal(stressBase, 0))
+            return added;
+
+        Lang.translate("gui.goggles.generator_stats")
+            .forGoggles(tooltip);
+        Lang.translate("tooltip.capacityProvided")
+            .style(ChatFormatting.GRAY)
+            .forGoggles(tooltip);
+
+        float speed = getTheoreticalSpeed();
+        if (speed != getGeneratedSpeed() && speed != 0)
+            stressBase *= getGeneratedSpeed() / speed;
+
+        float stressTotal = Math.abs(stressBase * speed);
+
+        Lang.number(stressTotal)
+            .translate("generic.unit.stress")
+            .style(ChatFormatting.AQUA)
+            .space()
+            .add(Lang.translate("gui.goggles.at_current_speed")
+                .style(ChatFormatting.DARK_GRAY))
+            .forGoggles(tooltip, 1);
+
+        return true;
     }
 }

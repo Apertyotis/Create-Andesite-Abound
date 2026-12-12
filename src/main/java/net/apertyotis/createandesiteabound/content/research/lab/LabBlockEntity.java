@@ -7,9 +7,11 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.simibubi.create.foundation.utility.Components;
 import com.simibubi.create.foundation.utility.Lang;
 import com.simibubi.create.foundation.utility.LangBuilder;
+import net.apertyotis.createandesiteabound.AllPackets;
 import net.apertyotis.createandesiteabound.content.research.data.PlayerResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchProgress;
+import net.apertyotis.createandesiteabound.content.research.network.SyncResearchDataPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
@@ -33,6 +35,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -185,10 +188,14 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
     private void onComplete() {
         // noinspection DataFlowIssue
         Player player = level.getPlayerByUUID(owner);
-        if (player != null) {
+        if (player instanceof ServerPlayer serverPlayer) {
             String key = recipeId.getNamespace() + ".research." + recipeId.getPath() + ".title";
             String name = I18n.exists(key) ? I18n.get(key) : recipeId.getPath();
-            player.displayClientMessage(Component.translatable("caa.research.complete", name), false);
+            serverPlayer.displayClientMessage(Component.translatable("caa.research.complete", name), false);
+            PlayerResearchData data = ResearchData.getPlayerData(level, player.getUUID());
+            if (data != null)
+                AllPackets.getChannel().send(
+                    PacketDistributor.PLAYER.with(() -> serverPlayer), new SyncResearchDataPacket(data));
         }
     }
 

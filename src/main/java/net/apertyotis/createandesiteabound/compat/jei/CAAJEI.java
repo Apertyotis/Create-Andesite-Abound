@@ -306,6 +306,18 @@ public class CAAJEI implements IModPlugin {
         return found;
     }
 
+    public static Component getRecipeTitle(Recipe<?> recipe) {
+        if (runtime == null)
+            return Component.empty();
+
+        IRecipeManager manager = runtime.getRecipeManager();
+        Optional<mezz.jei.api.recipe.RecipeType<?>> type = resolveType(manager, recipe);
+        if (type.isEmpty())
+            return Component.empty();
+        IRecipeCategory<?> category = manager.getRecipeCategory(type.get());
+        return category.getTitle();
+    }
+
     private static Optional<mezz.jei.api.recipe.RecipeType<?>> resolveType(IRecipeManager manager, Recipe<?> recipe) {
         // CM 机器只能共用 RecipeType，通过 MachineID 创建 JEI RecipeType
         ResourceLocation uid = Mods.CustomMachinery.runIfInstalled(() -> () -> CMJEI.resolveType(recipe)).orElse(null);

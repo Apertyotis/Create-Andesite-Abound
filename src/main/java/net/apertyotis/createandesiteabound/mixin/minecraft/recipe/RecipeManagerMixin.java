@@ -10,6 +10,7 @@ import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -35,6 +36,8 @@ public abstract class RecipeManagerMixin {
                 OwnerBehaviour behaviour = be.getBehaviour(OwnerBehaviour.TYPE);
                 UUID owner = behaviour == null ? null : behaviour.getOwner();
                 return ResearchData.canExecuteRecipe(level, owner, recipe.getId());
+            } else if (CallerContext.CONTEXT.get() instanceof Player player) {
+                return ResearchData.canExecuteRecipe(level, player.getUUID(), recipe.getId());
             }
             return true;
         });
@@ -50,6 +53,8 @@ public abstract class RecipeManagerMixin {
                 OwnerBehaviour behaviour = be.getBehaviour(OwnerBehaviour.TYPE);
                 UUID owner = behaviour == null ? null : behaviour.getOwner();
                 return ResearchData.canExecuteRecipe(level, owner, recipe.getSecond().getId());
+            } else if (CallerContext.CONTEXT.get() instanceof Player player) {
+                return ResearchData.canExecuteRecipe(level, player.getUUID(), recipe.getSecond().getId());
             }
             return true;
         });
@@ -65,10 +70,12 @@ public abstract class RecipeManagerMixin {
     private Stream<Recipe<?>> matchesTechnology(
         Stream<Recipe<?>> instance, Predicate<Recipe<?>> predicate, Operation<Stream<Recipe<?>>> original
     ) {
-        if (CallerContext.CONTEXT.get() instanceof SmartBlockEntity be && be.getLevel() != null) {
+        if (CallerContext.CONTEXT.get() instanceof SmartBlockEntity be) {
             OwnerBehaviour behaviour = be.getBehaviour(OwnerBehaviour.TYPE);
             UUID owner = behaviour == null ? null : behaviour.getOwner();
             predicate = predicate.and(recipe -> ResearchData.canExecuteRecipe(be.getLevel(), owner, recipe.getId()));
+        } else if (CallerContext.CONTEXT.get() instanceof Player player) {
+            predicate = predicate.and(recipe -> ResearchData.canExecuteRecipe(player.level(), player.getUUID(), recipe.getId()));
         }
         return original.call(instance, predicate);
     }
@@ -86,6 +93,10 @@ public abstract class RecipeManagerMixin {
             UUID owner = behaviour == null ? null : behaviour.getOwner();
             return instance.stream()
                 .filter(recipe -> ResearchData.canExecuteRecipe(be.getLevel(), owner, recipe.getId()))
+                .toList();
+        } else if (CallerContext.CONTEXT.get() instanceof Player player) {
+            return instance.stream()
+                .filter(recipe -> ResearchData.canExecuteRecipe(player.level(), player.getUUID(), recipe.getId()))
                 .toList();
         } else {
             return original.call(instance);

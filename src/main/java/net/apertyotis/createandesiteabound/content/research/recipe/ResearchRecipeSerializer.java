@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.fluid.FluidIngredient;
 import com.simibubi.create.foundation.utility.Pair;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.ItemStack;
@@ -68,7 +69,11 @@ public class ResearchRecipeSerializer implements RecipeSerializer<ResearchRecipe
             for (JsonElement e: GsonHelper.getAsJsonArray(json, "display")) {
                 String displayId = GsonHelper.getAsString(e.getAsJsonObject(), "id");
                 ResearchRecipe.DisplayIcon icon = getIcon(e);
-                display.add(new ResearchRecipe.DisplayEntry(new ResourceLocation(displayId), icon));
+                Component title = null;
+                if (e.getAsJsonObject().has("title"))
+                    title = Component.Serializer.fromJson(e.getAsJsonObject().get("title"));
+                title = title == null ? Component.empty() : title;
+                display.add(new ResearchRecipe.DisplayEntry(new ResourceLocation(displayId), icon, title));
             }
         }
 
@@ -149,7 +154,10 @@ public class ResearchRecipeSerializer implements RecipeSerializer<ResearchRecipe
         for (int i = 0; i < size; i++) {
             ResourceLocation displayId = buffer.readResourceLocation();
             ResearchRecipe.DisplayIcon displayIcon = readIcon(buffer);
-            display.add(new ResearchRecipe.DisplayEntry(displayId, displayIcon));
+            Component title = Component.empty();
+            if (buffer.readBoolean())
+                title = buffer.readComponent();
+            display.add(new ResearchRecipe.DisplayEntry(displayId, displayIcon, title));
         }
         return new ResearchRecipe(id, special, duration, totalItems, totalFluids,
             ingredients, fluidIngredients, dependencies, contents, display, icon);
@@ -180,6 +188,12 @@ public class ResearchRecipeSerializer implements RecipeSerializer<ResearchRecipe
         for (ResearchRecipe.DisplayEntry entry: recipe.display) {
             buffer.writeResourceLocation(entry.id());
             writeIcon(buffer, entry.icon());
+            if (entry.title().getString().isEmpty()) {
+                buffer.writeBoolean(false);
+            } else {
+                buffer.writeBoolean(true);
+                buffer.writeComponent(entry.title());
+            }
         }
     }
 

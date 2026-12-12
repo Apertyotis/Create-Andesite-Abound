@@ -37,7 +37,7 @@ public enum Mods {
         "PoweredEngineShaftBlockMixin", "ShaftBlockMixin", "DistillationControllerItemMixin"),
     SophisticatedBackpacks(),
     BeyondDimensions(),
-    CustomMachinery("AbstractRecipeCategoryMixin", "CustomMachineBlockMixin", "CustomMachineTileClientMixin", "RecipeCheckerMixin");
+    CustomMachinery("AbstractRecipeCategoryMixin", "CustomMachineBlockMixin", "CustomMachineTileClientMixin", "RecipeCheckerMixin", "RecipeCheckerAccessor", "MachineRecipeFinderMixin");
 
     private final String id;
     private final String[] mixins;

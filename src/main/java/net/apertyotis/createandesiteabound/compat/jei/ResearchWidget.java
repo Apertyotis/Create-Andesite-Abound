@@ -2,14 +2,13 @@ package net.apertyotis.createandesiteabound.compat.jei;
 
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.compat.jei.category.*;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.inputs.IJeiInputHandler;
 import mezz.jei.api.gui.inputs.IJeiUserInput;
 import mezz.jei.api.gui.widgets.IRecipeWidget;
-import net.apertyotis.createandesiteabound.AllBlocks;
+import mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory;
 import net.apertyotis.createandesiteabound.compat.Mods;
 import net.apertyotis.createandesiteabound.compat.createaddition.AllCCAMachines;
 import net.apertyotis.createandesiteabound.compat.createdieselgenerators.AllCDGMachines;
@@ -27,14 +26,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
 
 public class ResearchWidget implements IRecipeWidget, IJeiInputHandler {
+    @SuppressWarnings("removal")
+    public static final ResourceLocation BLUEPRINT = new ResourceLocation("createandesiteabound:textures/gui/blueprint.png");
     public static final Map<Class<?>, ScreenPosition> TARGET;
     static {
         ImmutableMap.Builder<Class<?>, ScreenPosition> builder = ImmutableMap.builder();
+        builder.put(CraftingRecipeCategory.class, new ScreenPosition(62, 0));
         builder.put(BlockCuttingCategory.class, new ScreenPosition(4, 24))
             .put(CrushingCategory.class, new ScreenPosition(2, 2))
             .put(DeployingCategory.class, new ScreenPosition(4, 4))
@@ -75,14 +78,10 @@ public class ResearchWidget implements IRecipeWidget, IJeiInputHandler {
     @Override
     public void drawWidget(@NotNull GuiGraphics guiGraphics, double mouseX, double mouseY) {
         AllGuiTextures.JEI_SLOT.render(guiGraphics, 0, 0);
-        guiGraphics.renderItem(AllBlocks.LAB.asStack(), 1, 1);
+        guiGraphics.blit(BLUEPRINT, 1, 1, 0, 0, 0, 16, 16, 16, 16);
         Player player = Minecraft.getInstance().player;
         if (player == null || !ResearchData.isResearchComplete(Minecraft.getInstance().level, player.getUUID(), id)) {
-            PoseStack pose = guiGraphics.pose();
-            pose.pushPose();
-            pose.translate(0, 0, 200);
-            AllGuiTextures.JEI_QUESTION_MARK.render(guiGraphics, 3, 1);
-            pose.popPose();
+            guiGraphics.renderItem(Items.BARRIER.getDefaultInstance(), 1, 1);
         }
         if (mouseX >= 0 && mouseX <= 18 && mouseY >= 0 && mouseY <= 18) {
             guiGraphics.fill(0, 0, 18, 18, 200, 0x40FFFFFF);

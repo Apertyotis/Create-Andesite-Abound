@@ -10,7 +10,7 @@ import net.minecraftforge.fluids.FluidStack;
 
 public class FilterItemHelper {
     public static boolean testWithBasin(BasinBlockEntity basin, ProcessingRecipe<?> recipe) {
-        if (recipe.getRollableResults().size() + recipe.getFluidResults().size() <= 1)
+        if (recipe.getRollableResults().size() + recipe.getFluidResults().size() <= 0)
             return false;
 
         FilteringBehaviour filter = basin.getFilter();

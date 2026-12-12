@@ -94,6 +94,7 @@ public class ResearchScreen extends Screen {
 
     private @Nullable ResearchViewModel.Icon hoveredIcon;
     private @Nullable ResearchViewModel.TechEntry hoveredQueueEntry;
+    private @Nullable ResearchViewModel.UnlockEntry hoveredUnlockEntry;
     private int refreshCooldown = 20;
     private boolean autoSelectFromQueue = true;
 
@@ -215,6 +216,7 @@ public class ResearchScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         this.hoveredIcon = null;
         this.hoveredQueueEntry = null;
+        this.hoveredUnlockEntry = null;
         layoutRects();
 
         graphics.fill(0, 0, this.width, this.height, 0x8C0D0D0D);
@@ -429,7 +431,7 @@ public class ResearchScreen extends Screen {
                 Rect cellRect = new Rect(cellX, cellY, layout.unlockCell, layout.unlockCell);
                 renderIcon(graphics, unlock.icon, cellRect.cx(), cellRect.cy(), 1.0F);
                 if (hoverArea && cellRect.contains(mouseX, mouseY)) {
-                    this.hoveredIcon = unlock.icon;
+                    this.hoveredUnlockEntry = unlock;
                     drawHoverHighlight(graphics, cellRect);
                 }
             }
@@ -874,6 +876,9 @@ public class ResearchScreen extends Screen {
     }
 
     private void drawHoverTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (this.hoveredUnlockEntry != null && this.hoveredUnlockEntry.title.getString().isEmpty()) {
+            this.hoveredIcon = this.hoveredUnlockEntry.icon;
+        }
         if (this.hoveredIcon != null) {
             if (this.hoveredIcon.isFluid) {
                 FluidStack fluid = this.hoveredIcon.getFluid();
@@ -883,9 +888,7 @@ public class ResearchScreen extends Screen {
                 if (fluidId != null) {
                     if (Minecraft.getInstance().options.advancedItemTooltips)
                         lines.add(Component.literal(fluidId.toString()).withStyle(ChatFormatting.DARK_GRAY));
-                    ModList.get().getModContainerById(fluidId.getNamespace()).ifPresent(container ->
-                        lines.add(Component.literal(container.getModInfo().getDisplayName())
-                            .withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC)));
+                    addModName(lines, fluidId.getNamespace());
                 }
                 graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
             } else {
@@ -899,11 +902,25 @@ public class ResearchScreen extends Screen {
             return;
         }
 
+        if (this.hoveredUnlockEntry != null) {
+            List<Component> lines = new ArrayList<>();
+            lines.add(this.hoveredUnlockEntry.title);
+            addModName(lines, this.hoveredUnlockEntry.recipe.getId().getNamespace());
+            graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+            return;
+        }
+
         TechEntry entry = nodeAt(mouseX, mouseY);
         if (entry == null)
             entry = listEntryAt(mouseX, mouseY);
         if (entry != null)
             drawTechTooltip(graphics, entry, mouseX, mouseY);
+    }
+
+    private void addModName(List<Component> lines, String namespace) {
+        ModList.get().getModContainerById(namespace).ifPresent(container ->
+            lines.add(Component.literal(container.getModInfo().getDisplayName())
+                .withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC)));
     }
 
     private void drawTechTooltip(GuiGraphics graphics, TechEntry entry, int mouseX, int mouseY) {

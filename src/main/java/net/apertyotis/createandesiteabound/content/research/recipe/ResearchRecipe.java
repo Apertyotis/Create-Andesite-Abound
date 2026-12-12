@@ -6,6 +6,7 @@ import net.apertyotis.createandesiteabound.AllRecipeTypes;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -47,7 +48,7 @@ public class ResearchRecipe implements Recipe<ResearchRecipeWrapper> {
         }
     }
 
-    public record DisplayEntry(ResourceLocation id, @Nullable DisplayIcon icon) {}
+    public record DisplayEntry(ResourceLocation id, @Nullable DisplayIcon icon, Component title) {}
 
     public ResearchRecipe(
         ResourceLocation id, boolean special, int duration, int totalItems, int totalFluids,
