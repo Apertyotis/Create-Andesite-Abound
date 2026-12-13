@@ -3,22 +3,32 @@ package net.apertyotis.createandesiteabound.content.research.data;
 import net.apertyotis.createandesiteabound.AllPackets;
 import net.apertyotis.createandesiteabound.content.research.network.ResearchQueueAddPacket;
 import net.apertyotis.createandesiteabound.content.research.network.ResearchQueueRemovePacket;
+import net.apertyotis.createandesiteabound.content.research.network.SyncResearchDataPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import static net.apertyotis.createandesiteabound.CreateAndesiteAbound.MOD_ID;
+
+@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.DEDICATED_SERVER)
 public class ResearchData extends SavedData {
     public static final String SAVED_DATA_NAME = "caa_research";
 
@@ -39,6 +49,17 @@ public class ResearchData extends SavedData {
             return data;
         } else {
             return CLIENT_INSTANCE;
+        }
+    }
+
+    @SubscribeEvent
+    public static void playerJoin(PlayerEvent.PlayerLoggedInEvent event) {
+        Player player = event.getEntity();
+        if (player instanceof ServerPlayer serverPlayer) {
+            PlayerResearchData data = getPlayerData(player.level(), player.getUUID());
+            if (data != null)
+                AllPackets.getChannel().send(PacketDistributor.PLAYER.with(() -> serverPlayer),
+                    new SyncResearchDataPacket(data));
         }
     }
 

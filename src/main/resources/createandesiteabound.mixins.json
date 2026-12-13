@@ -141,6 +141,7 @@
     "minecraft.entity.ItemEntityMixin",
     "minecraft.items.ItemHandlerHelperMixin",
     "minecraft.items.ItemStackMixin",
+    "minecraft.level.ServerChunkCacheMixin",
     "minecraft.noclip.BlockItemMixin",
     "minecraft.noclip.PlayerMixin",
     "minecraft.noclip.StandingAndWallBlockItemMixin",

@@ -2,6 +2,7 @@ package net.apertyotis.createandesiteabound;
 
 import com.mojang.brigadier.CommandDispatcher;
 import net.apertyotis.createandesiteabound.content.research.command.ResearchCommand;
+import net.apertyotis.createandesiteabound.content.spawnsettings.SpawnSettingsCommand;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -15,5 +16,6 @@ public class AllCommands {
     public static void registerCommands(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
         dispatcher.register(ResearchCommand.construct());
+        dispatcher.register(SpawnSettingsCommand.construct());
     }
 }
