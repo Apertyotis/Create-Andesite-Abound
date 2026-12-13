@@ -105,6 +105,7 @@
     "create.trains.CarriageMixin",
     "create.trains.GlobalStationMixin",
     "create.trains.NavigationMixin",
+    "create.trains.TrackGraphMixin",
     "create.trains.TrainMixin",
     "create_connected.InventoryAccessPortBlockEntityMixin",
     "create_connected.InventoryAccessPortBlockMixin",
