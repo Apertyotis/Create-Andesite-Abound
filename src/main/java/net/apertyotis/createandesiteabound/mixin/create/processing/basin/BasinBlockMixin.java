@@ -11,14 +11,18 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import javax.annotation.ParametersAreNonnullByDefault;
 
 @Mixin(value = BasinBlock.class, remap = false)
 public abstract class BasinBlockMixin extends Block {
@@ -64,5 +68,18 @@ public abstract class BasinBlockMixin extends Block {
         } else {
             cir.setReturnValue(false);
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    @ParametersAreNonnullByDefault
+    public @NotNull BlockState updateShape(BlockState state, Direction side, BlockState otherState, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
+        if (FunnelBlock.isFunnel(otherState)) {
+            Direction facing = state.getValue(BlockStateProperties.FACING_HOPPER);
+            if (facing == side && FunnelBlock.getFunnelFacing(otherState) == side) {
+                return state.setValue(BlockStateProperties.FACING_HOPPER, Direction.DOWN);
+            }
+        }
+        return super.updateShape(state, side, otherState, level, pos, otherPos);
     }
 }
