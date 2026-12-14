@@ -15,7 +15,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -28,7 +27,7 @@ import java.util.UUID;
 
 import static net.apertyotis.createandesiteabound.CreateAndesiteAbound.MOD_ID;
 
-@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.DEDICATED_SERVER)
+@Mod.EventBusSubscriber(modid = MOD_ID)
 public class ResearchData extends SavedData {
     public static final String SAVED_DATA_NAME = "caa_research";
 

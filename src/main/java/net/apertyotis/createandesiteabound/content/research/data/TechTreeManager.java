@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -22,7 +21,7 @@ import java.util.Map;
 
 import static net.apertyotis.createandesiteabound.CreateAndesiteAbound.MOD_ID;
 
-@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.DEDICATED_SERVER)
+@Mod.EventBusSubscriber(modid = MOD_ID)
 public class TechTreeManager implements ResourceManagerReloadListener {
 
     public static final TechTreeManager SERVER_INSTANCE = new TechTreeManager();
