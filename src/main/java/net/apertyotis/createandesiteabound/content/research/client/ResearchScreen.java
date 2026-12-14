@@ -1,8 +1,8 @@
 package net.apertyotis.createandesiteabound.content.research.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.simibubi.create.foundation.gui.ILightingSettings;
-import com.simibubi.create.foundation.gui.element.GuiGameElement;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.simibubi.create.foundation.fluid.FluidRenderer;
 import com.simibubi.create.foundation.item.render.PartialItemModelRenderer;
 import net.apertyotis.createandesiteabound.AllKeys;
 import net.apertyotis.createandesiteabound.AllPackets;
@@ -21,8 +21,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -30,8 +32,10 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.client.ForgeHooksClient;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -858,13 +862,28 @@ public class ResearchScreen extends Screen {
     private void renderFluid(GuiGraphics graphics, FluidStack fluid, int centerX, int centerY, int size, float z) {
         if (fluid.isEmpty() || size <= 0)
             return;
+        IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluid.getFluid());
+        ResourceLocation stillTexture = props.getStillTexture(fluid);
+        if (stillTexture == null)
+            return;
+        TextureAtlasSprite sprite = Minecraft.getInstance()
+            .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+            .apply(stillTexture);
+        int color = props.getTintColor(fluid);
+
         int x = centerX - size / 2;
         int y = centerY - size / 2;
-        GuiGameElement.of(fluid.getFluid())
-            .<GuiGameElement.GuiRenderBuilder>at(x, y + size, z)
-            .lighting(ILightingSettings.DEFAULT_FLAT)
-            .scale(size)
-            .render(graphics);
+
+        VertexConsumer buffer = FluidRenderer.getFluidBuilder(graphics.bufferSource());
+
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(x, y + size, z);
+        pose.scale(size, -size, 1.0F);
+        FluidRenderer.renderTiledFace(Direction.SOUTH, 0.0F, 0.0F, 1.0F, 1.0F, 0.0F,
+            buffer, pose, LightTexture.FULL_BRIGHT, color, sprite, 1.0F);
+        pose.popPose();
+        graphics.flush();
     }
 
     /**

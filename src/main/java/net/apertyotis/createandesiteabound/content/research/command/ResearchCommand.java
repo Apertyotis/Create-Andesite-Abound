@@ -11,6 +11,7 @@ import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchProgress;
 import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.apertyotis.createandesiteabound.content.research.network.SyncResearchDataPacket;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -121,6 +122,11 @@ public class ResearchCommand {
                     ResearchData.setResearchComplete(player.level(), player.getUUID(), id, complete);
                     PlayerResearchData data = ResearchData.getPlayerData(player.level(), player.getUUID());
                     if (data != null) {
+                        if (complete) {
+                            String key = id.getNamespace() + ".research." + id.getPath() + ".title";
+                            String name = I18n.exists(key) ? I18n.get(key) : id.getPath();
+                            player.displayClientMessage(Component.translatable("caa.research.complete", name), false);
+                        }
                         AllPackets.getChannel().send(
                             PacketDistributor.PLAYER.with(() -> player), new SyncResearchDataPacket(data));
                     }
