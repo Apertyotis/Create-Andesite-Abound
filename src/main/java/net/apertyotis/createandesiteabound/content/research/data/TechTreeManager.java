@@ -14,10 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static net.apertyotis.createandesiteabound.CreateAndesiteAbound.MOD_ID;
 
@@ -27,7 +24,6 @@ public class TechTreeManager implements ResourceManagerReloadListener {
     public static final TechTreeManager SERVER_INSTANCE = new TechTreeManager();
     public static final TechTreeManager CLIENT_INSTANCE = new TechTreeManager();
 
-    private List<Node> rootNodes;
     private Map<ResourceLocation, Node> research2node;
     private Map<ResourceLocation, ResourceLocation> recipe2research;
     private boolean dirty = true;
@@ -57,7 +53,6 @@ public class TechTreeManager implements ResourceManagerReloadListener {
         if (!dirty)
             return;
         dirty = false;
-        rootNodes = new ArrayList<>();
         research2node = new HashMap<>();
         recipe2research = new HashMap<>();
         List<ResearchRecipe> recipes = CallerContext.getWithContext(0,
@@ -72,9 +67,7 @@ public class TechTreeManager implements ResourceManagerReloadListener {
         }
         for (ResearchRecipe recipe: recipes) {
             Node node = research2node.get(recipe.id);
-            if (recipe.dependencies.isEmpty()) {
-                rootNodes.add(node);
-            } else for (ResourceLocation id: recipe.dependencies) {
+            for (ResourceLocation id: recipe.dependencies) {
                 Node parent = research2node.get(id);
                 if (parent != null) {
                     node.parents.add(parent);
@@ -84,9 +77,9 @@ public class TechTreeManager implements ResourceManagerReloadListener {
         }
     }
 
-    public static @Nullable List<Node> getRootNodes(Level level) {
+    public static Collection<Node> getNodes(Level level) {
         TechTreeManager instance = getInstance(level);
-        return instance.rootNodes;
+        return instance.research2node.values();
     }
 
     public static @Nullable ResourceLocation belongsToWhichResearch(Level level, ResourceLocation id) {

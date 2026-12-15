@@ -13,7 +13,6 @@ import net.apertyotis.createandesiteabound.content.research.client.ResearchViewM
 import net.apertyotis.createandesiteabound.content.research.client.ResearchViewModel.TechEntry;
 import net.apertyotis.createandesiteabound.content.research.data.PlayerResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
-import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.apertyotis.createandesiteabound.content.research.network.RequestResearchDataPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -47,7 +46,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -69,8 +68,14 @@ public class ResearchScreen extends Screen {
     private static final int HEADER_H = 16;
     private static final int GAP = 4;
     private static final int QUEUE_H = 44;
-    private static final int TREE_PAD = 12;
-    private static final int TREE_ROW_GAP = 26;
+    private static final int TREE_NODE_SIZE = 36;
+    private static final int TREE_H_GAP = 14;
+    private static final int TREE_VIRTUAL_WIDTH = TREE_H_GAP / 2;
+    private static final int TREE_SLIDE_MARGIN = 4;
+    private static final double TREE_SNAP_DISTANCE = 6.0;
+    private static final int TREE_V_GAP = 24;
+    private static final int TREE_BUS_PAD = 5;
+    private static final int TREE_BUS_STEP = 3;
     private static final int LIST_CELL = 28;
     private static final int LIST_GAP = 4;
     private static final int DETAIL_CELL = 16;
@@ -95,6 +100,14 @@ public class ResearchScreen extends Screen {
     private int detailsScroll;
     private int treeScrollX;
     private int treeScrollY;
+
+    private @Nullable TechTreeLayout cachedTreeLayout;
+    private @Nullable RenderTree renderTree;
+    private boolean draggingTree;
+    private double treeDragStartX;
+    private double treeDragStartY;
+    private int treeDragStartPanX;
+    private int treeDragStartPanY;
 
     private @Nullable ResearchViewModel.Icon hoveredIcon;
     private @Nullable ResearchViewModel.TechEntry hoveredQueueEntry;
@@ -145,7 +158,7 @@ public class ResearchScreen extends Screen {
         if (autoSelectFromQueue && level != null) {
             List<ResourceLocation> queue = Util.getQueue(level);
             if (!queue.isEmpty() && byId.containsKey(queue.get(0)))
-                select(queue.get(0));
+                selectAndCenter(queue.get(0));
         }
     }
 
@@ -155,6 +168,8 @@ public class ResearchScreen extends Screen {
         this.level = minecraft == null ? null : minecraft.level;
         rebuildData();
         layoutRects();
+        ensureRenderTree();
+        centerOnSelected();
     }
 
     private void rebuildData() {
@@ -582,88 +597,424 @@ public class ResearchScreen extends Screen {
     // ---------------------------------------------------------------------------------------------
     // Technology tree (top-down: parents above, children below)
 
-    private static final class TreeLayout {
-        final Map<ResourceLocation, Rect> rects = new HashMap<>();
-        final List<TechEntry> parents = new ArrayList<>();
-        final List<TechEntry> children = new ArrayList<>();
-        @Nullable ResearchViewModel.TechEntry selected;
-        int size = 40;
-        int gap = 18;
-        int rowGap = TREE_ROW_GAP;
+    private static final class RenderTree {
+        final Map<TechTreeLayout.Node, Rect> rects = new IdentityHashMap<>();
+        final List<TreeEdge> edges = new ArrayList<>();
         int contentW;
         int contentH;
     }
 
-    private TreeLayout computeTreeLayout() {
-        TreeLayout layout = new TreeLayout();
-        TechEntry selectedEntry = selectedEntry();
-        Rect inner = treeInner();
-        if (selectedEntry == null || inner.w() <= 0 || inner.h() <= 0)
-            return layout;
+    private record TreeEdge(int parentX, int parentBottomY, int childX, int childEndY, int busY,
+                            boolean arrow, @Nullable ResourceLocation fromId, @Nullable ResourceLocation toId) {}
 
-        layout.selected = selectedEntry;
-        layout.parents.addAll(resolveNodes(selectedEntry.node.parents));
-        layout.children.addAll(resolveNodes(selectedEntry.node.children));
-
-        int maxCount = Math.max(1, Math.max(layout.parents.size(), layout.children.size()));
-        int available = Math.max(20, inner.w() - TREE_PAD * 2);
-
-        int needed = maxCount * layout.size + (maxCount - 1) * layout.gap;
-        if (needed > available && maxCount > 1) {
-            layout.gap = 4;
-            needed = maxCount * layout.size + (maxCount - 1) * layout.gap;
-            if (needed > available)
-                layout.size = Math.max(16, (available - (maxCount - 1) * layout.gap) / maxCount);
+    private void ensureRenderTree() {
+        TechEntry entry = selectedEntry();
+        TechTreeLayout layout = entry == null ? null : TechTreeLayout.getTreeByTechNode(entry.node);
+        if (layout == null) {
+            cachedTreeLayout = null;
+            renderTree = null;
+            return;
         }
-
-        int rows = (layout.parents.isEmpty() ? 0 : 1) + 1 + (layout.children.isEmpty() ? 0 : 1);
-        int widest = Math.max(layout.parents.size(), Math.max(1, layout.children.size()));
-        layout.contentW = widest * layout.size + Math.max(0, widest - 1) * layout.gap;
-        layout.contentH = rows * layout.size + Math.max(0, rows - 1) * layout.rowGap;
-
-        if (layout.contentW <= inner.w())
-            treeScrollX = 0;
-        else
-            treeScrollX = Mth.clamp(treeScrollX, inner.w() - layout.contentW, 0);
-        if (layout.contentH <= inner.h())
-            treeScrollY = 0;
-        else
-            treeScrollY = Mth.clamp(treeScrollY, inner.h() - layout.contentH, 0);
-
-        int contentX = layout.contentW < inner.w()
-            ? inner.x() + (inner.w() - layout.contentW) / 2
-            : inner.x() + treeScrollX;
-        int contentY = layout.contentH < inner.h()
-            ? inner.y() + (inner.h() - layout.contentH) / 2
-            : inner.y() + treeScrollY;
-
-        if (!layout.parents.isEmpty()) {
-            placeRow(layout, layout.parents, contentX, contentY);
-            contentY += layout.size + layout.rowGap;
-        }
-        layout.rects.put(selectedEntry.id,
-            new Rect(contentX + (layout.contentW - layout.size) / 2, contentY, layout.size, layout.size));
-        contentY += layout.size + layout.rowGap;
-        if (!layout.children.isEmpty())
-            placeRow(layout, layout.children, contentX, contentY);
-
-        return layout;
+        if (layout == cachedTreeLayout && renderTree != null)
+            return;
+        cachedTreeLayout = layout;
+        renderTree = buildRenderTree(layout);
     }
 
-    private List<TechEntry> resolveNodes(List<TechTreeManager.Node> nodes) {
-        List<TechEntry> result = new ArrayList<>();
-        Set<ResourceLocation> seen = new HashSet<>();
-        for (TechTreeManager.Node node : nodes) {
-            if (node == null || node.recipe == null || node.recipe.id == null)
-                continue;
-            if (!seen.add(node.recipe.id))
-                continue;
-            TechEntry entry = byId.get(node.recipe.id);
-            if (entry != null)
-                result.add(entry);
+    /**
+     * Turns TechTreeLayout's layered DAG (including its invisible dummy nodes) into drawable node
+     * rectangles and edge routes. Real cards and dummy slots are laid out with their own widths
+     * (a dummy is narrow and the gaps beside it are halved). The widest layer defines the content
+     * width and keeps its natural layout; every other layer slides its nodes towards the mean of
+     * their parents (downwards) or children (upwards).
+     * Edges from the same parent, and edges pointing to the same child, share one horizontal
+     * segment height per layer gap. Edges into a dummy are drawn to the dummy's bottom edge
+     * without an arrow, so consecutive segments form one continuous path through the dummy slots.
+     */
+    private RenderTree buildRenderTree(TechTreeLayout layout) {
+        RenderTree result = new RenderTree();
+        List<List<TechTreeLayout.Node>> layers = layout.layers;
+        if (layers.isEmpty())
+            return result;
+
+        int layerCount = layers.size();
+        int[] layerWidth = new int[layerCount];
+        Map<TechTreeLayout.Node, Integer> widths = new IdentityHashMap<>();
+        Map<TechTreeLayout.Node, Double> naturalCenter = new IdentityHashMap<>();
+        int widestLayer = 0;
+        for (int r = 0; r < layerCount; r++) {
+            List<TechTreeLayout.Node> layer = layers.get(r);
+            int cursor = 0;
+            for (int i = 0; i < layer.size(); i++) {
+                TechTreeLayout.Node node = layer.get(i);
+                int w = treeNodeWidth(node);
+                widths.put(node, w);
+                naturalCenter.put(node, cursor + w / 2.0);
+                cursor += w;
+                if (i + 1 < layer.size())
+                    cursor += treeNodeGap(node, layer.get(i + 1));
+            }
+            layerWidth[r] = cursor;
+            if (cursor > layerWidth[widestLayer])
+                widestLayer = r;
         }
-        result.sort(Comparator.comparing(entry -> entry.title.getString().toLowerCase(Locale.ROOT)));
+        int contentWidth = layerWidth[widestLayer];
+        // Sliding layers may overhang the widest layer by a few pixels on either side.
+        result.contentW = contentWidth + TREE_SLIDE_MARGIN * 2;
+
+        Map<TechTreeLayout.Node, Double> centerXd = new IdentityHashMap<>();
+        for (List<TechTreeLayout.Node> layer : layers) {
+            for (TechTreeLayout.Node node : layer)
+                centerXd.put(node, naturalCenter.get(node) + (contentWidth - layerWidth[node.rank]) / 2.0);
+        }
+        // The widest layer anchors the content width and stays at its natural positions.
+        for (TechTreeLayout.Node node : layers.get(widestLayer))
+            centerXd.put(node, naturalCenter.get(node));
+
+        // From the widest layer downwards: each node slides as close as possible to the mean of
+        // its parents' horizontal positions.
+        for (int r = widestLayer + 1; r < layerCount; r++) {
+            Map<TechTreeLayout.Node, Double> desired = new IdentityHashMap<>();
+            List<TechTreeLayout.Node> referenceLayer = layers.get(r - 1);
+            for (TechTreeLayout.Node node : layers.get(r)) {
+                double sum = 0;
+                int count = 0;
+                for (TechTreeLayout.Node parent : node.parents) {
+                    Double x = centerXd.get(parent);
+                    if (x != null) {
+                        sum += x;
+                        count++;
+                    }
+                }
+                double target = count == 0 ? centerXd.get(node) : sum / count;
+                if (count > 0)
+                    target = snapToLayer(referenceLayer, centerXd, target);
+                desired.put(node, target);
+            }
+            positionTreeLayer(layers.get(r), desired, centerXd, contentWidth, widths);
+        }
+
+        // From the widest layer upwards: each node slides as close as possible to the mean of
+        // its children's horizontal positions.
+        for (int r = widestLayer - 1; r >= 0; r--) {
+            Map<TechTreeLayout.Node, Double> desired = new IdentityHashMap<>();
+            List<TechTreeLayout.Node> referenceLayer = layers.get(r + 1);
+            for (TechTreeLayout.Node node : layers.get(r)) {
+                double sum = 0;
+                int count = 0;
+                for (TechTreeLayout.Node child : node.children) {
+                    Double x = centerXd.get(child);
+                    if (x != null) {
+                        sum += x;
+                        count++;
+                    }
+                }
+                double target = count == 0 ? centerXd.get(node) : sum / count;
+                if (count > 0)
+                    target = snapToLayer(referenceLayer, centerXd, target);
+                desired.put(node, target);
+            }
+            positionTreeLayer(layers.get(r), desired, centerXd, contentWidth, widths);
+        }
+
+        Map<TechTreeLayout.Node, Integer> centerX = new IdentityHashMap<>();
+        for (List<TechTreeLayout.Node> layer : layers) {
+            for (TechTreeLayout.Node node : layer) {
+                int w = widths.get(node);
+                int center = (int) Math.round(centerXd.get(node));
+                center = Mth.clamp(center,
+                    w / 2 - TREE_SLIDE_MARGIN, contentWidth - w / 2 + TREE_SLIDE_MARGIN);
+                centerX.put(node, center + TREE_SLIDE_MARGIN);
+            }
+        }
+
+        // Per layer gap, union the endpoints of each edge so that edges sharing a parent or a
+        // child (transitively) also share the same horizontal segment height.
+        List<Map<TechTreeLayout.Node, Integer>> gapComponentIndex = new ArrayList<>();
+        int[] componentCount = new int[Math.max(0, layerCount - 1)];
+        for (int r = 0; r < layerCount - 1; r++) {
+            Map<TechTreeLayout.Node, TechTreeLayout.Node> unionFind = new IdentityHashMap<>();
+            Set<TechTreeLayout.Node> participants = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (TechTreeLayout.Node parent : layers.get(r)) {
+                for (TechTreeLayout.Node child : parent.children) {
+                    if (child.rank != r + 1)
+                        continue;
+                    union(unionFind, parent, child);
+                    participants.add(parent);
+                    participants.add(child);
+                }
+            }
+
+            Map<TechTreeLayout.Node, Integer> repMinX = new IdentityHashMap<>();
+            Set<TechTreeLayout.Node> representatives = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (TechTreeLayout.Node node : participants) {
+                TechTreeLayout.Node rep = find(unionFind, node);
+                representatives.add(rep);
+                int cx = centerX.get(node);
+                Integer previous = repMinX.get(rep);
+                if (previous == null || cx < previous)
+                    repMinX.put(rep, cx);
+            }
+
+            List<TechTreeLayout.Node> orderedReps = new ArrayList<>(representatives);
+            orderedReps.sort(Comparator.comparingInt(rep -> repMinX.get(rep)));
+            Map<TechTreeLayout.Node, Integer> repIndex = new IdentityHashMap<>();
+            for (int i = 0; i < orderedReps.size(); i++)
+                repIndex.put(orderedReps.get(i), i);
+
+            Map<TechTreeLayout.Node, Integer> componentIndex = new IdentityHashMap<>();
+            for (TechTreeLayout.Node node : participants)
+                componentIndex.put(node, repIndex.get(find(unionFind, node)));
+            gapComponentIndex.add(componentIndex);
+            componentCount[r] = orderedReps.size();
+        }
+
+        int[] layerY = new int[layerCount];
+        layerY[0] = 0;
+        for (int r = 0; r < layerCount - 1; r++) {
+            int count = componentCount[r];
+            int gap = TREE_V_GAP;
+            if (count > 0)
+                gap = Math.max(gap, TREE_BUS_PAD * 2 + count * TREE_BUS_STEP);
+            layerY[r + 1] = layerY[r] + TREE_NODE_SIZE + gap;
+        }
+        result.contentH = layerY[layerCount - 1] + TREE_NODE_SIZE;
+
+        Map<TechTreeLayout.Node, Integer> busY = new IdentityHashMap<>();
+        for (int r = 0; r < layerCount - 1; r++) {
+            Map<TechTreeLayout.Node, Integer> componentIndex = gapComponentIndex.get(r);
+            int firstBusY = layerY[r] + TREE_NODE_SIZE + TREE_BUS_PAD;
+            for (TechTreeLayout.Node parent : layers.get(r)) {
+                Integer index = componentIndex.get(parent);
+                if (index != null)
+                    busY.put(parent, firstBusY + index * TREE_BUS_STEP);
+            }
+        }
+
+        for (List<TechTreeLayout.Node> layer : layers) {
+            for (TechTreeLayout.Node node : layer) {
+                if (!node.isVirtual())
+                    result.rects.put(node, new Rect(
+                        centerX.get(node) - TREE_NODE_SIZE / 2,
+                        layerY[node.rank], TREE_NODE_SIZE, TREE_NODE_SIZE));
+            }
+        }
+
+        for (int r = 0; r < layerCount - 1; r++) {
+            for (TechTreeLayout.Node parent : layers.get(r)) {
+                Integer bus = busY.get(parent);
+                if (bus == null)
+                    continue;
+                int parentX = centerX.get(parent);
+                int parentBottomY = layerY[r] + TREE_NODE_SIZE;
+                TechTreeLayout.Node realParent = parent.isVirtual() ? chainRealParent(parent) : parent;
+                for (TechTreeLayout.Node child : parent.children) {
+                    if (child.rank != r + 1)
+                        continue;
+                    int childX = centerX.get(child);
+                    boolean virtualChild = child.isVirtual();
+                    // A segment into a dummy runs to its bottom edge; the next layer's segment
+                    // starts at the same point, forming one continuous multi-bend path.
+                    int childEndY = layerY[child.rank] + (virtualChild ? TREE_NODE_SIZE : 0);
+                    TechTreeLayout.Node realChild = virtualChild ? chainRealChild(child) : child;
+                    result.edges.add(new TreeEdge(parentX, parentBottomY, childX, childEndY, bus,
+                        !virtualChild, realId(realParent), realId(realChild)));
+                }
+            }
+        }
         return result;
+    }
+
+    private static int treeNodeWidth(TechTreeLayout.Node node) {
+        return node.isVirtual() ? TREE_VIRTUAL_WIDTH : TREE_NODE_SIZE;
+    }
+
+    private static int treeNodeGap(TechTreeLayout.Node a, TechTreeLayout.Node b) {
+        return (a.isVirtual() || b.isVirtual()) ? TREE_H_GAP / 2 : TREE_H_GAP;
+    }
+
+    /**
+     * If the target position is close enough to an existing real card in the reference layer,
+     * snap to that card's exact center so the connecting edge stays straight.
+     */
+    private static double snapToLayer(List<TechTreeLayout.Node> referenceLayer,
+                                      Map<TechTreeLayout.Node, Double> centerXd,
+                                      double target) {
+        double best = target;
+        double bestDistance = TREE_SNAP_DISTANCE;
+        for (TechTreeLayout.Node other : referenceLayer) {
+            if (other.isVirtual())
+                continue;
+            Double x = centerXd.get(other);
+            if (x == null)
+                continue;
+            double distance = Math.abs(x - target);
+            if (distance <= bestDistance) {
+                bestDistance = distance;
+                best = x;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Places a layer's nodes as close as possible to their desired x without overlapping.
+     * A forward pass pushes nodes right past their left neighbour; a backward pass pulls nodes
+     * back from the right limit only where necessary, so nodes already at their desired position
+     * (for example, one aligned with its single parent) are not shifted by overflow elsewhere.
+     */
+    private static void positionTreeLayer(List<TechTreeLayout.Node> layer,
+                                          Map<TechTreeLayout.Node, Double> desired,
+                                          Map<TechTreeLayout.Node, Double> centerXd,
+                                          int contentWidth,
+                                          Map<TechTreeLayout.Node, Integer> widths) {
+        if (layer.isEmpty())
+            return;
+        int size = layer.size();
+        double[] placed = new double[size];
+        double minLeft = -TREE_SLIDE_MARGIN;
+        double maxRight = contentWidth + TREE_SLIDE_MARGIN;
+
+        // Forward pass: respect the desired center, but never overlap the previous node.
+        for (int i = 0; i < size; i++) {
+            TechTreeLayout.Node node = layer.get(i);
+            double w = widths.get(node);
+            double minCenter;
+            if (i == 0) {
+                minCenter = minLeft + w / 2.0;
+            } else {
+                TechTreeLayout.Node prev = layer.get(i - 1);
+                minCenter = placed[i - 1] + widths.get(prev) / 2.0
+                    + treeNodeGap(prev, node) + w / 2.0;
+            }
+            placed[i] = Math.max(desired.get(node), minCenter);
+        }
+
+        // Backward pass: pull back the right side only as much as needed to stay in bounds.
+        TechTreeLayout.Node last = layer.get(size - 1);
+        double maxLastCenter = maxRight - widths.get(last) / 2.0;
+        if (placed[size - 1] > maxLastCenter)
+            placed[size - 1] = maxLastCenter;
+        for (int i = size - 2; i >= 0; i--) {
+            TechTreeLayout.Node node = layer.get(i);
+            TechTreeLayout.Node next = layer.get(i + 1);
+            double maxCenter = placed[i + 1] - widths.get(next) / 2.0
+                - treeNodeGap(node, next) - widths.get(node) / 2.0;
+            if (placed[i] > maxCenter)
+                placed[i] = maxCenter;
+        }
+
+        // The row always fits in [minLeft, maxRight], but guard against rounding surprises.
+        TechTreeLayout.Node first = layer.get(0);
+        double minFirstCenter = minLeft + widths.get(first) / 2.0;
+        if (placed[0] < minFirstCenter) {
+            double shift = minFirstCenter - placed[0];
+            for (int i = 0; i < size; i++)
+                placed[i] += shift;
+        }
+
+        for (int i = 0; i < size; i++)
+            centerXd.put(layer.get(i), placed[i]);
+    }
+
+    private static TechTreeLayout.Node find(Map<TechTreeLayout.Node, TechTreeLayout.Node> unionFind,
+                                            TechTreeLayout.Node node) {        TechTreeLayout.Node parent = unionFind.get(node);
+        if (parent == null) {
+            unionFind.put(node, node);
+            return node;
+        }
+        if (parent == node)
+            return node;
+        TechTreeLayout.Node root = find(unionFind, parent);
+        unionFind.put(node, root);
+        return root;
+    }
+
+    private static void union(Map<TechTreeLayout.Node, TechTreeLayout.Node> unionFind,
+                              TechTreeLayout.Node a, TechTreeLayout.Node b) {
+        TechTreeLayout.Node rootA = find(unionFind, a);
+        TechTreeLayout.Node rootB = find(unionFind, b);
+        if (rootA != rootB)
+            unionFind.put(rootA, rootB);
+    }
+
+    @Nullable
+    private static TechTreeLayout.Node chainRealParent(TechTreeLayout.Node dummy) {
+        TechTreeLayout.Node current = dummy;
+        while (current.isVirtual() && current.parents.size() == 1) {
+            TechTreeLayout.Node parent = current.parents.get(0);
+            if (!parent.isVirtual())
+                return parent;
+            current = parent;
+        }
+        return null;
+    }
+
+    @Nullable
+    private static TechTreeLayout.Node chainRealChild(TechTreeLayout.Node dummy) {
+        TechTreeLayout.Node current = dummy;
+        while (current.isVirtual() && current.children.size() == 1) {
+            TechTreeLayout.Node child = current.children.get(0);
+            if (!child.isVirtual())
+                return child;
+            current = child;
+        }
+        return null;
+    }
+
+    @Nullable
+    private static ResourceLocation realId(@Nullable TechTreeLayout.Node node) {
+        return node == null || node.isVirtual() || node.inner == null || node.inner.recipe == null
+            ? null : node.inner.recipe.id;
+    }
+
+    private int treeOriginX() {
+        return treeInner().x() + treeScrollX;
+    }
+
+    private int treeOriginY() {
+        return treeInner().y() + treeScrollY;
+    }
+
+    private void clampTreePan() {
+        Rect inner = treeInner();
+        if (renderTree == null) {
+            treeScrollX = 0;
+            treeScrollY = 0;
+            return;
+        }
+        if (renderTree.contentW <= inner.w())
+            treeScrollX = (inner.w() - renderTree.contentW) / 2;
+        else
+            treeScrollX = Mth.clamp(treeScrollX,
+                inner.w() / 2 - renderTree.contentW + TREE_NODE_SIZE / 2,
+                inner.w() / 2 - TREE_NODE_SIZE / 2);
+        if (renderTree.contentH <= inner.h())
+            treeScrollY = (inner.h() - renderTree.contentH) / 2;
+        else
+            treeScrollY = Mth.clamp(treeScrollY,
+                inner.h() / 2 - renderTree.contentH + TREE_NODE_SIZE / 2,
+                inner.h() / 2 - TREE_NODE_SIZE / 2);
+    }
+
+    private void centerOnSelected() {
+        ensureRenderTree();
+        TechEntry entry = selectedEntry();
+        if (entry == null || renderTree == null)
+            return;
+        TechTreeLayout.Node node = TechTreeLayout.getViewNodeByTechNode(entry.node);
+        Rect rect = node == null ? null : renderTree.rects.get(node);
+        if (rect == null)
+            return;
+        Rect inner = treeInner();
+        treeScrollX = inner.w() / 2 - (rect.x() + rect.w() / 2);
+        treeScrollY = inner.h() / 2 - (rect.y() + rect.h() / 2);
+        clampTreePan();
+    }
+
+    private void selectAndCenter(ResourceLocation id) {
+        select(id);
+        centerOnSelected();
     }
 
     private void drawTree(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -686,70 +1037,68 @@ public class ResearchScreen extends Screen {
         for (int y = inner.y(); y < inner.bottom(); y += 32)
             graphics.fill(inner.x(), y, inner.right(), y + 1, 0x0AFFFFFF);
 
-        TreeLayout layout = computeTreeLayout();
-        if (layout.selected == null) {
+        ensureRenderTree();
+        if (renderTree == null) {
             graphics.drawCenteredString(this.font, Component.translatable("caa.research.ui.select"),
                 inner.cx(), inner.cy() - 4, 0xFF9C9C9C);
             return;
         }
 
-        Rect selectedRect = layout.rects.get(layout.selected.id);
-        if (selectedRect == null)
-            return;
+        clampTreePan();
+        int originX = treeOriginX();
+        int originY = treeOriginY();
 
         graphics.enableScissor(inner.x(), inner.y(), inner.right(), inner.bottom());
 
-        if (!layout.parents.isEmpty()) {
-            for (TechEntry entry : layout.parents) {
-                Rect parent = layout.rects.get(entry.id);
-                if (parent == null)
-                    continue;
-                drawConnector(graphics, parent.cx(), parent.bottom(), selectedRect.cx(), selectedRect.y());
-            }
+        for (TreeEdge edge : renderTree.edges) {
+            if (!isSelectedEdge(edge.fromId(), edge.toId()))
+                drawTreeEdge(graphics, edge, originX, originY, COL_CONNECTOR);
         }
-        if (!layout.children.isEmpty()) {
-            for (TechEntry entry : layout.children) {
-                Rect child = layout.rects.get(entry.id);
-                if (child == null)
-                    continue;
-                drawConnector(graphics, selectedRect.cx(), selectedRect.bottom(), child.cx(), child.y());
-            }
+        for (TreeEdge edge : renderTree.edges) {
+            if (isSelectedEdge(edge.fromId(), edge.toId()))
+                drawTreeEdge(graphics, edge, originX, originY, COL_SELECTED);
         }
 
-        if (!layout.parents.isEmpty()) {
-            for (TechEntry entry : layout.parents) {
-                Rect rect = layout.rects.get(entry.id);
-                if (rect != null)
-                    drawNodeCard(graphics, entry, rect, rect.contains(mouseX, mouseY));
-            }
-        }
-        drawNodeCard(graphics, layout.selected, selectedRect, selectedRect.contains(mouseX, mouseY));
-        for (TechEntry entry : layout.children) {
-            Rect rect = layout.rects.get(entry.id);
-            if (rect != null)
-                drawNodeCard(graphics, entry, rect, rect.contains(mouseX, mouseY));
+        for (Map.Entry<TechTreeLayout.Node, Rect> entry : renderTree.rects.entrySet()) {
+            Rect rect = entry.getValue();
+            int x = originX + rect.x();
+            int y = originY + rect.y();
+            if (x + rect.w() < inner.x() || x > inner.right() || y + rect.h() < inner.y() || y > inner.bottom())
+                continue;
+            TechEntry techEntry = byId.get(entry.getKey().inner.recipe.id);
+            if (techEntry == null)
+                continue;
+            Rect screen = new Rect(x, y, rect.w(), rect.h());
+            drawNodeCard(graphics, techEntry, screen, screen.contains(mouseX, mouseY));
         }
 
         graphics.disableScissor();
-
-        if (layout.contentH > inner.h())
-            drawVScrollbar(graphics, treeScrollRect(),
-                inner.h(), layout.contentH, -treeScrollY);
-        if (layout.contentW > inner.w())
-            drawHScrollbar(graphics, new Rect(inner.x(), treeRect.bottom() - 4, inner.w(), 3),
-                inner.w(), layout.contentW, -treeScrollX);
-
-        if (entries.isEmpty())
-            graphics.drawCenteredString(this.font, Component.translatable("caa.research.ui.empty"),
-                inner.cx(), inner.cy() - 4, 0xFF9C9C9C);
     }
 
-    private void placeRow(TreeLayout layout, List<TechEntry> row, int contentX, int rowY) {
-        int rowWidth = row.size() * layout.size + Math.max(0, row.size() - 1) * layout.gap;
-        int x = contentX + (layout.contentW - rowWidth) / 2;
-        for (TechEntry entry : row) {
-            layout.rects.put(entry.id, new Rect(x, rowY, layout.size, layout.size));
-            x += layout.size + layout.gap;
+    private boolean isSelectedEdge(@Nullable ResourceLocation fromId, @Nullable ResourceLocation toId) {
+        return selected != null && (selected.equals(fromId) || selected.equals(toId));
+    }
+
+    private void drawTreeEdge(GuiGraphics graphics, TreeEdge edge, int originX, int originY, int color) {
+        int parentX = originX + edge.parentX();
+        int parentBottomY = originY + edge.parentBottomY();
+        int childX = originX + edge.childX();
+        int childEndY = originY + edge.childEndY();
+        int busY = originY + edge.busY();
+
+        graphics.fill(parentX, parentBottomY, parentX + 1, busY, color);
+        int left = Math.min(parentX, childX);
+        int right = Math.max(parentX, childX);
+        graphics.fill(left, busY, right + 1, busY + 1, color);
+
+        if (edge.arrow()) {
+            int tipY = childEndY - 2;
+            graphics.fill(childX, busY, childX + 1, tipY - 3, color);
+            graphics.fill(childX - 2, tipY - 3, childX + 3, tipY - 2, color);
+            graphics.fill(childX - 1, tipY - 2, childX + 2, tipY - 1, color);
+            graphics.fill(childX, tipY - 1, childX + 1, tipY, color);
+        } else {
+            graphics.fill(childX, busY, childX + 1, childEndY, color);
         }
     }
 
@@ -777,19 +1126,6 @@ public class ResearchScreen extends Screen {
             renderIcon(graphics, costIcon, iconX + mini / 2, rect.bottom() - barHeight / 2, mini / 16.0F);
             iconX += mini + 1;
         }
-    }
-
-    private void drawConnector(GuiGraphics graphics, int parentX, int parentY, int childX, int childY) {
-        int midY = parentY + Math.max(5, (childY - parentY) / 2);
-        int tipY = childY - 2; // keep the arrow head just above the child card's border
-        graphics.fill(parentX, parentY, parentX + 1, midY, COL_CONNECTOR);
-        int left = Math.min(parentX, childX);
-        int right = Math.max(parentX, childX);
-        graphics.fill(left, midY, right + 1, midY + 1, COL_CONNECTOR);
-        graphics.fill(childX, midY, childX + 1, tipY - 3, COL_CONNECTOR);
-        graphics.fill(childX - 2, tipY - 3, childX + 3, tipY - 2, COL_CONNECTOR);
-        graphics.fill(childX - 1, tipY - 2, childX + 2, tipY - 1, COL_CONNECTOR);
-        graphics.fill(childX, tipY - 1, childX + 1, tipY, COL_CONNECTOR);
     }
 
     private void drawVScrollbar(GuiGraphics graphics, Rect track, int viewportHeight, int contentHeight, int scroll) {
@@ -981,7 +1317,7 @@ public class ResearchScreen extends Screen {
 
         TechEntry queued = queueEntryAt(mouseX, mouseY);
         if (queued != null) {
-            select(queued.id);
+            selectAndCenter(queued.id);
             return true;
         }
 
@@ -991,9 +1327,18 @@ public class ResearchScreen extends Screen {
             return true;
         }
 
+        if (treeInner().contains(mouseX, mouseY)) {
+            draggingTree = true;
+            treeDragStartX = mouseX;
+            treeDragStartY = mouseY;
+            treeDragStartPanX = treeScrollX;
+            treeDragStartPanY = treeScrollY;
+            return true;
+        }
+
         TechEntry listEntry = listEntryAt(mouseX, mouseY);
         if (listEntry != null) {
-            select(listEntry.id);
+            selectAndCenter(listEntry.id);
             return true;
         }
 
@@ -1090,9 +1435,25 @@ public class ResearchScreen extends Screen {
         if (this.selected == null || !this.selected.equals(id)) {
             this.selected = id;
             this.detailsScroll = 0;
-            this.treeScrollX = 0;
-            this.treeScrollY = 0;
         }
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (draggingTree && button == 0) {
+            treeScrollX = treeDragStartPanX + (int) Math.round(mouseX - treeDragStartX);
+            treeScrollY = treeDragStartPanY + (int) Math.round(mouseY - treeDragStartY);
+            clampTreePan();
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0)
+            draggingTree = false;
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     private void playButtonClick() {
@@ -1111,11 +1472,11 @@ public class ResearchScreen extends Screen {
             return true;
         }
         if (treeInner().contains(mouseX, mouseY)) {
-            TreeLayout layout = computeTreeLayout();
-            if (hasShiftDown() && layout.contentW > treeInner().w())
+            if (hasShiftDown())
                 this.treeScrollX += (int) Math.round(delta * 24.0D);
             else
                 this.treeScrollY += (int) Math.round(delta * 24.0D);
+            clampTreePan();
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, delta);
@@ -1204,10 +1565,20 @@ public class ResearchScreen extends Screen {
         Rect inner = treeInner();
         if (!inner.contains(mouseX, mouseY))
             return null;
-        TreeLayout layout = computeTreeLayout();
-        for (Map.Entry<ResourceLocation, Rect> entry : layout.rects.entrySet()) {
-            if (entry.getValue().contains(mouseX, mouseY))
-                return byId.get(entry.getKey());
+        ensureRenderTree();
+        if (renderTree == null)
+            return null;
+        clampTreePan();
+        int originX = treeOriginX();
+        int originY = treeOriginY();
+        for (Map.Entry<TechTreeLayout.Node, Rect> entry : renderTree.rects.entrySet()) {
+            Rect rect = entry.getValue();
+            Rect screen = new Rect(originX + rect.x(), originY + rect.y(), rect.w(), rect.h());
+            if (!screen.contains(mouseX, mouseY))
+                continue;
+            TechEntry tech = byId.get(entry.getKey().inner.recipe.id);
+            if (tech != null)
+                return tech;
         }
         return null;
     }

@@ -8,7 +8,6 @@ import net.apertyotis.createandesiteabound.compat.jei.CAAJEI;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipe;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -21,12 +20,7 @@ import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.text.DecimalFormat;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.LinkedHashMap;
-import java.util.List;
+import java.util.*;
 
 /**
  * Client-side view model for the research UI.
@@ -39,26 +33,9 @@ public final class ResearchViewModel {
     private ResearchViewModel() {}
 
     public static List<TechEntry> collect(Level level) {
-        List<TechTreeManager.Node> roots = TechTreeManager.getRootNodes(level);
-        if (roots == null || roots.isEmpty())
-            return Collections.emptyList();
-
-        LinkedHashMap<ResourceLocation, TechTreeManager.Node> nodes = new LinkedHashMap<>();
-        Deque<TechTreeManager.Node> pending = new ArrayDeque<>(roots);
-        while (!pending.isEmpty()) {
-            TechTreeManager.Node node = pending.poll();
-            if (node == null || node.recipe == null || node.recipe.id == null)
-                continue;
-            if (nodes.putIfAbsent(node.recipe.id, node) != null)
-                continue;
-            for (TechTreeManager.Node child : node.children) {
-                if (child != null)
-                    pending.add(child);
-            }
-        }
-
+        Set<TechTreeManager.Node> nodes = TechTreeLayout.getNodesMap().keySet();
         List<TechEntry> entries = new ArrayList<>(nodes.size());
-        for (TechTreeManager.Node node : nodes.values())
+        for (TechTreeManager.Node node: nodes)
             entries.add(new TechEntry(level, node));
         return entries;
     }
@@ -282,10 +259,9 @@ public final class ResearchViewModel {
             this.node = node;
             this.recipe = node.recipe;
             this.id = recipe.id;
-            this.title = Util.localized(Util.titleKey(id), id.getPath());
-            String key = Util.descKey(id);
-            this.hasDesc = I18n.exists(key);
-            this.desc = hasDesc ? Component.translatable(key) : null;
+            this.title = Util.getTitle(id);
+            this.desc = Util.getDesc(id);
+            this.hasDesc = this.desc != null;
 
             for (int i = 0; i < recipe.ingredients.size(); i++) {
                 CostEntry entry = CostEntry.items(recipe.ingredients.get(i), i);

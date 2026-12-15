@@ -45,16 +45,14 @@ public class Util {
         LOCKED
     }
 
-    public static String titleKey(ResourceLocation id) {
-        return id.getNamespace() + ".research." + id.getPath() + ".title";
+    public static MutableComponent getTitle(ResourceLocation id) {
+        String key = id.getNamespace() + ".research." + id.getPath() + ".title";
+        return I18n.exists(key) ? Component.translatable(key) : Component.literal(id.getPath());
     }
 
-    public static String descKey(ResourceLocation id) {
-        return id.getNamespace() + ".research." + id.getPath() + ".desc";
-    }
-
-    public static MutableComponent localized(String key, String fallback) {
-        return I18n.exists(key) ? Component.translatable(key) : Component.literal(fallback);
+    public static MutableComponent getDesc(ResourceLocation id) {
+        String key = id.getNamespace() + ".research." + id.getPath() + ".desc";
+        return I18n.exists(key) ? Component.translatable(key) : null;
     }
 
     private static @Nullable UUID localPlayerId() {

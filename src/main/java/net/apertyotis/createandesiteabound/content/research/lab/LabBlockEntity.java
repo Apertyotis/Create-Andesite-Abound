@@ -8,6 +8,7 @@ import com.simibubi.create.foundation.utility.Components;
 import com.simibubi.create.foundation.utility.Lang;
 import com.simibubi.create.foundation.utility.LangBuilder;
 import net.apertyotis.createandesiteabound.AllPackets;
+import net.apertyotis.createandesiteabound.content.research.client.Util;
 import net.apertyotis.createandesiteabound.content.research.data.PlayerResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchProgress;
@@ -189,8 +190,7 @@ public class LabBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         // noinspection DataFlowIssue
         Player player = level.getPlayerByUUID(owner);
         if (player instanceof ServerPlayer serverPlayer) {
-            String key = recipeId.getNamespace() + ".research." + recipeId.getPath() + ".title";
-            String name = I18n.exists(key) ? I18n.get(key) : recipeId.getPath();
+            Component name = Util.getTitle(recipeId);
             serverPlayer.displayClientMessage(Component.translatable("caa.research.complete", name), false);
             PlayerResearchData data = ResearchData.getPlayerData(level, player.getUUID());
             if (data != null)

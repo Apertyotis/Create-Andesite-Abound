@@ -12,6 +12,7 @@ import net.apertyotis.createandesiteabound.CreateAndesiteAbound;
 import net.apertyotis.createandesiteabound.content.burner.LiquidBurningSuperHeat;
 import net.apertyotis.createandesiteabound.content.note.RichNoteClientHandler;
 import net.apertyotis.createandesiteabound.content.note.RichNoteTooltipComponent;
+import net.apertyotis.createandesiteabound.content.research.client.TechTreeLayout;
 import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.ChecklistTooltipComponent;
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.SimpleWrapperItem;
@@ -177,6 +178,7 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onRecipeUpdated(RecipesUpdatedEvent event) {
         TechTreeManager.CLIENT_INSTANCE.setDirty();
+        TechTreeLayout.setDirty();
         LiquidBurningSuperHeat.onReload();
     }
 

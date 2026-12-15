@@ -94,7 +94,7 @@ public class ResearchWidget implements IRecipeWidget, IJeiInputHandler {
             return;
         MutableComponent text = Component.translatable("caa.research.jei.requirement")
             .withStyle(ChatFormatting.GRAY);
-        MutableComponent name = Util.localized(Util.titleKey(id), id.getPath());
+        MutableComponent name = Util.getTitle(id);
         Player player = Minecraft.getInstance().player;
         if (player != null && ResearchData.isResearchComplete(Minecraft.getInstance().level, player.getUUID(), id)) {
             text.append(name.withStyle(ChatFormatting.DARK_GREEN));
