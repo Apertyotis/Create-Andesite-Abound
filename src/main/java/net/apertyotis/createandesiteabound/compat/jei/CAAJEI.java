@@ -14,6 +14,7 @@ import com.simibubi.create.content.fluids.transfer.EmptyingRecipe;
 import com.simibubi.create.content.fluids.transfer.FillingRecipe;
 import com.simibubi.create.content.kinetics.mixer.CompactingRecipe;
 import com.simibubi.create.content.kinetics.saw.CuttingRecipe;
+import com.simibubi.create.content.processing.basin.BasinRecipe;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
@@ -76,6 +77,14 @@ public class CAAJEI implements IModPlugin {
             .catalyst(AllBlocks.BLAZE_BURNER::get)
             .addTypedRecipes(AllRecipeTypes.LIQUID_BURNING::type)
             .build("liquid_burning", LiquidBurningCategory::new);
+
+        builder(BasinRecipe.class)
+            .emptyBackground(177, 100)
+            .doubleItemIcon(net.apertyotis.createandesiteabound.AllBlocks.LID.get(), AllBlocks.BASIN.get())
+            .catalyst(net.apertyotis.createandesiteabound.AllBlocks.LID::get)
+            .catalyst(AllBlocks.BASIN::get)
+            .addTypedRecipes(AllRecipeTypes.MELTING::type)
+            .build("melting", PotCookingCategory::new);
 
         builder(ConversionRecipe.class)
             .addRecipes(() -> SchematicPolishingCategory.RECIPES)
@@ -155,6 +164,11 @@ public class CAAJEI implements IModPlugin {
 
         public CategoryBuilder<T> itemIcon(ItemLike item) {
             return icon(new ItemIcon(() -> new ItemStack(item)));
+        }
+
+        public CategoryBuilder<T> doubleItemIcon(ItemLike item1, ItemLike item2) {
+            icon(new DoubleItemIcon(() -> new ItemStack(item1), () -> new ItemStack(item2)));
+            return this;
         }
 
         public CategoryBuilder<T> background(IDrawable background) {

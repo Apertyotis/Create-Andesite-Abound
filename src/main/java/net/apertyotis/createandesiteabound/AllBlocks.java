@@ -7,6 +7,7 @@ import net.apertyotis.createandesiteabound.content.fluids.filling.FillingMachine
 import net.apertyotis.createandesiteabound.content.fluids.FluidMachineGenerator;
 import net.apertyotis.createandesiteabound.content.fluids.vessel.FluidVesselBlock;
 import net.apertyotis.createandesiteabound.content.fluids.vessel.FluidVesselItem;
+import net.apertyotis.createandesiteabound.content.lid.PotLidBlock;
 import net.apertyotis.createandesiteabound.content.radar.RedstoneRadarBlock;
 import net.apertyotis.createandesiteabound.content.radar.RedstoneRadarGenerator;
 import net.apertyotis.createandesiteabound.content.radar.RedstoneRadarItem;
@@ -69,6 +70,14 @@ public class AllBlocks {
         .block("lab", LabBlock::new)
         .initialProperties(SharedProperties::softMetal)
         .blockstate(new LabGenerator()::generate)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<PotLidBlock> LID = REGISTRATE
+        .block("lid", PotLidBlock::new)
+        .initialProperties(SharedProperties::softMetal)
+        .properties(BlockBehaviour.Properties::noOcclusion)
+        .addLayer(() -> RenderType::cutoutMipped)
         .simpleItem()
         .register();
 

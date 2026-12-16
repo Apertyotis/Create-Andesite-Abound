@@ -48,6 +48,7 @@ public class ResearchWidget implements IRecipeWidget, IJeiInputHandler {
             .put(MixingCategory.class, new ScreenPosition(4, 4))
             .put(PackingCategory.class, new ScreenPosition(4, 4))
             .put(PolishingCategory.class, new ScreenPosition(7, 28))
+            .put(PotCookingCategory.class, new ScreenPosition(4, 4))
             .put(PressingCategory.class, new ScreenPosition(4, 4))
             .put(FanBlastingCategory.class, new ScreenPosition(20, 0))
             .put(FanHauntingCategory.class, new ScreenPosition(20, 0))
