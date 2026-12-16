@@ -1,9 +1,10 @@
 package net.apertyotis.createandesiteabound.content.research.client;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.foundation.fluid.FluidRenderer;
-import com.simibubi.create.foundation.item.render.PartialItemModelRenderer;
+import com.simibubi.create.foundation.render.RenderTypes;
 import net.apertyotis.createandesiteabound.AllKeys;
 import net.apertyotis.createandesiteabound.AllPackets;
 import net.apertyotis.createandesiteabound.compat.jei.CAAJEI;
@@ -19,6 +20,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
@@ -39,6 +41,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
 import java.text.DecimalFormat;
@@ -68,9 +71,11 @@ public class ResearchScreen extends Screen {
     private static final int HEADER_H = 16;
     private static final int GAP = 4;
     private static final int QUEUE_H = 44;
-    private static final int TREE_NODE_SIZE = 36;
+    private static final int TREE_NODE_WIDTH = 36;
+    private static final int TREE_NODE_BAR = 9;
+    private static final int TREE_NODE_HEIGHT = TREE_NODE_WIDTH + TREE_NODE_BAR;
     private static final int TREE_H_GAP = 14;
-    private static final int TREE_VIRTUAL_WIDTH = TREE_H_GAP / 2;
+    private static final int TREE_VIRTUAL_WIDTH = 6;
     private static final int TREE_SLIDE_MARGIN = 4;
     private static final double TREE_SNAP_DISTANCE = 6.0;
     private static final int TREE_V_GAP = 24;
@@ -91,7 +96,6 @@ public class ResearchScreen extends Screen {
     private final @Nullable ResourceLocation initialFocus;
     private Level level;
 
-    private List<TechEntry> entries = Collections.emptyList();
     private final Map<ResourceLocation, TechEntry> byId = new HashMap<>();
     private List<TechEntry> sortedEntries = Collections.emptyList();
     private @Nullable ResourceLocation selected;
@@ -174,14 +178,13 @@ public class ResearchScreen extends Screen {
 
     private void rebuildData() {
         if (level == null) {
-            entries = Collections.emptyList();
             sortedEntries = Collections.emptyList();
             byId.clear();
             selected = null;
             return;
         }
 
-        entries = ResearchViewModel.collect(level);
+        List<TechEntry> entries = ResearchViewModel.collect(level);
         byId.clear();
         for (TechEntry entry : entries)
             byId.put(entry.id, entry);
@@ -212,8 +215,20 @@ public class ResearchScreen extends Screen {
     }
 
     private void layoutRects() {
-        int leftW = Mth.clamp(Math.round(this.width * 0.34F), 168, 300);
-        leftW = Math.max(60, Math.min(leftW, this.width - 84 - MARGIN * 3));
+        int maxLeftW = Math.max(60, this.width - 84 - MARGIN * 3);
+        int estimate = Mth.clamp(Math.round(this.width * 0.34F), 168, 300);
+
+        // Snap the coarse width down to the largest width for which the tech list grid holds an
+        // exact number of columns with equal empty margins on both sides.
+        int limit = Math.min(estimate, maxLeftW);
+        int leftW = Math.max(60, limit);
+        for (int columns = 1; ; columns++) {
+            int candidate = perfectListWidth(columns);
+            if (candidate > limit)
+                break;
+            if (candidate >= 60)
+                leftW = candidate;
+        }
 
         int top = MARGIN;
         int bottom = this.height - MARGIN;
@@ -226,6 +241,13 @@ public class ResearchScreen extends Screen {
 
         int treeX = MARGIN + leftW + GAP;
         treeRect = new Rect(treeX, top, Math.max(60, this.width - MARGIN - treeX), Math.max(60, bottom - top));
+    }
+
+    /** Width of the tech list panel that fits {@code columns} cells with equal side margins. */
+    private static int perfectListWidth(int columns) {
+        int gridWidth = columns * LIST_CELL + (columns - 1) * LIST_GAP;
+        // listInner insets 2px per side, and drawList pads the grid by 4px per side.
+        return gridWidth + 12;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -757,7 +779,7 @@ public class ResearchScreen extends Screen {
             }
 
             List<TechTreeLayout.Node> orderedReps = new ArrayList<>(representatives);
-            orderedReps.sort(Comparator.comparingInt(rep -> repMinX.get(rep)));
+            orderedReps.sort(Comparator.comparingInt(repMinX::get));
             Map<TechTreeLayout.Node, Integer> repIndex = new IdentityHashMap<>();
             for (int i = 0; i < orderedReps.size(); i++)
                 repIndex.put(orderedReps.get(i), i);
@@ -776,14 +798,14 @@ public class ResearchScreen extends Screen {
             int gap = TREE_V_GAP;
             if (count > 0)
                 gap = Math.max(gap, TREE_BUS_PAD * 2 + count * TREE_BUS_STEP);
-            layerY[r + 1] = layerY[r] + TREE_NODE_SIZE + gap;
+            layerY[r + 1] = layerY[r] + TREE_NODE_HEIGHT + gap;
         }
-        result.contentH = layerY[layerCount - 1] + TREE_NODE_SIZE;
+        result.contentH = layerY[layerCount - 1] + TREE_NODE_HEIGHT;
 
         Map<TechTreeLayout.Node, Integer> busY = new IdentityHashMap<>();
         for (int r = 0; r < layerCount - 1; r++) {
             Map<TechTreeLayout.Node, Integer> componentIndex = gapComponentIndex.get(r);
-            int firstBusY = layerY[r] + TREE_NODE_SIZE + TREE_BUS_PAD;
+            int firstBusY = layerY[r] + TREE_NODE_HEIGHT + TREE_BUS_PAD;
             for (TechTreeLayout.Node parent : layers.get(r)) {
                 Integer index = componentIndex.get(parent);
                 if (index != null)
@@ -795,8 +817,8 @@ public class ResearchScreen extends Screen {
             for (TechTreeLayout.Node node : layer) {
                 if (!node.isVirtual())
                     result.rects.put(node, new Rect(
-                        centerX.get(node) - TREE_NODE_SIZE / 2,
-                        layerY[node.rank], TREE_NODE_SIZE, TREE_NODE_SIZE));
+                        centerX.get(node) - TREE_NODE_WIDTH / 2,
+                        layerY[node.rank], TREE_NODE_WIDTH, TREE_NODE_HEIGHT));
             }
         }
 
@@ -806,7 +828,7 @@ public class ResearchScreen extends Screen {
                 if (bus == null)
                     continue;
                 int parentX = centerX.get(parent);
-                int parentBottomY = layerY[r] + TREE_NODE_SIZE;
+                int parentBottomY = layerY[r] + TREE_NODE_HEIGHT;
                 TechTreeLayout.Node realParent = parent.isVirtual() ? chainRealParent(parent) : parent;
                 for (TechTreeLayout.Node child : parent.children) {
                     if (child.rank != r + 1)
@@ -815,7 +837,7 @@ public class ResearchScreen extends Screen {
                     boolean virtualChild = child.isVirtual();
                     // A segment into a dummy runs to its bottom edge; the next layer's segment
                     // starts at the same point, forming one continuous multi-bend path.
-                    int childEndY = layerY[child.rank] + (virtualChild ? TREE_NODE_SIZE : 0);
+                    int childEndY = layerY[child.rank] + (virtualChild ? TREE_NODE_HEIGHT : 0);
                     TechTreeLayout.Node realChild = virtualChild ? chainRealChild(child) : child;
                     result.edges.add(new TreeEdge(parentX, parentBottomY, childX, childEndY, bus,
                         !virtualChild, realId(realParent), realId(realChild)));
@@ -826,7 +848,7 @@ public class ResearchScreen extends Screen {
     }
 
     private static int treeNodeWidth(TechTreeLayout.Node node) {
-        return node.isVirtual() ? TREE_VIRTUAL_WIDTH : TREE_NODE_SIZE;
+        return node.isVirtual() ? TREE_VIRTUAL_WIDTH : TREE_NODE_WIDTH;
     }
 
     private static int treeNodeGap(TechTreeLayout.Node a, TechTreeLayout.Node b) {
@@ -987,14 +1009,14 @@ public class ResearchScreen extends Screen {
             treeScrollX = (inner.w() - renderTree.contentW) / 2;
         else
             treeScrollX = Mth.clamp(treeScrollX,
-                inner.w() / 2 - renderTree.contentW + TREE_NODE_SIZE / 2,
-                inner.w() / 2 - TREE_NODE_SIZE / 2);
+                inner.w() / 2 - renderTree.contentW + TREE_NODE_WIDTH / 2,
+                inner.w() / 2 - TREE_NODE_WIDTH / 2);
         if (renderTree.contentH <= inner.h())
             treeScrollY = (inner.h() - renderTree.contentH) / 2;
         else
             treeScrollY = Mth.clamp(treeScrollY,
-                inner.h() / 2 - renderTree.contentH + TREE_NODE_SIZE / 2,
-                inner.h() / 2 - TREE_NODE_SIZE / 2);
+                inner.h() / 2 - renderTree.contentH + TREE_NODE_HEIGHT / 2,
+                inner.h() / 2 - TREE_NODE_HEIGHT / 2);
     }
 
     private void centerOnSelected() {
@@ -1106,24 +1128,24 @@ public class ResearchScreen extends Screen {
         Util.State state = Util.getState(level, entry.node);
         boolean selectedNode = entry.id.equals(selected);
         int border = selectedNode ? COL_SELECTED : hovered ? 0xFFE8E8E8 : 0xFF121212;
-        int barHeight = Math.max(5, rect.h() / 5);
-        int iconArea = rect.h() - barHeight;
-        float iconScale = Math.max(0.6F, iconArea / 32.0F);
+        int squareBottom = rect.y() + TREE_NODE_WIDTH;
 
         graphics.fill(rect.x() - 1, rect.y() - 1, rect.right() + 1, rect.bottom() + 1, border);
         graphics.fill(rect.x(), rect.y(), rect.right(), rect.bottom(), stateBody(state));
-        graphics.fill(rect.x() + 1, rect.y() + 1, rect.right() - 1,
-            rect.bottom() - barHeight - 1, stateHead(state));
-        graphics.fill(rect.x() + 1, rect.bottom() - barHeight,
-            rect.right() - 1, rect.bottom() - 1, stateBar(state));
+        graphics.fill(rect.x() + 1, rect.y() + 1, rect.right() - 1, squareBottom, stateHead(state));
+        graphics.fill(rect.x() + 1, squareBottom, rect.right() - 1, rect.bottom() - 1, stateBar(state));
 
-        renderIcon(graphics, entry.icon, rect.cx(), rect.y() + iconArea / 2 + 1, iconScale);
+        // 36x36 square: 1.5x main icon, centred.
+        renderIcon(graphics, entry.icon, rect.cx(), rect.y() + TREE_NODE_WIDTH / 2, 1.5F);
 
-        int mini = Math.max(4, rect.w() / 9);
+        // 36x8 strip below: up to five material icons, left-aligned with 1px gaps.
+        int mini = 6;
+        int count = Math.min(5, entry.costs.size());
+        int iconY = squareBottom + TREE_NODE_BAR / 2;
         int iconX = rect.x() + 2;
-        for (int i = 0; i < entry.costs.size() && i < 4; i++) {
+        for (int i = 0; i < count; i++) {
             Icon costIcon = entry.costs.get(i).icon;
-            renderIcon(graphics, costIcon, iconX + mini / 2, rect.bottom() - barHeight / 2, mini / 16.0F);
+            renderIcon(graphics, costIcon, iconX + mini / 2, iconY, mini / 16.0F);
             iconX += mini + 1;
         }
     }
@@ -1136,16 +1158,6 @@ public class ResearchScreen extends Screen {
         int clampedScroll = Mth.clamp(scroll, 0, maxScroll);
         int thumbY = track.y() + (int) ((long) (trackHeight - thumbHeight) * clampedScroll / maxScroll);
         graphics.fill(track.x(), thumbY, track.right(), thumbY + thumbHeight, 0xFF6E6E6E);
-    }
-
-    private void drawHScrollbar(GuiGraphics graphics, Rect track, int viewportWidth, int contentWidth, int scroll) {
-        graphics.fill(track.x(), track.y(), track.right(), track.bottom(), 0xFF1A1A1A);
-        int trackWidth = track.w();
-        int thumbWidth = Math.max(10, (int) ((long) trackWidth * viewportWidth / Math.max(1, contentWidth)));
-        int maxScroll = Math.max(1, contentWidth - viewportWidth);
-        int clampedScroll = Mth.clamp(scroll, 0, maxScroll);
-        int thumbX = track.x() + (int) ((long) (trackWidth - thumbWidth) * clampedScroll / maxScroll);
-        graphics.fill(thumbX, track.y(), thumbX + thumbWidth, track.bottom(), 0xFF6E6E6E);
     }
 
     private void drawCross(GuiGraphics graphics, int x, int y, int size, int color) {
@@ -1161,42 +1173,53 @@ public class ResearchScreen extends Screen {
     private void renderIcon(GuiGraphics graphics, Icon icon, int cx, int cy, float scale) {
         if (icon.isEmpty())
             return;
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(cx, cy, 150);
+        pose.scale(scale, scale, scale);
         if (icon.isFluid)
-            renderFluid(graphics, icon.getFluid(), cx, cy, Math.max(4, Math.round(16.0F * scale)), 100.0F);
+            renderFluid(graphics, icon.getFluid());
         else
-            renderItemStack(graphics, icon.getItem(), cx, cy, scale);
+            renderItemStack(graphics, icon.getItem());
+        pose.popPose();
+
         if (!icon.corner.isEmpty()) {
+            pose.pushPose();
+            pose.translate(cx, cy, 200);
+            pose.scale(scale, scale, scale);
+            pose.translate(3, 3, 0);
+            pose.scale(.5f, .5f, .5f);
             if (icon.corner.isFluid)
-                renderFluid(graphics, icon.corner.getFluid(), cx + 3, cy + 3, Math.max(4, Math.round(8.0F * scale)), 200.0F);
+                renderFluid(graphics, icon.corner.getFluid());
             else
-                renderItemStack(graphics, icon.corner.getItem(), cx + 3, cy + 3, scale / 2, 200.0F);
+                renderItemStack(graphics, icon.corner.getItem());
+            pose.popPose();
         }
     }
 
-    private void renderItemStack(GuiGraphics graphics, ItemStack stack, int cx, int cy, float scale) {
-        renderItemStack(graphics, stack, cx, cy, scale, 150.0F);
-    }
-
-    @SuppressWarnings("UnstableApiUsage")
-    private void renderItemStack(GuiGraphics graphics, ItemStack stack, int centerX, int centerY, float scale, float z) {
-        if (stack.isEmpty() || scale <= 0.0F)
+    private void renderItemStack(GuiGraphics graphics, ItemStack stack) {
+        if (stack.isEmpty())
             return;
-        int size = Math.max(1, Math.round(16.0F * scale));
-        BakedModel model = Minecraft.getInstance().getItemRenderer().getModel(stack, level, null, 0);
+        ItemRenderer renderer = Minecraft.getInstance().getItemRenderer();
+        BakedModel model = renderer.getModel(stack, level, null, 0);
         PoseStack pose = graphics.pose();
         pose.pushPose();
-        pose.translate(centerX, centerY, z);
-        pose.scale(size, -size, 1.0F);
-        model = ForgeHooksClient.handleCameraTransforms(pose, model, ItemDisplayContext.GUI, false);
-        PartialItemModelRenderer
-            .of(stack, ItemDisplayContext.GUI, pose, graphics.bufferSource(), OverlayTexture.NO_OVERLAY)
-            .renderGlowing(model, LightTexture.FULL_BRIGHT);
-        pose.popPose();
+        pose.mulPoseMatrix((new Matrix4f()).scaling(16, -16, 16));
+        boolean blockLight = !model.usesBlockLight();
+        if (blockLight) {
+            Lighting.setupForFlatItems();
+        }
+        renderer.render(stack, ItemDisplayContext.GUI, false, pose, graphics.bufferSource(),
+            LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, model);
         graphics.flush();
+        if (blockLight) {
+            Lighting.setupFor3DItems();
+        }
+        pose.popPose();
     }
 
-    private void renderFluid(GuiGraphics graphics, FluidStack fluid, int centerX, int centerY, int size, float z) {
-        if (fluid.isEmpty() || size <= 0)
+    private void renderFluid(GuiGraphics graphics, FluidStack fluid) {
+        if (fluid.isEmpty())
             return;
         IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluid.getFluid());
         ResourceLocation stillTexture = props.getStillTexture(fluid);
@@ -1207,17 +1230,14 @@ public class ResearchScreen extends Screen {
             .apply(stillTexture);
         int color = props.getTintColor(fluid);
 
-        int x = centerX - size / 2;
-        int y = centerY - size / 2;
-
-        VertexConsumer buffer = FluidRenderer.getFluidBuilder(graphics.bufferSource());
+        VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderTypes.getGlowingTranslucent());
 
         PoseStack pose = graphics.pose();
         pose.pushPose();
-        pose.translate(x, y + size, z);
-        pose.scale(size, -size, 1.0F);
-        FluidRenderer.renderTiledFace(Direction.SOUTH, 0.0F, 0.0F, 1.0F, 1.0F, 0.0F,
-            buffer, pose, LightTexture.FULL_BRIGHT, color, sprite, 1.0F);
+        pose.translate(-8, 8, 0);
+        pose.scale(16, -16, 16);
+        FluidRenderer.renderTiledFace(Direction.SOUTH, 0, 0, 1, 1, 0,
+            buffer, pose, LightTexture.FULL_BRIGHT, color, sprite, 1);
         pose.popPose();
         graphics.flush();
     }
@@ -1502,11 +1522,6 @@ public class ResearchScreen extends Screen {
     private Rect treeInner() {
         return new Rect(treeRect.x() + 2, treeRect.y() + HEADER_H + 2,
             treeRect.w() - 4, treeRect.h() - HEADER_H - 4);
-    }
-
-    private Rect treeScrollRect() {
-        return new Rect(treeRect.right() - 4, treeRect.y() + HEADER_H, 3,
-            treeRect.h() - HEADER_H - 2);
     }
 
     private Rect listInner() {

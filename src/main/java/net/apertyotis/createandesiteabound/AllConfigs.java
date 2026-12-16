@@ -1,9 +1,13 @@
 package net.apertyotis.createandesiteabound;
 
 import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
 
+@Mod.EventBusSubscriber(modid = CreateAndesiteAbound.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class AllConfigs {
     public static final Server SERVER;
     public static final ForgeConfigSpec SERVER_SPEC;
@@ -126,6 +130,7 @@ public class AllConfigs {
         public final ForgeConfigSpec.IntValue TOOLBELT_HOLD_DELAY;
         public final ForgeConfigSpec.IntValue TOOLBELT_ANIMATION_TICKS;
         public final ForgeConfigSpec.BooleanValue QUICK_UNEQUIP_ITEMS;
+        public final ForgeConfigSpec.IntValue RESEARCH_ORDER_MAGIC_NUMBER;
 
         Client(ForgeConfigSpec.Builder builder) {
             KEEP_FLYING_ON_GROUND = builder
@@ -142,6 +147,27 @@ public class AllConfigs {
             QUICK_UNEQUIP_ITEMS = builder
                 .comment("Short-press the toolbelt hotkey to quickly unequip items without opening the toolbox.")
                 .define("quick_unequip_items", true);
+            RESEARCH_ORDER_MAGIC_NUMBER = builder
+                .comment("Random seed for technology tree ordering.")
+                .defineInRange("research_order_magic_number", 0, Integer.MIN_VALUE, Integer.MAX_VALUE);
+        }
+    }
+
+    @SubscribeEvent
+    static void onLoad(final ModConfigEvent.Loading event) {
+        if (event.getConfig().getSpec() == SERVER_SPEC) {
+            serverConfig = event.getConfig();
+        } else if (event.getConfig().getSpec() == CLIENT_SPEC) {
+            clientConfig = event.getConfig();
+        }
+    }
+
+    @SubscribeEvent
+    static void onReload(final ModConfigEvent.Reloading event) {
+        if (event.getConfig().getSpec() == SERVER_SPEC) {
+            serverConfig = event.getConfig();
+        } else if (event.getConfig().getSpec() == CLIENT_SPEC) {
+            clientConfig = event.getConfig();
         }
     }
 }

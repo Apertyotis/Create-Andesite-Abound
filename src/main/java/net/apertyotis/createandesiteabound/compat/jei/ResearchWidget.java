@@ -2,6 +2,7 @@ package net.apertyotis.createandesiteabound.compat.jei;
 
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.compat.jei.category.*;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -78,10 +79,16 @@ public class ResearchWidget implements IRecipeWidget, IJeiInputHandler {
     @Override
     public void drawWidget(@NotNull GuiGraphics guiGraphics, double mouseX, double mouseY) {
         AllGuiTextures.JEI_SLOT.render(guiGraphics, 0, 0);
-        guiGraphics.blit(BLUEPRINT, 1, 1, 0, 0, 0, 16, 16, 16, 16);
+        guiGraphics.blit(BLUEPRINT, 1, 1, 0,
+            0, 0, 16, 16, 16, 16);
         Player player = Minecraft.getInstance().player;
         if (player == null || !ResearchData.isResearchComplete(Minecraft.getInstance().level, player.getUUID(), id)) {
-            guiGraphics.renderItem(Items.BARRIER.getDefaultInstance(), 1, 1);
+            PoseStack pose = guiGraphics.pose();
+            pose.pushPose();
+            pose.translate(9, 9, 0);
+            pose.scale(.5f, .5f, 1);
+            guiGraphics.renderItem(Items.BARRIER.getDefaultInstance(), 0, 0);
+            pose.popPose();
         }
         if (mouseX >= 0 && mouseX <= 18 && mouseY >= 0 && mouseY <= 18) {
             guiGraphics.fill(0, 0, 18, 18, 200, 0x40FFFFFF);

@@ -97,6 +97,8 @@
   "caa.config.toolbelt_animation_ticks.2": "Set to 0 to open instantly. (Vanilla: 10)",
   "caa.config.quick_unequip_items": "Quick Unequip Items",
   "caa.config.quick_unequip_items.1": "Short-press the toolbelt hotkey to quickly unequip items without opening the toolbox.",
+  "caa.config.research_order_magic_number": "Research Order Magic Number",
+  "caa.config.research_order_magic_number.1": "Random seed for technology tree ordering.",
 
   "caa.keybind.category": "Create: Andesite Abound",
   "caa.keybind.open_note": "Open Notes",

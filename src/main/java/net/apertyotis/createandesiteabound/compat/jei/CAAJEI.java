@@ -10,6 +10,10 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import com.simibubi.create.content.fluids.transfer.EmptyingRecipe;
+import com.simibubi.create.content.fluids.transfer.FillingRecipe;
+import com.simibubi.create.content.kinetics.mixer.CompactingRecipe;
+import com.simibubi.create.content.kinetics.saw.CuttingRecipe;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
@@ -324,8 +328,18 @@ public class CAAJEI implements IModPlugin {
         if (uid != null) {
             return manager.getRecipeType(uid);
         }
-        // 假设：通常配方使用原版 RecipeType 创建 JEI RecipeType
-        uid = ForgeRegistries.RECIPE_TYPES.getKey(recipe.getType());
+        if (recipe instanceof CompactingRecipe) {
+            uid = new ResourceLocation("create:packing");
+        } else if (recipe instanceof FillingRecipe) {
+            uid = new ResourceLocation("create:spout_filling");
+        } else if (recipe instanceof EmptyingRecipe) {
+            uid = new ResourceLocation("create:draining");
+        } else if (recipe instanceof CuttingRecipe) {
+            uid = new ResourceLocation("create:sawing");
+        } else {
+            // 假设：通常配方使用原版 RecipeType 创建 JEI RecipeType
+            uid = ForgeRegistries.RECIPE_TYPES.getKey(recipe.getType());
+        }
         if (uid != null) {
             Optional<mezz.jei.api.recipe.RecipeType<?>> byUid = manager.getRecipeType(uid);
             if (byUid.isPresent())

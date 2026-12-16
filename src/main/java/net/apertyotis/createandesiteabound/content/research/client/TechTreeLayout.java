@@ -1,5 +1,6 @@
 package net.apertyotis.createandesiteabound.content.research.client;
 
+import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.minecraft.client.Minecraft;
 
@@ -13,6 +14,8 @@ public class TechTreeLayout {
     private static boolean dirty = true;
 
     public List<List<Node>> layers;
+
+    private float[] weights;
 
     public static void setDirty() {
         dirty = true;
@@ -57,9 +60,11 @@ public class TechTreeLayout {
         TREES.clear();
         TECH_NODE2LAYOUT.clear();
         TECH_NODE2VIEW_NODE.clear();
-        Collection<TechTreeManager.Node> nodes = TechTreeManager.getNodes(Minecraft.getInstance().level);
+        List<TechTreeManager.Node> nodes = new ArrayList<>(TechTreeManager.getNodes(Minecraft.getInstance().level));
         Map<TechTreeManager.Node, TechTreeManager.Node> node2root = new IdentityHashMap<>();
         Map<TechTreeManager.Node, List<TechTreeManager.Node>> root2list = new IdentityHashMap<>();
+
+        nodes.sort(Comparator.comparing(node -> node.recipe.id));
         for (TechTreeManager.Node node: nodes) {
             if (node2root.containsKey(node))
                 continue;
@@ -98,6 +103,8 @@ public class TechTreeLayout {
         } catch (StackOverflowError e) {
             throw new IllegalStateException("Cannot render the tech tree. A loop is found!");
         }
+        calcLayerWeight();
+        randomize();
         barycenterSweep();
         adjacentTransposition();
     }
@@ -150,29 +157,71 @@ public class TechTreeLayout {
 
     // 连接各层，跨层边插入虚拟节点拆分为多个短边
     private void connectLayers(Map<TechTreeManager.Node, Node> techNode2viewNode) {
+        // 尽可能下移所有节点，减少跨层边长度
+        for (int i = layers.size() - 2; i >= 0; i--) {
+            List<Node> layer = layers.get(i);
+            for (Node node: layer) {
+                if (node.inner.children.isEmpty())
+                    continue;
+                int rank = Integer.MAX_VALUE;
+                for (TechTreeManager.Node child: node.inner.children)
+                    rank = Math.min(rank, techNode2viewNode.get(child).rank);
+                rank--;
+                if (rank > node.rank) {
+                    List<Node> oldLayer = layers.get(node.rank);
+                    oldLayer.remove(node.index);
+                    for (int j = node.index; j < oldLayer.size(); j++)
+                        oldLayer.get(j).index = j;
+                    List<Node> newLayer = layers.get(rank);
+                    node.rank = rank;
+                    node.index = newLayer.size();
+                    newLayer.add(node);
+                }
+            }
+        }
+
+        // 连接各层，插入虚拟节点
         for (Node node: techNode2viewNode.values()) {
-            for (TechTreeManager.Node parent: node.inner.parents) {
-                Node viewParent = techNode2viewNode.get(parent);
-                if (viewParent.rank + 1 == node.rank) {
-                    viewParent.children.add(node);
-                    node.parents.add(viewParent);
-                } else if (viewParent.rank + 1 < node.rank) {
-                    Node[] dummies = new Node[node.rank - viewParent.rank - 1];
-                    for (int i = 0; i < dummies.length; i++) {
+            for (TechTreeManager.Node child: node.inner.children) {
+                Node viewChild = techNode2viewNode.get(child);
+                if (node.rank + 1 == viewChild.rank) {
+                    node.children.add(viewChild);
+                    viewChild.parents.add(node);
+                } else if (node.rank + 1 < viewChild.rank) {
+                    Node previous = node;
+                    for (int r = node.rank + 1; r < viewChild.rank; r++) {
                         Node dummy = new Node();
-                        dummies[i] = dummy;
-                        dummy.rank = viewParent.rank + i + 1;
-                        List<Node> layer = layers.get(dummy.rank);
+                        dummy.rank = r;
+                        List<Node> layer = layers.get(r);
                         dummy.index = layer.size();
                         layer.add(dummy);
+                        previous.children.add(dummy);
+                        dummy.parents.add(previous);
+                        previous = dummy;
                     }
-                    for (int i = 0; i < dummies.length; i++) {
-                        dummies[i].parents.add(i == 0 ? viewParent : dummies[i - 1]);
-                        dummies[i].children.add(i == dummies.length - 1 ? node : dummies[i + 1]);
-                    }
-                    viewParent.children.add(dummies[0]);
-                    node.parents.add(dummies[dummies.length - 1]);
+                    previous.children.add(viewChild);
+                    viewChild.parents.add(previous);
                 }
+            }
+        }
+    }
+
+    // 随机排序各层
+    private void randomize() {
+        Random r = new Random(AllConfigs.CLIENT.RESEARCH_ORDER_MAGIC_NUMBER.get());
+        for (List<Node> layer: layers) {
+            Collections.shuffle(layer, r);
+        }
+        correctNodesIndex();
+    }
+
+    // 统计每层节点总权重，普通节点权重为 1，虚拟节点为 0.2，用于后续估算边长度
+    private void calcLayerWeight() {
+        weights = new float[layers.size()];
+        for (int i = 0; i < layers.size(); i++) {
+            List<Node> layer = layers.get(i);
+            for (Node node: layer) {
+                weights[i] += node.isVirtual() ? .2f : 1;
             }
         }
     }
@@ -192,7 +241,7 @@ public class TechTreeLayout {
             } else if (newCount == oldCount) {
                 break;
             } else {
-                cancelLayerReorder();
+                correctNodesIndex();
                 break;
             }
         }
@@ -228,7 +277,7 @@ public class TechTreeLayout {
         }
     }
 
-    private void cancelLayerReorder() {
+    private void correctNodesIndex() {
         for (List<Node> layer: layers) {
             for (int i = layer.size() - 1; i >= 0; i--) {
                 layer.get(i).index = i;
@@ -291,7 +340,13 @@ public class TechTreeLayout {
                     oldCount = newCount;
                     changed = true;
                 } else {
+                    float newCost = calcEdgeCost(a) + calcEdgeCost(b);
                     swapIndex(a, b);
+                    float oldCost = calcEdgeCost(a) + calcEdgeCost(b);
+                    if (newCost < oldCost) {
+                        changed = true;
+                        swapIndex(a, b);
+                    }
                 }
             }
         }
@@ -303,5 +358,39 @@ public class TechTreeLayout {
         b.index ^= a.index;
         a.index ^= b.index;
         b.index ^= a.index;
+    }
+
+    // 估算节点所有出边（或所有边）的长度
+    private float calcEdgeCost(Node node) {
+        float cost = 0;
+        float pos1 = 0;
+        for (Node sibling: layers.get(node.rank)) {
+            if (sibling.index < node.index)
+                pos1 += sibling.isVirtual() ? .2f : 1;
+        }
+        pos1 += node.isVirtual() ? .1f : .5f;
+        pos1 /= weights[node.rank];
+
+        if (!node.parents.isEmpty()) {
+            float pos2 = 0;
+            for (Node parent: node.parents) {
+                float w = parent.isVirtual() ? .1f : .5f;
+                pos2 += w;
+                cost += Math.abs(pos1 - pos2 / weights[node.rank - 1]);
+                pos2 += w;
+            }
+        }
+
+        if (!node.children.isEmpty()) {
+            float pos2 = 0;
+            for (Node child: node.children) {
+                float w = child.isVirtual() ? .1f : .5f;
+                pos2 += w;
+                cost += Math.abs(pos1 - pos2 / weights[node.rank + 1]);
+                pos2 += w;
+            }
+        }
+
+        return cost;
     }
 }

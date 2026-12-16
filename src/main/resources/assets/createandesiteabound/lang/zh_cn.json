@@ -140,6 +140,8 @@
   "caa.config.toolbelt_animation_ticks.2": "0表示无动画。(原版：10)",
   "caa.config.quick_unequip_items": "快捷返还工具箱物品",
   "caa.config.quick_unequip_items.1": "短按工具箱按键快速返还手中物品，无需等待工具箱界面。",
+  "caa.config.research_order_magic_number": "科技树排序随机数",
+  "caa.config.research_order_magic_number.1": "决定科技树将如何绘制。",
 
   "caa.config.qol.title": "体验改进",
   "caa.config.tweaks.belt_funnel_detection_tweak": "传送带漏斗判定位置调整",
