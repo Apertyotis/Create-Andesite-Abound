@@ -160,7 +160,8 @@ public class TechTreeLayout {
         // 尽可能下移所有节点，减少跨层边长度
         for (int i = layers.size() - 2; i >= 0; i--) {
             List<Node> layer = layers.get(i);
-            for (Node node: layer) {
+            for (int j = 0; j < layer.size(); j++) {
+                Node node = layer.get(j);
                 if (node.inner.children.isEmpty())
                     continue;
                 int rank = Integer.MAX_VALUE;
@@ -168,10 +169,10 @@ public class TechTreeLayout {
                     rank = Math.min(rank, techNode2viewNode.get(child).rank);
                 rank--;
                 if (rank > node.rank) {
-                    List<Node> oldLayer = layers.get(node.rank);
-                    oldLayer.remove(node.index);
-                    for (int j = node.index; j < oldLayer.size(); j++)
-                        oldLayer.get(j).index = j;
+                    // noinspection SuspiciousListRemoveInLoop
+                    layer.remove(j);
+                    for (int k = j; k < layer.size(); k++)
+                        layer.get(k).index = k;
                     List<Node> newLayer = layers.get(rank);
                     node.rank = rank;
                     node.index = newLayer.size();
