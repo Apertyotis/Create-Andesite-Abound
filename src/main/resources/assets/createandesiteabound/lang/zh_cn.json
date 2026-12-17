@@ -111,7 +111,7 @@
   "caa.research.ui.state.in_progress": "研究中",
   "caa.research.ui.state.available": "可研究",
   "caa.research.ui.state.locked": "未解锁",
-  "caa.research.jei.requirement": "需要科技：",
+  "caa.research.ui.requirement": "需要科技：",
 
   "caa.message.spawnlist": "§e[现实稳定锚] 当前的特殊生成设置如下：",
   "caa.message.spawnlist.none": "§a[现实稳定锚] 当前无特殊自然生成设置！",

@@ -100,7 +100,7 @@ public class ResearchWidget implements IRecipeWidget, IJeiInputHandler {
     public void getTooltip(@NotNull ITooltipBuilder tooltip, double mouseX, double mouseY) {
         if (mouseX < 0 || mouseX > 18 || mouseY < 0 || mouseY > 18)
             return;
-        MutableComponent text = Component.translatable("caa.research.jei.requirement")
+        MutableComponent text = Component.translatable("caa.research.ui.requirement")
             .withStyle(ChatFormatting.GRAY);
         MutableComponent name = Util.getTitle(id);
         Player player = Minecraft.getInstance().player;

@@ -42,7 +42,6 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
-import org.lwjgl.glfw.GLFW;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -1504,10 +1503,6 @@ public class ResearchScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            onClose();
-            return true;
-        }
         if (AllKeys.OPEN_RESEARCH.matches(keyCode, scanCode)
             || Minecraft.getInstance().options.keyInventory.matches(keyCode, scanCode)) {
             onClose();

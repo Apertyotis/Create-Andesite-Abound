@@ -119,6 +119,9 @@ public class ResearchCommand {
                     ServerPlayer player = EntityArgument.getPlayer(s, "player");
                     ResourceLocation id = ResourceLocationArgument.getId(s, "researchId");
                     boolean complete = BoolArgumentType.getBool(s, "complete");
+                    boolean old = ResearchData.isResearchComplete(player.level(), player.getUUID(), id);
+                    if (old == complete)
+                        return Command.SINGLE_SUCCESS;
                     ResearchData.setResearchComplete(player.level(), player.getUUID(), id, complete);
                     PlayerResearchData data = ResearchData.getPlayerData(player.level(), player.getUUID());
                     if (data != null) {

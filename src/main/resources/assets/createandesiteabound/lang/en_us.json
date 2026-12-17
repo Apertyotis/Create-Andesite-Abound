@@ -125,7 +125,7 @@
   "caa.research.ui.state.in_progress": "In progress",
   "caa.research.ui.state.available": "Available",
   "caa.research.ui.state.locked": "Locked",
-  "caa.research.jei.requirement": "Required Technology: ",
+  "caa.research.ui.requirement": "Required Technology: ",
 
   "caa.message.spawnlist":"§e[Reality Stable Anchor] Current special spawn settings are as follows: ",
   "caa.message.spawnlist.none":"§a[Reality Stable Anchor] Has not spawn settings!",
