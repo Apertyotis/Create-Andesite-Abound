@@ -4,6 +4,7 @@ import com.simibubi.create.content.processing.recipe.ProcessingRecipeSerializer;
 import net.apertyotis.createandesiteabound.content.burner.LiquidBurningRecipeSerializer;
 import net.apertyotis.createandesiteabound.content.lid.PotCookingRecipe;
 import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipeSerializer;
+import net.apertyotis.createandesiteabound.content.transform.TransformingRecipeSerializer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -22,7 +23,8 @@ import static net.apertyotis.createandesiteabound.CreateAndesiteAbound.MOD_ID;
 public enum AllRecipeTypes {
     LIQUID_BURNING(LiquidBurningRecipeSerializer::new),
     MELTING(() -> new ProcessingRecipeSerializer<>(PotCookingRecipe::new)),
-    RESEARCH(ResearchRecipeSerializer::new);
+    RESEARCH(ResearchRecipeSerializer::new),
+    TRANSFORMING(TransformingRecipeSerializer::new);
 
     private final ResourceLocation id;
     private final RegistryObject<RecipeSerializer<?>> serializer;

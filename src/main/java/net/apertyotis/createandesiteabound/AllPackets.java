@@ -5,6 +5,7 @@ import net.apertyotis.createandesiteabound.content.research.network.RequestResea
 import net.apertyotis.createandesiteabound.content.research.network.ResearchQueueAddPacket;
 import net.apertyotis.createandesiteabound.content.research.network.ResearchQueueRemovePacket;
 import net.apertyotis.createandesiteabound.content.research.network.SyncResearchDataPacket;
+import net.apertyotis.createandesiteabound.content.transform.TransformingPacket;
 import net.apertyotis.createandesiteabound.content.wrench.filtering.EasyFilteringPacket;
 import net.apertyotis.createandesiteabound.content.hachimiGlue.HachimiGlueModificationPacket;
 import net.apertyotis.createandesiteabound.foundation.GhostSupplyPacket;
@@ -40,6 +41,7 @@ public enum AllPackets {
     REQUEST_RESEARCH_DATA(RequestResearchDataPacket.class, RequestResearchDataPacket::new, PLAY_TO_SERVER),
     RESEARCH_QUEUE_ADD(ResearchQueueAddPacket.class, ResearchQueueAddPacket::new, PLAY_TO_SERVER),
     RESEARCH_QUEUE_REMOVE(ResearchQueueRemovePacket.class, ResearchQueueRemovePacket::new, PLAY_TO_SERVER),
+    TRANSFORMING(TransformingPacket.class, TransformingPacket::new, PLAY_TO_SERVER),
 
     SYNC_RESEARCH_DATA(SyncResearchDataPacket.class, SyncResearchDataPacket::new, PLAY_TO_CLIENT);
 

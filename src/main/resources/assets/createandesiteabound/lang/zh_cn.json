@@ -90,6 +90,9 @@
 
   "caa.keybind.category": "机械动力：安山林立",
   "caa.keybind.open_note": "打开便签",
+  "caa.keybind.open_research": "打开研究菜单",
+  "caa.keybind.transform_menu": "打开转化菜单",
+
   "caa.note.hold_open": "按住 [%s] 打开便签",
   "caa.note.hint_1": "左/右键: 打开/返回",
   "caa.note.hint_2": "(Ctrl+)滚轮: 翻页",
@@ -97,7 +100,8 @@
   "caa.research.complete": "[%s] 研究完成！",
   "caa.research.researching": "正在研究:",
 
-  "caa.keybind.open_research": "打开研究",
+  "caa.transform.ui.restore": "还原",
+
   "caa.research.ui.title": "研究",
   "caa.research.ui.queue": "研究队列",
   "caa.research.ui.tree": "科技树",

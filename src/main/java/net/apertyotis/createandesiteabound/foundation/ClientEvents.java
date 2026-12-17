@@ -17,6 +17,7 @@ import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.ChecklistTooltipComponent;
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.SimpleWrapperItem;
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.SimpleWrapperTooltipHandler;
+import net.apertyotis.createandesiteabound.content.transform.TransformingRecipeManager;
 import net.apertyotis.createandesiteabound.content.wrench.filtering.EasyFilteringHandlerClient;
 import net.apertyotis.createandesiteabound.content.hachimiGlue.HachimiGlueHandler;
 import net.apertyotis.createandesiteabound.content.fluids.vessel.FluidVesselClickHandler;
@@ -177,6 +178,7 @@ public class ClientEvents {
 
     @SubscribeEvent
     public static void onRecipeUpdated(RecipesUpdatedEvent event) {
+        TransformingRecipeManager.CLIENT_INSTANCE.setDirty();
         TechTreeManager.CLIENT_INSTANCE.setDirty();
         TechTreeLayout.setDirty();
         LiquidBurningSuperHeat.onReload();

@@ -104,6 +104,9 @@
 
   "caa.keybind.category": "Create: Andesite Abound",
   "caa.keybind.open_note": "Open Notes",
+  "caa.keybind.open_research": "Open Research Menu",
+  "caa.keybind.transform_menu": "Open Transform Menu",
+
   "caa.note.hold_open": "Hold [%s] to Open Notes",
   "caa.note.hint_1": "L/R Click: Open/Back",
   "caa.note.hint_2": "(Ctrl+)Scroll: Page",
@@ -111,7 +114,8 @@
   "caa.research.complete": "Research [%s] completed!",
   "caa.research.researching": "Researching:",
 
-  "caa.keybind.open_research": "Open Research",
+  "caa.transform.ui.restore": "Restore",
+
   "caa.research.ui.title": "Research",
   "caa.research.ui.queue": "Research queue",
   "caa.research.ui.tree": "Technology tree",
