@@ -8,6 +8,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -21,7 +22,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
-public class ResearchRecipe implements Recipe<ResearchRecipeWrapper> {
+public class ResearchRecipe implements Recipe<Container> {
 
     public ResourceLocation id;
     public boolean special;
@@ -70,12 +71,12 @@ public class ResearchRecipe implements Recipe<ResearchRecipeWrapper> {
     }
 
     @Override
-    public boolean matches(ResearchRecipeWrapper wrapper, Level level) {
+    public boolean matches(Container wrapper, Level level) {
         return false;
     }
 
     @Override
-    public ItemStack assemble(ResearchRecipeWrapper wrapper, RegistryAccess registry) {
+    public ItemStack assemble(Container wrapper, RegistryAccess registry) {
         return ItemStack.EMPTY;
     }
 
