@@ -36,6 +36,7 @@ public class PotLidBlockEntity extends BasinOperatingBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
         behaviours.add(new OwnerBehaviour(this));
     }
 

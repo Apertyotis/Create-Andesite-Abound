@@ -7,15 +7,21 @@ import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 public class PotLidBlock extends Block implements IBE<PotLidBlockEntity>, IWrenchable {
+
+    public static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 3, 16);
 
     public PotLidBlock(Properties pProperties) {
         super(pProperties);
@@ -37,4 +43,12 @@ public class PotLidBlock extends Block implements IBE<PotLidBlockEntity>, IWrenc
         super.setPlacedBy(level, pos, state, placer, stack);
         OwnerBehaviour.setPlacedBy(level, pos, placer);
     }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    @ParametersAreNonnullByDefault
+    public @NotNull VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
+    }
+
 }

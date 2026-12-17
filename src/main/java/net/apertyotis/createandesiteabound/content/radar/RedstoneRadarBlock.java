@@ -36,6 +36,8 @@ import org.jetbrains.annotations.NotNull;
 @SuppressWarnings({"deprecation", "NullableProblems"})
 public class RedstoneRadarBlock extends Block implements IBE<RedstoneRadarBlockEntity>, IWrenchable {
 
+    public static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 11, 15);
+
     public static final BooleanProperty NORTH = PipeBlock.NORTH;
     public static final BooleanProperty EAST = PipeBlock.EAST;
     public static final BooleanProperty SOUTH = PipeBlock.SOUTH;
@@ -69,7 +71,7 @@ public class RedstoneRadarBlock extends Block implements IBE<RedstoneRadarBlockE
 
     @Override
     public @NotNull VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
-        return Block.box(1, 0, 1, 15, 11, 15);
+        return SHAPE;
     }
 
     @Override

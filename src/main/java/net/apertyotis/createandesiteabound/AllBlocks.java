@@ -76,7 +76,7 @@ public class AllBlocks {
     public static final BlockEntry<PotLidBlock> LID = REGISTRATE
         .block("lid", PotLidBlock::new)
         .initialProperties(SharedProperties::softMetal)
-        .properties(BlockBehaviour.Properties::noOcclusion)
+        .properties(p -> p.noOcclusion().sound(SoundType.NETHERITE_BLOCK))
         .addLayer(() -> RenderType::cutoutMipped)
         .simpleItem()
         .register();
