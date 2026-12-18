@@ -210,13 +210,8 @@ public class TransformingScreen extends Screen {
             248 - PANEL_W + PAD_W, 166 - bgH + PAD_H,
             PANEL_W - PAD_W, bgH - PAD_H, 256, 256);
 
-        if (currentTab != 0 && currentTab == tabs.size() - 1) {
-            graphics.blit(TABS, panelX + currentTab * TAB_W, panelY,
-                (MAX_TABS - 1) * TAB_W, TAB_H, TAB_W, TAB_H, 256, 256);
-        } else {
-            graphics.blit(TABS, panelX + currentTab * TAB_W, panelY,
-                currentTab * TAB_W, TAB_H, TAB_W, TAB_H, 256, 256);
-        }
+        graphics.blit(TABS, panelX + currentTab * TAB_W, panelY,
+            currentTab * TAB_W, TAB_H, TAB_W, TAB_H, 256, 256);
     }
 
     @Override
@@ -287,7 +282,7 @@ public class TransformingScreen extends Screen {
 
         AllGuiTextures.TOOLBELT_SLOT.render(graphics, reverseX, reverseY);
         if (shouldReverseAll)
-            AllIcons.I_TOOLBOX.render(graphics, reverseX + 2, reverseY + 2);
+            AllIcons.I_TOOLBOX.render(graphics, reverseX + 3, reverseY + 3);
         else
             AllIcons.I_FLIP.render(graphics, reverseX + 3, reverseY + 3);
 

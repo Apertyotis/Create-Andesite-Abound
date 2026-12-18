@@ -107,7 +107,7 @@ public class SimpleWrapperTooltipHandler {
         return true;
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void addToTooltip(ItemTooltipEvent event) {
         if (!active || Minecraft.getInstance().screen == null)
             return;

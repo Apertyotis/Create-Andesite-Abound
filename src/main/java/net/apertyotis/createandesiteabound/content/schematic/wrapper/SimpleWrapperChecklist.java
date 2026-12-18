@@ -11,6 +11,9 @@ import com.simibubi.create.content.schematics.requirement.ItemRequirement.Strict
 import net.apertyotis.createandesiteabound.compat.Mods;
 import net.apertyotis.createandesiteabound.compat.beyonddimensions.BeyondDimensions;
 import net.apertyotis.createandesiteabound.compat.sophisticatedbackpacks.Backpacks;
+import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
+import net.apertyotis.createandesiteabound.content.transform.TransformingRecipe;
+import net.apertyotis.createandesiteabound.content.transform.TransformingRecipeManager;
 import net.apertyotis.createandesiteabound.mixin.create.schematics.SchematicPrinterAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -226,6 +229,9 @@ public class SimpleWrapperChecklist {
     public ConsumeResult countAndConsumeItem(Player player, ItemStack stack) {
         ItemStack copy = stack.copy();
         List<ItemStack> overflowing = new ArrayList<>();
+        if (transformAndConsumeItem(player, copy)) {
+            return new ConsumeResult(true, copy, overflowing);
+        }
         ConsumeResult result = damageItem(true, copy, player);
         boolean changed = result.changed;
         if (result.changed) {
@@ -294,6 +300,34 @@ public class SimpleWrapperChecklist {
                 completeItemEntries++;
         }
         return true;
+    }
+
+    private boolean transformAndConsumeItem(Player player, ItemStack stack) {
+        if (stack.isEmpty())
+            return false;
+        List<TransformingRecipe> recipes = TransformingRecipeManager.getRecipes(player.level(), stack.getItem());
+        if (recipes.isEmpty())
+            return false;
+        boolean changed = false;
+        for (var entry: itemMap.entrySet()) {
+            if (entry.getKey().type != ItemUseType.CONSUME || entry.getValue().isComplete())
+                continue;
+            TransformingRecipe recipe = TransformingRecipeManager.getRecipe(player.level(), entry.getKey().item);
+            if (recipe == null || recipe.from != stack.getItem()
+                || !ResearchData.canExecuteRecipe(player.level(), player.getUUID(), recipe.id))
+                continue;
+
+            int cost = Math.min(entry.getValue().total - entry.getValue().count, stack.getCount());
+            stack.shrink(cost);
+            entry.getValue().count += cost;
+            currentAmount += cost;
+            if (entry.getValue().isComplete())
+                completeItemEntries++;
+            changed = true;
+            if (stack.isEmpty())
+                break;
+        }
+        return changed;
     }
 
     public ConsumeResult drainItem(ItemStack stack) {

@@ -17,6 +17,7 @@ import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.ChecklistTooltipComponent;
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.SimpleWrapperItem;
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.SimpleWrapperTooltipHandler;
+import net.apertyotis.createandesiteabound.content.transform.TransformingClientHandler;
 import net.apertyotis.createandesiteabound.content.transform.TransformingRecipeManager;
 import net.apertyotis.createandesiteabound.content.wrench.filtering.EasyFilteringHandlerClient;
 import net.apertyotis.createandesiteabound.content.hachimiGlue.HachimiGlueHandler;
@@ -124,6 +125,7 @@ public class ClientEvents {
         if (SimpleSchematicHandler.SIMPLE_SCHEMATIC_HANDLER.onMouseInput(button, pressed) ||
             SimplePackerHandler.SIMPLE_PACKER_HANDLER.onMouseInput(button, pressed) ||
             FluidVesselClickHandler.onMiddleClick(button, pressed) ||
+            TransformingClientHandler.onMiddleClick(button, pressed) ||
             QuickPickupClientHandler.onMouseInput(button, pressed)
         ) {
             event.setCanceled(true);
