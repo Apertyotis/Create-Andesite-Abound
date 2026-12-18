@@ -100,7 +100,8 @@
   "caa.research.complete": "[%s] 研究完成！",
   "caa.research.researching": "正在研究:",
 
-  "caa.transform.ui.restore": "还原",
+  "caa.transform.ui.restore": "还原手中物品",
+  "caa.transform.ui.restore_all": "还原所有同类物品",
 
   "caa.research.ui.title": "研究",
   "caa.research.ui.queue": "研究队列",

@@ -114,7 +114,8 @@
   "caa.research.complete": "Research [%s] completed!",
   "caa.research.researching": "Researching:",
 
-  "caa.transform.ui.restore": "Restore",
+  "caa.transform.ui.restore": "Restore Held Item",
+  "caa.transform.ui.restore_all": "Restore All Items Of The Same Type",
 
   "caa.research.ui.title": "Research",
   "caa.research.ui.queue": "Research queue",

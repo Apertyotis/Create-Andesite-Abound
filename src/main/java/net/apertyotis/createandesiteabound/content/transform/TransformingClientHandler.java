@@ -2,38 +2,55 @@ package net.apertyotis.createandesiteabound.content.transform;
 
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 
-import java.util.List;
+import java.util.*;
 
 public class TransformingClientHandler {
+
+    private static TransformingScreen.TabEntry createTab(Level level, UUID player, int slot, Item item) {
+        if (item == Items.AIR)
+            return null;
+        List<TransformingRecipe> recipes = TransformingRecipeManager.getRecipes(level, item);
+        if (!recipes.isEmpty()) {
+            return new TransformingScreen.TabEntry(item, item, slot);
+        } else {
+            TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, item);
+            if (recipe != null && ResearchData.canExecuteRecipe(level, player, recipe.id)) {
+                return new TransformingScreen.TabEntry(recipe.from, item, slot);
+            }
+        }
+        return null;
+    }
 
     public static void openMenu() {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
-        if (mc.level == null || player == null || mc.screen != null)
+        Level level = mc.level;
+        if (level == null || player == null || mc.screen != null)
             return;
 
-        Item held = player.getMainHandItem().getItem();
-        if (held == Items.AIR)
-            return;
+        Inventory inventory = player.getInventory();
+        List<TransformingScreen.TabEntry> tabs = new ArrayList<>();
+        Set<Item> added = new HashSet<>();
 
-        int slot = player.getInventory().selected;
-        List<TransformingRecipe> fromRecipes = TransformingRecipeManager.getRecipes(mc.level, held);
-        if (!fromRecipes.isEmpty()) {
-            mc.setScreen(new TransformingScreen(fromRecipes, null, held, slot));
-            return;
+        for (int i = 0; i < 36; i++) {
+            TransformingScreen.TabEntry entry = createTab(level, player.getUUID(), i, inventory.getItem(i).getItem());
+            if (entry != null && added.add(entry.from)) {
+                if (i == inventory.selected)
+                    tabs.add(0, entry);
+                else
+                    tabs.add(entry);
+            }
+            if (tabs.size() >= TransformingScreen.MAX_TABS)
+                break;
         }
 
-        TransformingRecipe reverseRecipe = TransformingRecipeManager.getRecipe(mc.level, held);
-        if (reverseRecipe == null || !ResearchData.canExecuteRecipe(mc.level, player.getUUID(), reverseRecipe.id))
-            return;
-
-        List<TransformingRecipe> mainRecipes = TransformingRecipeManager.getRecipes(mc.level, reverseRecipe.from);
-        if (mainRecipes.isEmpty())
-            return;
-        mc.setScreen(new TransformingScreen(mainRecipes, reverseRecipe, held, slot));
+        if (!tabs.isEmpty())
+            mc.setScreen(new TransformingScreen(tabs));
     }
 }

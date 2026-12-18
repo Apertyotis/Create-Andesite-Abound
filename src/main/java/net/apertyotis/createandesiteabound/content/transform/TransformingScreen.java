@@ -8,12 +8,14 @@ import net.apertyotis.createandesiteabound.AllPackets;
 import net.apertyotis.createandesiteabound.content.research.client.Util;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -27,86 +29,114 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+@SuppressWarnings("removal")
 public class TransformingScreen extends Screen {
 
-    @SuppressWarnings("removal")
     private static final ResourceLocation INVENTORY = new ResourceLocation("minecraft:textures/gui/container/inventory.png");
+    private static final ResourceLocation BACKGROUND = new ResourceLocation("minecraft:textures/gui/demo_background.png");
+    private static final ResourceLocation TABS = new ResourceLocation("minecraft:textures/gui/container/creative_inventor/tabs.png");
 
+    public static final int MAX_TABS = 7;
     private static final int COLS = 9;
     private static final int CELL = 18;
-    private static final int PAD = 6;
+    private static final int PAD_W = 10;
+    private static final int PAD_H = 6;
     private static final int MAX_ROWS = 4;
+    private static final int TAB_W = 26;
+    private static final int TAB_H = 32;
+    private static final int TAB_BOTTOM_MARGIN = -4;
     private static final int GRID_W = COLS * CELL;
-    private static final int PANEL_W = GRID_W + PAD * 2;
     private static final int PAGER_H = 14;
+    private static final int PANEL_W = GRID_W + PAD_W * 2;
+    private static final int PANEL_H = TAB_H + TAB_BOTTOM_MARGIN + MAX_ROWS * CELL + PAD_H + PAGER_H;
     private static final int REVERSE_BTN = 20;
     private static final int REVERSE_GAP = 4;
 
-    private record Entry(Item item, boolean selectable, TransformingRecipe recipe) {}
+    private final List<TabEntry> tabs;
+    private int currentTab;
 
-    private final int hotbarSlot;
-    private final TransformingRecipe reverseRecipe;
-    private final List<List<Entry>> rows = new ArrayList<>();
-
-    private final int pageCount;
     private boolean paging;
-    private int page;
 
-    private int panelH;
     private int panelX;
+    private int panelY;
     private int gridX;
     private int gridY;
-    private int shownRows;
     private int reverseX;
     private int reverseY;
     private int pagerX;
     private int pagerY;
 
-    private @Nullable Entry hoveredEntry;
+    private @Nullable TransformingScreen.Slot hoveredSlot;
     private boolean hoveringReverse;
+    private boolean shouldReverseAll;
 
-    public TransformingScreen(
-        List<TransformingRecipe> mainRecipes,
-        @Nullable TransformingRecipe reverseRecipe, Item heldItem, int hotbarSlot
-    ) {
+    private record Slot(Item item, boolean selectable, TransformingRecipe recipe, ItemStack icon) {}
+
+    public static class TabEntry {
+        Item from;
+        Item inSlot;
+        int slot;
+        private final ItemStack icon;
+        private final List<List<Slot>> rows = new ArrayList<>();
+        private int pageCount;
+        private int page;
+        @Nullable TransformingRecipe reverseRecipe;
+        TabEntry(Item from, Item inSlot, int slot) {
+            this.from = from;
+            this.inSlot = inSlot;
+            this.slot = slot;
+            icon = new ItemStack(from);
+        }
+    }
+
+    public TransformingScreen(List<TabEntry> tabs) {
         super(Component.empty());
-        this.hotbarSlot = hotbarSlot;
-        this.reverseRecipe = reverseRecipe;
 
+        this.tabs = tabs;
+        this.currentTab = 0;
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
-        UUID playerId = mc.player == null ? null : mc.player.getUUID();
+        Player player = mc.player;
+        UUID playerId = player == null ? null : player.getUUID();
 
-        Map<String, List<Entry>> groups = new LinkedHashMap<>();
-        List<Entry> lockedGroup = new ArrayList<>();
-        for (TransformingRecipe recipe: mainRecipes) {
-            boolean unlocked = ResearchData.canExecuteRecipe(level, playerId, recipe.id);
-            List<Entry> group = unlocked ? groups.computeIfAbsent(recipe.groupName, k -> new ArrayList<>()) : lockedGroup;
-            for (Item item: recipe.to) {
-                if (item != Items.AIR)
-                    group.add(new Entry(item, unlocked, recipe));
-            }
-        }
-
-        for (List<Entry> group: groups.values()) {
-            for (int i = 0; i < group.size(); i += COLS)
-                rows.add(new ArrayList<>(group.subList(i, Math.min(group.size(), i + COLS))));
-        }
-        for (int i = 0; i < lockedGroup.size(); i += COLS)
-            rows.add(new ArrayList<>(lockedGroup.subList(i, Math.min(lockedGroup.size(), i + COLS))));
-        pageCount = Math.max(1, (rows.size() - 1) / MAX_ROWS + 1);
-
-        int startPage = 0;
-        outer:
-        for (int r = 0; r < rows.size(); r++) {
-            for (Entry entry : rows.get(r)) {
-                if (entry.item == heldItem) {
-                    startPage = r / MAX_ROWS;
-                    break outer;
+        for (TabEntry tab: tabs) {
+            List<TransformingRecipe> mainRecipes = TransformingRecipeManager.getRecipes(level, tab.from);
+            Map<String, List<Slot>> groups = new LinkedHashMap<>();
+            List<Slot> lockedGroup = new ArrayList<>();
+            for (TransformingRecipe recipe : mainRecipes) {
+                boolean unlocked = ResearchData.canExecuteRecipe(level, playerId, recipe.id);
+                List<Slot> group = unlocked ? groups.computeIfAbsent(recipe.groupName, k -> new ArrayList<>()) : lockedGroup;
+                for (Item item : recipe.to) {
+                    if (item != Items.AIR)
+                        group.add(new Slot(item, unlocked, recipe, new ItemStack(item)));
                 }
             }
+
+            for (List<Slot> group : groups.values()) {
+                for (int i = 0; i < group.size(); i += COLS)
+                    tab.rows.add(new ArrayList<>(group.subList(i, Math.min(group.size(), i + COLS))));
+            }
+            for (int i = 0; i < lockedGroup.size(); i += COLS)
+                tab.rows.add(new ArrayList<>(lockedGroup.subList(i, Math.min(lockedGroup.size(), i + COLS))));
+            tab.pageCount = Math.max(1, (tab.rows.size() - 1) / MAX_ROWS + 1);
+
+            if (tab.from == tab.inSlot) {
+                tab.page = 0;
+            } else {
+                tab.reverseRecipe = TransformingRecipeManager.getRecipe(level, tab.inSlot);
+                int startPage = 0;
+                Outer:
+                for (int r = 0; r < tab.rows.size(); r++) {
+                    for (Slot slot : tab.rows.get(r)) {
+                        if (slot.item == tab.inSlot) {
+                            startPage = r / MAX_ROWS;
+                            break Outer;
+                        }
+                    }
+                }
+                tab.page = Mth.clamp(startPage, 0, tab.pageCount - 1);
+            }
         }
-        page = Mth.clamp(startPage, 0, pageCount - 1);
     }
 
     @Override
@@ -120,20 +150,59 @@ public class TransformingScreen extends Screen {
     }
 
     private void layout() {
-        shownRows = Mth.clamp(rows.size(), 1, MAX_ROWS);
-        paging = rows.size() > MAX_ROWS;
-        panelH = PAD * 2 + shownRows * CELL + (paging ? PAGER_H : 0);
+        paging = tabs.get(currentTab).rows.size() > MAX_ROWS;
 
         panelX = (width - PANEL_W) / 2;
-        int panelY = (height - panelH) / 2;
-        gridX = panelX + PAD;
-        gridY = panelY + PAD;
+        panelY = (height - PANEL_H) / 2;
+
+        gridX = panelX + PAD_W;
+        gridY = panelY + TAB_H + TAB_BOTTOM_MARGIN + PAD_H;
 
         reverseX = panelX + PANEL_W + REVERSE_GAP;
         reverseY = gridY - (REVERSE_BTN - CELL) / 2;
 
-        pagerX = panelX + PANEL_W - PAD;
-        pagerY = panelY + panelH - PAD - PAGER_H + (PAGER_H - font.lineHeight) / 2;
+        pagerX = panelX + PANEL_W - PAD_W;
+        pagerY = panelY + PANEL_H - PAGER_H + (PAGER_H - font.lineHeight) / 2;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+
+        Player player = Minecraft.getInstance().player;
+        shouldReverseAll = player == null || player.getMainHandItem().getItem() != tabs.get(currentTab).inSlot;
+    }
+
+    @Override
+    public void renderBackground(@NotNull GuiGraphics graphics) {
+        graphics.fillGradient(0, 0, width, height, 0x50101010, 0x50101010);
+
+        for (int  i = 0; i < tabs.size(); i++) {
+            if (i == currentTab)
+                continue;
+            graphics.blit(TABS, panelX + i * TAB_W, panelY,
+                0, 0, TAB_W, TAB_H, 256, 256);
+        }
+
+        // demo_background is 248 * 166
+        int bgH = PANEL_H - TAB_H - TAB_BOTTOM_MARGIN;
+        graphics.blit(BACKGROUND, panelX, panelY + TAB_H + TAB_BOTTOM_MARGIN,
+            0, 0, PAD_W, PAD_H, 256, 256);
+        graphics.blit(BACKGROUND, panelX + PAD_W, panelY + TAB_H + TAB_BOTTOM_MARGIN,
+            248 - PANEL_W + PAD_W, 0, PANEL_W - PAD_W, PAD_H, 256, 256);
+        graphics.blit(BACKGROUND, panelX, panelY + TAB_H + TAB_BOTTOM_MARGIN + PAD_H,
+            0, 166 - bgH + PAD_H, PAD_W, bgH - PAD_H, 256, 256);
+        graphics.blit(BACKGROUND, panelX + PAD_W, panelY + TAB_H + TAB_BOTTOM_MARGIN + PAD_H,
+            248 - PANEL_W + PAD_W, 166 - bgH + PAD_H,
+            PANEL_W - PAD_W, bgH - PAD_H, 256, 256);
+
+        if (currentTab != 0 && currentTab == tabs.size() - 1) {
+            graphics.blit(TABS, panelX + currentTab * TAB_W, panelY,
+                (MAX_TABS - 1) * TAB_W, TAB_H, TAB_W, TAB_H, 256, 256);
+        } else {
+            graphics.blit(TABS, panelX + currentTab * TAB_W, panelY,
+                currentTab * TAB_W, TAB_H, TAB_W, TAB_H, 256, 256);
+        }
     }
 
     @Override
@@ -141,42 +210,45 @@ public class TransformingScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
 
         layout();
-        hoveredEntry = null;
+        renderBackground(graphics);
+
+        hoveredSlot = null;
         hoveringReverse = false;
 
-        graphics.fillGradient(0, 0, width, height, 0x50101010, 0x50101010);
+        for (int i = 0; i < tabs.size(); i++) {
+            graphics.renderItem(tabs.get(i).icon, panelX + i * TAB_W + 5, panelY + 7);
+        }
 
         // Grid
-        int startRow = page * MAX_ROWS;
-        for (int i = 0; i < shownRows; i++) {
+        TabEntry tab = tabs.get(currentTab);
+        int startRow = tab.page * MAX_ROWS;
+        for (int i = 0; i < MAX_ROWS; i++) {
             int rowIndex = startRow + i;
-            if (rowIndex >= rows.size())
+            if (rowIndex >= tab.rows.size())
                 break;
-            List<Entry> row = rows.get(rowIndex);
+            List<Slot> row = tab.rows.get(rowIndex);
             graphics.blit(INVENTORY, gridX, gridY + i * CELL, row.size() * CELL, CELL,
                 7, 141, row.size() * CELL, CELL, 256, 256);
             for (int col = 0; col < row.size(); col++) {
-                Entry entry = row.get(col);
+                Slot slot = row.get(col);
                 int x = gridX + col * CELL;
                 int y = gridY + i * CELL;
-                drawSlot(graphics, entry, x, y, inSlot(mouseX, mouseY, x, y));
+                drawSlot(graphics, slot, x, y, inSlot(mouseX, mouseY, x, y));
                 if (inSlot(mouseX, mouseY, x, y))
-                    hoveredEntry = entry;
+                    hoveredSlot = slot;
             }
         }
 
         // Page
         if (paging) {
-            String pageText = (page + 1) + "/" + pageCount;
+            String pageText = (tab.page + 1) + "/" + tab.pageCount;
             graphics.drawString(font, pageText, pagerX - font.width(pageText), pagerY, 0xFFB5B5B5);
         }
 
         // Reverse button
-        if (reverseRecipe != null) {
-            boolean hovered = mouseX > panelX + PANEL_W;
-            drawReverseButton(graphics, hovered);
-            if (hovered)
-                hoveringReverse = true;
+        if (tab.reverseRecipe != null) {
+            hoveringReverse = mouseX > panelX + PANEL_W;
+            drawReverseButton(graphics);
         }
 
         drawTooltips(graphics);
@@ -186,37 +258,41 @@ public class TransformingScreen extends Screen {
         return mx >= x && mx < x + CELL && my >= y && my < y + CELL;
     }
 
-    private void drawSlot(GuiGraphics graphics, Entry entry, int x, int y, boolean hovered) {
-        graphics.renderItem(new ItemStack(entry.item), x + 1, y + 1);
-        if (!entry.selectable) {
+    private void drawSlot(GuiGraphics graphics, Slot slot, int x, int y, boolean hovered) {
+        graphics.renderItem(slot.icon, x + 1, y + 1);
+        if (!slot.selectable) {
             graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, 200, 0x668A1A1A);
         } else if (hovered) {
             graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, 200, 0x40FFFFFF);
         }
     }
 
-    private void drawReverseButton(GuiGraphics graphics, boolean hovered) {
-        if (reverseRecipe == null)
+    private void drawReverseButton(GuiGraphics graphics) {
+        if (tabs.get(currentTab).reverseRecipe == null)
             return;
 
         AllGuiTextures.TOOLBELT_SLOT.render(graphics, reverseX, reverseY);
-        AllIcons.I_FLIP.render(graphics, reverseX + 3, reverseY + 3);
-        if (hovered) {
+        if (shouldReverseAll)
+            AllIcons.I_TOOLBOX.render(graphics, reverseX + 3, reverseY + 3);
+        else
+            AllIcons.I_FLIP.render(graphics, reverseX + 3, reverseY + 3);
+
+        if (hoveringReverse)
             AllGuiTextures.TOOLBELT_SLOT_HIGHLIGHT.render(graphics, reverseX - 1, reverseY - 1);
-        }
     }
 
     private void drawTooltips(GuiGraphics graphics) {
         PoseStack pose = graphics.pose();
         pose.pushPose();
-        pose.translate((float) width / 2, gridY + panelH, 0);
-        if (hoveredEntry != null) {
-            Component name = hoveredEntry.item.getDescription();
+        pose.translate((float) width / 2, panelY + PANEL_H, 0);
+        if (hoveredSlot != null) {
+            Component name = hoveredSlot.item.getDescription();
             int l = font.width(name);
             graphics.drawString(font, name, Math.round(-l / 2f), 0, 0xFFFFFF, false);
-            if (!hoveredEntry.selectable) {
+            if (!hoveredSlot.selectable) {
                 Component locked = Component
-                    .translatable("caa.research.ui.requirement", Util.getTitle(hoveredEntry.recipe.id))
+                    .translatable("caa.research.ui.requirement")
+                    .append(Util.getTitle(hoveredSlot.recipe.id))
                     .withStyle(ChatFormatting.RED);
                 l = font.width(locked);
                 graphics.drawString(font, locked, Math.round(-l / 2f), font.lineHeight, 0xFFFFFF, false);
@@ -224,8 +300,10 @@ public class TransformingScreen extends Screen {
             return;
         }
 
-        if (hoveringReverse && reverseRecipe != null) {
-            Component restore = Component.translatable("caa.transform.ui.restore");
+        if (hoveringReverse && tabs.get(currentTab).reverseRecipe != null) {
+            Component restore = Component
+                .translatable(shouldReverseAll ? "caa.transform.ui.restore_all" : "caa.transform.ui.restore")
+                .withStyle(ChatFormatting.YELLOW);
             int l = font.width(restore);
             graphics.drawString(font, restore, Math.round(-l / 2f), 0, 0xFFFFFF, false);
         }
@@ -237,31 +315,41 @@ public class TransformingScreen extends Screen {
         if (button != 0)
             return super.mouseClicked(mouseX, mouseY, button);
         layout();
+        TabEntry tab = tabs.get(currentTab);
 
-        if (reverseRecipe != null && mouseX > panelX + PANEL_W) {
-            Item from = reverseRecipe.from;
+        if (tab.reverseRecipe != null && mouseX > panelX + PANEL_W) {
+            AllPackets.getChannel().sendToServer(new TransformingPacket(
+                shouldReverseAll ? 36 : tab.slot, tab.reverseRecipe.from, true));
             onClose();
-            AllPackets.getChannel().sendToServer(new TransformingPacket(hotbarSlot, from, true));
             return true;
         }
 
-        Entry clicked = entryAt(mouseX, mouseY);
+        for (int i = 0; i < tabs.size(); i++) {
+            int x = panelX + i * TAB_W;
+            int y = panelY + 2;
+            if (mouseX > x && mouseX < x + TAB_W && mouseY > y && mouseY < y + TAB_W) {
+                currentTab = i;
+                return true;
+            }
+        }
+
+        Slot clicked = slotAt(mouseX, mouseY);
         if (clicked != null && clicked.selectable) {
-            Item target = clicked.item;
+            AllPackets.getChannel().sendToServer(new TransformingPacket(tab.slot, clicked.item, false));
             onClose();
-            AllPackets.getChannel().sendToServer(new TransformingPacket(hotbarSlot, target, false));
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    private @Nullable Entry entryAt(double mouseX, double mouseY) {
-        int startRow = page * MAX_ROWS;
-        for (int i = 0; i < shownRows; i++) {
+    private @Nullable Slot slotAt(double mouseX, double mouseY) {
+        TabEntry tab = tabs.get(currentTab);
+        int startRow = tab.page * MAX_ROWS;
+        for (int i = 0; i < MAX_ROWS; i++) {
             int rowIndex = startRow + i;
-            if (rowIndex >= rows.size())
+            if (rowIndex >= tab.rows.size())
                 break;
-            List<Entry> row = rows.get(rowIndex);
+            List<Slot> row = tab.rows.get(rowIndex);
             for (int col = 0; col < row.size(); col++) {
                 int x = gridX + col * CELL;
                 int y = gridY + i * CELL;
@@ -275,10 +363,11 @@ public class TransformingScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (paging) {
-            if (delta > 0 && page > 0)
-                page--;
-            else if (delta < 0 && page < pageCount - 1)
-                page++;
+            TabEntry tab = tabs.get(currentTab);
+            if (delta > 0 && tab.page > 0)
+                tab.page--;
+            else if (delta < 0 && tab.page < tab.pageCount - 1)
+                tab.page++;
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, delta);
@@ -291,6 +380,13 @@ public class TransformingScreen extends Screen {
         ) {
             onClose();
             return true;
+        }
+        KeyMapping[] hotbarBinds = Minecraft.getInstance().options.keyHotbarSlots;
+        for (int i = 0; i < hotbarBinds.length && i < MAX_TABS && i < tabs.size(); i++) {
+            if (hotbarBinds[i].matches(keyCode, scanCode)) {
+                currentTab = i;
+                return true;
+            }
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }

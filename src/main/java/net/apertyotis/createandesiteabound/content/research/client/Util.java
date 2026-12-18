@@ -17,6 +17,7 @@ import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchProgress;
 import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipe;
+import net.apertyotis.createandesiteabound.content.transform.TransformingRecipe;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.NonNullList;
@@ -25,6 +26,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.Level;
@@ -182,6 +184,10 @@ public class Util {
                 if (!fluidStack.isEmpty())
                     return Either.right(fluidStack);
             }
+            return null;
+        } else if (recipe instanceof TransformingRecipe transforming) {
+            if (transforming.from != null && transforming.from != Items.AIR)
+                return Either.left(new ItemStack(transforming.from));
             return null;
         }
         for (Ingredient ingredient : recipe.getIngredients()) {

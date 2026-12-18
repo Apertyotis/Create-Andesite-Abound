@@ -13,30 +13,32 @@ import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.ForgeRegistry;
 
+import java.util.UUID;
+
 public class TransformingPacket extends SimplePacketBase {
 
-    int hotbarSlot;
-    Item to;
+    int slot;
+    Item target;
     boolean reverse;
 
-    public TransformingPacket(int slot, Item to, boolean reverse) {
-        this.hotbarSlot = slot;
-        this.to = to;
+    public TransformingPacket(int slot, Item target, boolean reverse) {
+        this.slot = slot;
+        this.target = target;
         this.reverse = reverse;
     }
 
     @SuppressWarnings("UnstableApiUsage")
     public TransformingPacket(FriendlyByteBuf buffer) {
-        hotbarSlot = buffer.readByte();
-        to = ((ForgeRegistry<Item>) ForgeRegistries.ITEMS).getValue(buffer.readVarInt());
+        slot = buffer.readVarInt();
+        target = ((ForgeRegistry<Item>) ForgeRegistries.ITEMS).getValue(buffer.readVarInt());
         reverse = buffer.readBoolean();
     }
 
     @SuppressWarnings("UnstableApiUsage")
     @Override
     public void write(FriendlyByteBuf buffer) {
-        buffer.writeByte(hotbarSlot);
-        buffer.writeVarInt(((ForgeRegistry<Item>) ForgeRegistries.ITEMS).getID(to));
+        buffer.writeVarInt(slot);
+        buffer.writeVarInt(((ForgeRegistry<Item>) ForgeRegistries.ITEMS).getID(target));
         buffer.writeBoolean(reverse);
     }
 
@@ -44,33 +46,79 @@ public class TransformingPacket extends SimplePacketBase {
     public boolean handle(NetworkEvent.Context context) {
         context.enqueueWork(() -> {
             ServerPlayer player = context.getSender();
-            if (player == null)
-                return;
-            if (hotbarSlot < 0 || hotbarSlot >= 9 || to == null || to == Items.AIR)
-                return;
-            ItemStack selected = player.getInventory().getItem(hotbarSlot);
-            if (selected.getItem() == to)
+            if (player == null || target == null || target == Items.AIR)
                 return;
             Level level = player.level();
+            UUID uuid = player.getUUID();
             Inventory inventory = player.getInventory();
+            ItemStack heldItem = player.getMainHandItem();
 
-            if (reverse) {
-                TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, selected.getItem());
-                if (recipe != null && ResearchData.canExecuteRecipe(level, player.getUUID(), recipe.id)) {
-                    inventory.setItem(hotbarSlot, new ItemStack(recipe.from, selected.getCount()));
+            if (slot < 0 || slot >= 36) {
+                if (!reverse)
+                    return;
+                int total = 0;
+                for (int i = 0; i < 36; i++) {
+                    ItemStack inSlot = inventory.getItem(i);
+                    if (inSlot.isEmpty() || inSlot.getItem() == target)
+                        continue;
+                    TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, inSlot.getItem());
+                    if (recipe == null)
+                        continue;
+                    if (recipe.from == target && ResearchData.canExecuteRecipe(level, uuid, recipe.id)) {
+                        total += inSlot.getCount();
+                        inventory.setItem(i, ItemStack.EMPTY);
+                    }
+                }
+                heldItem = player.getMainHandItem();
+                boolean placedInHand = false;
+                while (total > 0) {
+                    ItemStack result = new ItemStack(target);
+                    int count = Math.max(total, result.getMaxStackSize());
+                    result.setCount(count);
+                    total -= count;
+                    if (placedInHand) {
+                        inventory.placeItemBackInInventory(result);
+                    } else {
+                        placedInHand = true;
+                        inventory.setItem(inventory.selected, result);
+                    }
+                }
+                if (!heldItem.isEmpty() && placedInHand) {
+                    inventory.placeItemBackInInventory(heldItem);
                 }
             } else {
-                TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, to);
-                if (recipe == null || !ResearchData.canExecuteRecipe(level, player.getUUID(), recipe.id))
+                ItemStack inSlot = inventory.getItem(slot);
+                if (inSlot.isEmpty() || inSlot.getItem() == target)
                     return;
-                if (recipe.from == selected.getItem()) {
-                    inventory.setItem(hotbarSlot, new ItemStack(to, selected.getCount()));
+                ItemStack result = null;
+                if (reverse) {
+                    TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, inSlot.getItem());
+                    if (recipe == null)
+                        return;
+                    if (recipe.from == target && ResearchData.canExecuteRecipe(level, uuid, recipe.id))
+                        result = new ItemStack(target, inSlot.getCount());
                 } else {
-                    TransformingRecipe recipe2 = TransformingRecipeManager.getRecipe(level, selected.getItem());
-                    if (recipe2 != null && recipe2.from == recipe.from
-                        && ResearchData.canExecuteRecipe(level, player.getUUID(), recipe2.id)) {
-                        inventory.setItem(hotbarSlot, new ItemStack(to, selected.getCount()));
+                    TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, target);
+                    if (recipe == null || !ResearchData.canExecuteRecipe(level, uuid, recipe.id))
+                        return;
+                    if (recipe.from == inSlot.getItem()) {
+                        result = new ItemStack(target, inSlot.getCount());
+                    } else {
+                        TransformingRecipe recipe2 = TransformingRecipeManager.getRecipe(level, inSlot.getItem());
+                        if (recipe2 != null && recipe2.from == recipe.from
+                            && ResearchData.canExecuteRecipe(level, uuid, recipe2.id)
+                        ) {
+                            result = new ItemStack(target, inSlot.getCount());
+                        }
                     }
+                }
+                if (result == null || result.isEmpty())
+                    return;
+                if (slot >= 9) {
+                    inventory.setItem(inventory.selected, result);
+                    inventory.setItem(slot, heldItem);
+                } else {
+                    inventory.setItem(slot, result);
                 }
             }
         });
