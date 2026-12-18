@@ -71,11 +71,11 @@ public class LiquidBurningRecipe implements Recipe<LiquidBurningRecipeWrapper> {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return AllRecipeTypes.LIQUID_BURNING.serializer();
+        return AllRecipeTypes.LIQUID_BURNING.getSerializer();
     }
 
     @Override
     public RecipeType<?> getType() {
-        return AllRecipeTypes.LIQUID_BURNING.type();
+        return AllRecipeTypes.LIQUID_BURNING.getType();
     }
 }

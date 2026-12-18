@@ -1,6 +1,7 @@
 package net.apertyotis.createandesiteabound;
 
 import com.simibubi.create.content.processing.recipe.ProcessingRecipeSerializer;
+import com.simibubi.create.foundation.recipe.IRecipeTypeInfo;
 import net.apertyotis.createandesiteabound.content.burner.LiquidBurningRecipeSerializer;
 import net.apertyotis.createandesiteabound.content.lid.PotCookingRecipe;
 import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipeSerializer;
@@ -20,7 +21,7 @@ import java.util.function.Supplier;
 import static net.apertyotis.createandesiteabound.CreateAndesiteAbound.MOD_ID;
 
 @SuppressWarnings("removal")
-public enum AllRecipeTypes {
+public enum AllRecipeTypes implements IRecipeTypeInfo {
     LIQUID_BURNING(LiquidBurningRecipeSerializer::new),
     MELTING(() -> new ProcessingRecipeSerializer<>(PotCookingRecipe::new)),
     RESEARCH(ResearchRecipeSerializer::new),
@@ -37,13 +38,20 @@ public enum AllRecipeTypes {
         serializer = Registers.SERIALIZER_REGISTER.register(name, factory);
     }
 
+    @Override
+    public ResourceLocation getId() {
+        return id;
+    }
+
     @SuppressWarnings("unchecked")
-    public <T extends RecipeSerializer<?>> T serializer() {
+    @Override
+    public <T extends RecipeSerializer<?>> T getSerializer() {
         return (T) serializer.get();
     }
 
     @SuppressWarnings("unchecked")
-    public <T extends RecipeType<?>> T type() {
+    @Override
+    public <T extends RecipeType<?>> T getType() {
         return (T) type.get();
     }
 

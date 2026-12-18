@@ -57,12 +57,12 @@ public class TransformingRecipe implements Recipe<Container> {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return AllRecipeTypes.TRANSFORMING.serializer();
+        return AllRecipeTypes.TRANSFORMING.getSerializer();
     }
 
     @Override
     public RecipeType<?> getType() {
-        return AllRecipeTypes.TRANSFORMING.type();
+        return AllRecipeTypes.TRANSFORMING.getType();
     }
 
 }

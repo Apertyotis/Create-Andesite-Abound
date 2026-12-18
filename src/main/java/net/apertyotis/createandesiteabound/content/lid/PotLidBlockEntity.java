@@ -81,7 +81,7 @@ public class PotLidBlockEntity extends BasinOperatingBlockEntity {
 
     @Override
     protected <C extends Container> boolean matchStaticFilters(Recipe<C> recipe) {
-        return recipe.getType() == AllRecipeTypes.MELTING.type();
+        return recipe.getType() == AllRecipeTypes.MELTING.getType();
     }
 
     @Override

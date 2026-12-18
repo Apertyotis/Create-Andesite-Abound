@@ -75,7 +75,7 @@ public class CAAJEI implements IModPlugin {
             .emptyBackground(177, 53)
             .itemIcon(AllBlocks.BLAZE_BURNER.get())
             .catalyst(AllBlocks.BLAZE_BURNER::get)
-            .addTypedRecipes(AllRecipeTypes.LIQUID_BURNING::type)
+            .addTypedRecipes(AllRecipeTypes.LIQUID_BURNING::getType)
             .build("liquid_burning", LiquidBurningCategory::new);
 
         builder(BasinRecipe.class)
@@ -83,7 +83,7 @@ public class CAAJEI implements IModPlugin {
             .doubleItemIcon(net.apertyotis.createandesiteabound.AllBlocks.LID.get(), AllBlocks.BASIN.get())
             .catalyst(net.apertyotis.createandesiteabound.AllBlocks.LID::get)
             .catalyst(AllBlocks.BASIN::get)
-            .addTypedRecipes(AllRecipeTypes.MELTING::type)
+            .addTypedRecipes(AllRecipeTypes.MELTING::getType)
             .build("melting", PotCookingCategory::new);
 
         builder(ConversionRecipe.class)

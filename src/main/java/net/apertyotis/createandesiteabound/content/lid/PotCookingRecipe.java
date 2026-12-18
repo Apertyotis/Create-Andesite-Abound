@@ -6,6 +6,6 @@ import net.apertyotis.createandesiteabound.AllRecipeTypes;
 
 public class PotCookingRecipe extends BasinRecipe {
     public PotCookingRecipe(ProcessingRecipeParams params) {
-        super(AllRecipeTypes.MELTING.type(), params);
+        super(AllRecipeTypes.MELTING, params);
     }
 }

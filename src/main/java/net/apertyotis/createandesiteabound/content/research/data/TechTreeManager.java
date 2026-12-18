@@ -56,7 +56,7 @@ public class TechTreeManager implements ResourceManagerReloadListener {
         research2node = new HashMap<>();
         recipe2research = new HashMap<>();
         List<ResearchRecipe> recipes = CallerContext.getWithContext(0,
-            () -> level.getRecipeManager().getAllRecipesFor(AllRecipeTypes.RESEARCH.type()));
+            () -> level.getRecipeManager().getAllRecipesFor(AllRecipeTypes.RESEARCH.getType()));
         for(ResearchRecipe recipe: recipes) {
             Node node = new Node();
             research2node.put(recipe.id, node);

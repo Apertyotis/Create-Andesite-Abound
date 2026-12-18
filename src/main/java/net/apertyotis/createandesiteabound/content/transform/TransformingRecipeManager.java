@@ -47,7 +47,7 @@ public class TransformingRecipeManager implements ResourceManagerReloadListener 
         dirty = false;
         from2recipes.clear();
         to2Recipe.clear();
-        List<TransformingRecipe> recipes = level.getRecipeManager().getAllRecipesFor(AllRecipeTypes.TRANSFORMING.type());
+        List<TransformingRecipe> recipes = level.getRecipeManager().getAllRecipesFor(AllRecipeTypes.TRANSFORMING.getType());
         for (TransformingRecipe recipe: recipes) {
             if (recipe.from != null && recipe.from != Items.AIR) {
                 from2recipes.computeIfAbsent(recipe.from, k -> new ArrayList<>())

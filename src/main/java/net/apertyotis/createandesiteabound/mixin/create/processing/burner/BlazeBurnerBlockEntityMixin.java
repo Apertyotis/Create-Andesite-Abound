@@ -92,7 +92,7 @@ public abstract class BlazeBurnerBlockEntityMixin extends SmartBlockEntity {
         if (level == null)
             return Optional.empty();
         LiquidBurningRecipeWrapper wrapper = new LiquidBurningRecipeWrapper((BlazeBurnerBlockEntity)(Object) this, fluid);
-        RecipeType<LiquidBurningRecipe> type = AllRecipeTypes.LIQUID_BURNING.type();
+        RecipeType<LiquidBurningRecipe> type = AllRecipeTypes.LIQUID_BURNING.getType();
         return level.getRecipeManager().getRecipeFor(type, wrapper, level);
     }
 

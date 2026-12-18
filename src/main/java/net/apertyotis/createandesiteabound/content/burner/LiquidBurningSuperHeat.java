@@ -14,7 +14,7 @@ public class LiquidBurningSuperHeat {
 
     private static List<ItemStack> getBuckets() {
         if (buckets == null) {
-            buckets = CreateJEI.getTypedRecipes(AllRecipeTypes.LIQUID_BURNING.type()).stream()
+            buckets = CreateJEI.getTypedRecipes(AllRecipeTypes.LIQUID_BURNING.getType()).stream()
                 .filter(recipe -> recipe instanceof LiquidBurningRecipe burningRecipe && burningRecipe.isSuperheated())
                 .flatMap(recipe -> ((LiquidBurningRecipe) recipe).getFluidIngredient().getMatchingFluidStacks().stream())
                 .map(fluid -> fluid.getFluid().getBucket())

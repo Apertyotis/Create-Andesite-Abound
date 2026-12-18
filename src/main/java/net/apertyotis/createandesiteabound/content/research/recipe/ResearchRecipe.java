@@ -97,11 +97,11 @@ public class ResearchRecipe implements Recipe<Container> {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return AllRecipeTypes.RESEARCH.serializer();
+        return AllRecipeTypes.RESEARCH.getSerializer();
     }
 
     @Override
     public RecipeType<?> getType() {
-        return AllRecipeTypes.RESEARCH.type();
+        return AllRecipeTypes.RESEARCH.getType();
     }
 }
