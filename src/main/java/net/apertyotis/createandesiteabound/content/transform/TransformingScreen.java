@@ -34,7 +34,7 @@ public class TransformingScreen extends Screen {
 
     private static final ResourceLocation INVENTORY = new ResourceLocation("minecraft:textures/gui/container/inventory.png");
     private static final ResourceLocation BACKGROUND = new ResourceLocation("minecraft:textures/gui/demo_background.png");
-    private static final ResourceLocation TABS = new ResourceLocation("minecraft:textures/gui/container/creative_inventor/tabs.png");
+    private static final ResourceLocation TABS = new ResourceLocation("minecraft:textures/gui/container/creative_inventory/tabs.png");
 
     public static final int MAX_TABS = 7;
     private static final int COLS = 9;
@@ -49,7 +49,7 @@ public class TransformingScreen extends Screen {
     private static final int PAGER_H = 14;
     private static final int PANEL_W = GRID_W + PAD_W * 2;
     private static final int PANEL_H = TAB_H + TAB_BOTTOM_MARGIN + MAX_ROWS * CELL + PAD_H + PAGER_H;
-    private static final int REVERSE_BTN = 20;
+    private static final int REVERSE_BTN = 22;
     private static final int REVERSE_GAP = 4;
 
     private final List<TabEntry> tabs;
@@ -76,15 +76,16 @@ public class TransformingScreen extends Screen {
         Item from;
         Item inSlot;
         int slot;
+        boolean showReverse;
         private final ItemStack icon;
         private final List<List<Slot>> rows = new ArrayList<>();
         private int pageCount;
         private int page;
-        @Nullable TransformingRecipe reverseRecipe;
-        TabEntry(Item from, Item inSlot, int slot) {
+        TabEntry(Item from, Item inSlot, int slot, boolean showReverse) {
             this.from = from;
             this.inSlot = inSlot;
             this.slot = slot;
+            this.showReverse = showReverse;
             icon = new ItemStack(from);
         }
     }
@@ -120,10 +121,9 @@ public class TransformingScreen extends Screen {
                 tab.rows.add(new ArrayList<>(lockedGroup.subList(i, Math.min(lockedGroup.size(), i + COLS))));
             tab.pageCount = Math.max(1, (tab.rows.size() - 1) / MAX_ROWS + 1);
 
-            if (tab.from == tab.inSlot) {
+            if (!tab.showReverse) {
                 tab.page = 0;
             } else {
-                tab.reverseRecipe = TransformingRecipeManager.getRecipe(level, tab.inSlot);
                 int startPage = 0;
                 Outer:
                 for (int r = 0; r < tab.rows.size(); r++) {
@@ -137,6 +137,7 @@ public class TransformingScreen extends Screen {
                 tab.page = Mth.clamp(startPage, 0, tab.pageCount - 1);
             }
         }
+        tickHeldItem();
     }
 
     @Override
@@ -168,9 +169,22 @@ public class TransformingScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        tickHeldItem();
+    }
 
-        Player player = Minecraft.getInstance().player;
-        shouldReverseAll = player == null || player.getMainHandItem().getItem() != tabs.get(currentTab).inSlot;
+    private void tickHeldItem() {
+        TabEntry tab = tabs.get(currentTab);
+        if (tab.showReverse) {
+            Player player = Minecraft.getInstance().player;
+            if (player == null) {
+                shouldReverseAll = false;
+            } else {
+                ItemStack held = player.getMainHandItem();
+                shouldReverseAll = held.getItem() == tab.from || held.getItem() != tab.inSlot;
+            }
+        } else {
+            shouldReverseAll = false;
+        }
     }
 
     @Override
@@ -242,11 +256,11 @@ public class TransformingScreen extends Screen {
         // Page
         if (paging) {
             String pageText = (tab.page + 1) + "/" + tab.pageCount;
-            graphics.drawString(font, pageText, pagerX - font.width(pageText), pagerY, 0xFFB5B5B5);
+            graphics.drawString(font, pageText, pagerX - font.width(pageText), pagerY, 0xFF000000, false);
         }
 
         // Reverse button
-        if (tab.reverseRecipe != null) {
+        if (tab.showReverse) {
             hoveringReverse = mouseX > panelX + PANEL_W;
             drawReverseButton(graphics);
         }
@@ -268,12 +282,12 @@ public class TransformingScreen extends Screen {
     }
 
     private void drawReverseButton(GuiGraphics graphics) {
-        if (tabs.get(currentTab).reverseRecipe == null)
+        if (!tabs.get(currentTab).showReverse)
             return;
 
         AllGuiTextures.TOOLBELT_SLOT.render(graphics, reverseX, reverseY);
         if (shouldReverseAll)
-            AllIcons.I_TOOLBOX.render(graphics, reverseX + 3, reverseY + 3);
+            AllIcons.I_TOOLBOX.render(graphics, reverseX + 2, reverseY + 2);
         else
             AllIcons.I_FLIP.render(graphics, reverseX + 3, reverseY + 3);
 
@@ -284,7 +298,7 @@ public class TransformingScreen extends Screen {
     private void drawTooltips(GuiGraphics graphics) {
         PoseStack pose = graphics.pose();
         pose.pushPose();
-        pose.translate((float) width / 2, panelY + PANEL_H, 0);
+        pose.translate((float) width / 2, panelY + PANEL_H + PAD_H, 0);
         if (hoveredSlot != null) {
             Component name = hoveredSlot.item.getDescription();
             int l = font.width(name);
@@ -300,7 +314,7 @@ public class TransformingScreen extends Screen {
             return;
         }
 
-        if (hoveringReverse && tabs.get(currentTab).reverseRecipe != null) {
+        if (hoveringReverse && tabs.get(currentTab).showReverse) {
             Component restore = Component
                 .translatable(shouldReverseAll ? "caa.transform.ui.restore_all" : "caa.transform.ui.restore")
                 .withStyle(ChatFormatting.YELLOW);
@@ -317,9 +331,9 @@ public class TransformingScreen extends Screen {
         layout();
         TabEntry tab = tabs.get(currentTab);
 
-        if (tab.reverseRecipe != null && mouseX > panelX + PANEL_W) {
+        if (tab.showReverse && mouseX > panelX + PANEL_W) {
             AllPackets.getChannel().sendToServer(new TransformingPacket(
-                shouldReverseAll ? 36 : tab.slot, tab.reverseRecipe.from, true));
+                shouldReverseAll ? 36 : tab.slot, tab.from, true));
             onClose();
             return true;
         }

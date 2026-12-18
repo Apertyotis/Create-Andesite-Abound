@@ -80,7 +80,7 @@ public class CAAJEI implements IModPlugin {
 
         builder(BasinRecipe.class)
             .emptyBackground(177, 100)
-            .doubleItemIcon(net.apertyotis.createandesiteabound.AllBlocks.LID.get(), AllBlocks.BASIN.get())
+            .doubleItemIcon(AllBlocks.BASIN.get(), net.apertyotis.createandesiteabound.AllBlocks.LID.get())
             .catalyst(net.apertyotis.createandesiteabound.AllBlocks.LID::get)
             .catalyst(AllBlocks.BASIN::get)
             .addTypedRecipes(AllRecipeTypes.MELTING::getType)

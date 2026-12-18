@@ -3,6 +3,7 @@ package net.apertyotis.createandesiteabound.content.transform;
 import com.simibubi.create.foundation.networking.SimplePacketBase;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -73,7 +74,7 @@ public class TransformingPacket extends SimplePacketBase {
                 boolean placedInHand = false;
                 while (total > 0) {
                     ItemStack result = new ItemStack(target);
-                    int count = Math.max(total, result.getMaxStackSize());
+                    int count = Math.min(total, result.getMaxStackSize());
                     result.setCount(count);
                     total -= count;
                     if (placedInHand) {
@@ -119,6 +120,10 @@ public class TransformingPacket extends SimplePacketBase {
                     inventory.setItem(slot, heldItem);
                 } else {
                     inventory.setItem(slot, result);
+                    if (inventory.selected != slot) {
+                        inventory.selected = slot;
+                        player.connection.send(new ClientboundSetCarriedItemPacket(slot));
+                    }
                 }
             }
         });
