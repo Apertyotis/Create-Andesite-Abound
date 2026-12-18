@@ -21,11 +21,19 @@ public class AllKeys {
     public static final KeyMapping TRANSFORM_MENU =
         new KeyMapping("caa.keybind.transform_menu", InputConstants.KEY_R, "caa.keybind.category");
 
+    public static final KeyMapping TRANSFORM_LEFT =
+        new KeyMapping("caa.keybind.transform_left", InputConstants.KEY_C, "caa.keybind.category");
+
+    public static final KeyMapping TRANSFORM_RIGHT =
+        new KeyMapping("caa.keybind.transform_right", InputConstants.KEY_V, "caa.keybind.category");
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(NOTE_KEY);
         event.register(OPEN_RESEARCH);
         event.register(TRANSFORM_MENU);
+        event.register(TRANSFORM_LEFT);
+        event.register(TRANSFORM_RIGHT);
     }
 
     public static void keyHandler() {

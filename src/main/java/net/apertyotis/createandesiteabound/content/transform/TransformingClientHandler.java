@@ -1,6 +1,8 @@
 package net.apertyotis.createandesiteabound.content.transform;
 
 import com.simibubi.create.foundation.utility.RaycastHelper;
+import net.apertyotis.createandesiteabound.AllConfigs;
+import net.apertyotis.createandesiteabound.AllKeys;
 import net.apertyotis.createandesiteabound.AllPackets;
 import net.apertyotis.createandesiteabound.CreateAndesiteAbound;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
@@ -23,6 +25,10 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = CreateAndesiteAbound.MOD_ID, value = Dist.CLIENT)
 public class TransformingClientHandler {
 
+    public static final int LRU_CAPACITY = 4;
+
+    private static final Map<Item, List<Item>> LRUs = new IdentityHashMap<>();
+
     private static TransformingScreen.TabEntry createTab(Level level, UUID player, int slot, Item item) {
         if (item == Items.AIR)
             return null;
@@ -36,6 +42,96 @@ public class TransformingClientHandler {
             }
         }
         return null;
+    }
+
+    public static void onTransforming(Item from, Item to) {
+        if (from == null || to == null || from == Items.AIR || to == Items.AIR || from == to)
+            return;
+        List<Item> table = LRUs.computeIfAbsent(from, k -> new ArrayList<>(LRU_CAPACITY + 1));
+        table.remove(to);
+        table.add(0, to);
+        if (table.size() > LRU_CAPACITY)
+            table.remove(table.size() - 1);
+    }
+
+    public static void tick() {
+        if (!AllConfigs.CLIENT.SHOW_TRANSFORMING_HISTORY.get()) {
+            resetHUD();
+            return;
+        }
+        boolean leftPressed = false;
+        boolean rightPressed = false;
+        while (AllKeys.TRANSFORM_LEFT.consumeClick())
+            leftPressed = true;
+        while (AllKeys.TRANSFORM_RIGHT.consumeClick())
+            rightPressed = true;
+        Minecraft mc = Minecraft.getInstance();
+        Player player = mc.player;
+        Level level = mc.level;
+        if (level == null || player == null || mc.screen != null) {
+            resetHUD();
+            return;
+        }
+        ItemStack held = player.getMainHandItem();
+        if (held.isEmpty()) {
+            resetHUD();
+            return;
+        }
+        Item from = null;
+        if (!TransformingRecipeManager.getRecipes(level, held.getItem()).isEmpty()) {
+            from = held.getItem();
+        } else {
+            TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, held.getItem());
+            if (recipe != null)
+                from = recipe.from;
+        }
+        if (from == null) {
+            resetHUD();
+            return;
+        }
+        showHistory = true;
+        currentTable = LRUs.computeIfAbsent(from, k -> new ArrayList<>(LRU_CAPACITY + 1));
+        selectedHistory = -1;
+        for (int i = 0; i < currentTable.size(); i++) {
+            if (currentTable.get(i) == held.getItem()) {
+                selectedHistory = i;
+                break;
+            }
+        }
+
+        if (currentTable.isEmpty())
+            return;
+
+        if (leftPressed) {
+            int slot = Math.max(selectedHistory, 0);
+            slot = (slot + currentTable.size() - 1) % currentTable.size();
+            Item target = currentTable.get(slot);
+            if (target != held.getItem())
+                AllPackets.getChannel().sendToServer(new TransformingPacket(
+                    player.getInventory().selected, target, false));
+        } else if (rightPressed) {
+            int slot = Math.min(selectedHistory, currentTable.size() - 1);
+            slot = (slot + 1) % currentTable.size();
+            Item target = currentTable.get(slot);
+            if (target != held.getItem())
+                AllPackets.getChannel().sendToServer(new TransformingPacket(
+                    player.getInventory().selected, target, false));
+        }
+    }
+
+    public static boolean showHistory = false;
+    public static List<Item> currentTable = null;
+    public static int selectedHistory = -1;
+
+    private static void resetHUD() {
+        showHistory = false;
+        currentTable = null;
+        selectedHistory = -1;
+    }
+
+    public static void onReload() {
+        LRUs.clear();
+        resetHUD();
     }
 
     public static void openMenu() {
@@ -87,7 +183,7 @@ public class TransformingClientHandler {
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         Player player = mc.player;
-        if (level == null || player == null || !player.getMainHandItem().isEmpty() || player.getAbilities().instabuild)
+        if (level == null || player == null || player.getAbilities().instabuild)
             return false;
 
         BlockHitResult hit = RaycastHelper.rayTraceRange(level, player, player.getBlockReach());
@@ -95,29 +191,43 @@ public class TransformingClientHandler {
             BlockPos pos = hit.getBlockPos();
             BlockState state = level.getBlockState(pos);
             ItemStack stack = state.getCloneItemStack(hit, level, pos, player);
+            ItemStack held = player.getMainHandItem();
+            if (stack.getItem() == held.getItem())
+                return false;
             TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, stack.getItem());
             if (recipe == null || !ResearchData.canExecuteRecipe(level, player.getUUID(), recipe.id))
                 return false;
             Inventory inventory = player.getInventory();
             int slot = -1;
-            for (int i = 0; i < 36; i++) {
-                ItemStack inSlot = inventory.getItem(i);
-                if (inSlot.isEmpty())
-                    continue;
-                if (inSlot.getItem() == recipe.from) {
-                    slot = i;
-                    break;
-                }
-                if (slot != -1)
-                    continue;
-                TransformingRecipe recipe2 = TransformingRecipeManager.getRecipe(level, inSlot.getItem());
+            if (recipe.from == held.getItem()) {
+                slot = player.getInventory().selected;
+            } else {
+                TransformingRecipe recipe2 = TransformingRecipeManager.getRecipe(level, held.getItem());
                 if (recipe2 != null && recipe2.from == recipe.from
-                    && ResearchData.canExecuteRecipe(level, player.getUUID(), recipe2.id)
-                ) {
-                    slot = i;
+                    && ResearchData.canExecuteRecipe(level, player.getUUID(), recipe2.id))
+                    slot = player.getInventory().selected;
+            }
+            if (slot == -1) {
+                for (int i = 0; i < 36; i++) {
+                    if (player.getInventory().selected == i)
+                        continue;
+                    ItemStack inSlot = inventory.getItem(i);
+                    if (inSlot.isEmpty())
+                        continue;
+                    if (inSlot.getItem() == recipe.from) {
+                        slot = i;
+                        break;
+                    }
+                    if (slot != -1)
+                        continue;
+                    TransformingRecipe recipe2 = TransformingRecipeManager.getRecipe(level, inSlot.getItem());
+                    if (recipe2 != null && recipe2.from == recipe.from
+                        && ResearchData.canExecuteRecipe(level, player.getUUID(), recipe2.id))
+                        slot = i;
                 }
             }
             if (slot != -1) {
+                onTransforming(recipe.from, stack.getItem());
                 AllPackets.getChannel().sendToServer(new TransformingPacket(slot, stack.getItem(), false));
                 return true;
             }

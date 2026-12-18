@@ -89,10 +89,12 @@ public class TransformingPacket extends SimplePacketBase {
                 }
             } else {
                 ItemStack inSlot = inventory.getItem(slot);
-                if (inSlot.isEmpty() || inSlot.getItem() == target)
+                if (inSlot.isEmpty())
                     return;
                 ItemStack result = null;
-                if (reverse) {
+                if (inSlot.getItem() == target) {
+                    result = inSlot;
+                } else if (reverse) {
                     TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, inSlot.getItem());
                     if (recipe == null)
                         return;

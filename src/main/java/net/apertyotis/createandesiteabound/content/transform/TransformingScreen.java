@@ -173,17 +173,20 @@ public class TransformingScreen extends Screen {
     }
 
     private void tickHeldItem() {
+        shouldReverseAll = false;
         TabEntry tab = tabs.get(currentTab);
         if (tab.showReverse) {
             Player player = Minecraft.getInstance().player;
-            if (player == null) {
-                shouldReverseAll = false;
-            } else {
+            if (player != null) {
                 ItemStack held = player.getMainHandItem();
-                shouldReverseAll = held.getItem() == tab.from || held.getItem() != tab.inSlot;
+                if (held.getItem() == tab.from) {
+                    shouldReverseAll = true;
+                } else {
+                    TransformingRecipe recipe = TransformingRecipeManager.getRecipe(player.level(), held.getItem());
+                    if (recipe == null || recipe.from != tab.from)
+                        shouldReverseAll = true;
+                }
             }
-        } else {
-            shouldReverseAll = false;
         }
     }
 
@@ -344,6 +347,7 @@ public class TransformingScreen extends Screen {
 
         Slot clicked = slotAt(mouseX, mouseY);
         if (clicked != null && clicked.selectable) {
+            TransformingClientHandler.onTransforming(clicked.recipe.from, clicked.item);
             AllPackets.getChannel().sendToServer(new TransformingPacket(tab.slot, clicked.item, false));
             onClose();
             return true;

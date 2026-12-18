@@ -18,6 +18,7 @@ import net.apertyotis.createandesiteabound.content.schematic.wrapper.ChecklistTo
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.SimpleWrapperItem;
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.SimpleWrapperTooltipHandler;
 import net.apertyotis.createandesiteabound.content.transform.TransformingClientHandler;
+import net.apertyotis.createandesiteabound.content.transform.TransformingHUD;
 import net.apertyotis.createandesiteabound.content.transform.TransformingRecipeManager;
 import net.apertyotis.createandesiteabound.content.wrench.filtering.EasyFilteringHandlerClient;
 import net.apertyotis.createandesiteabound.content.hachimiGlue.HachimiGlueHandler;
@@ -75,6 +76,7 @@ public class ClientEvents {
         RichNoteClientHandler.tick();
         QuickPickupClientHandler.tick();
         SimpleWrapperTooltipHandler.tick();
+        TransformingClientHandler.tick();
         AllKeys.keyHandler();
     }
 
@@ -184,6 +186,7 @@ public class ClientEvents {
         TechTreeManager.CLIENT_INSTANCE.setDirty();
         TechTreeLayout.setDirty();
         LiquidBurningSuperHeat.onReload();
+        TransformingClientHandler.onReload();
     }
 
     @Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -198,6 +201,7 @@ public class ClientEvents {
         public static void registerGuiOverlays(RegisterGuiOverlaysEvent event) {
             // Register overlays in reverse order
             event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "simple_schematic", SimpleSchematicHandler.SIMPLE_SCHEMATIC_HANDLER);
+            event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "transform_lru", TransformingHUD.INSTANCE);
         }
 
         @SubscribeEvent

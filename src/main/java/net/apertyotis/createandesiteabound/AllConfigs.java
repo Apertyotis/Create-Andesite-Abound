@@ -131,6 +131,7 @@ public class AllConfigs {
         public final ForgeConfigSpec.IntValue TOOLBELT_ANIMATION_TICKS;
         public final ForgeConfigSpec.BooleanValue QUICK_UNEQUIP_ITEMS;
         public final ForgeConfigSpec.IntValue RESEARCH_ORDER_MAGIC_NUMBER;
+        public final ForgeConfigSpec.BooleanValue SHOW_TRANSFORMING_HISTORY;
 
         Client(ForgeConfigSpec.Builder builder) {
             KEEP_FLYING_ON_GROUND = builder
@@ -150,6 +151,9 @@ public class AllConfigs {
             RESEARCH_ORDER_MAGIC_NUMBER = builder
                 .comment("Random seed for technology tree ordering.")
                 .defineInRange("research_order_magic_number", 0, Integer.MIN_VALUE, Integer.MAX_VALUE);
+            SHOW_TRANSFORMING_HISTORY = builder
+                .comment("Show Transforming History")
+                .define("show_transforming_history", true);
         }
     }
 

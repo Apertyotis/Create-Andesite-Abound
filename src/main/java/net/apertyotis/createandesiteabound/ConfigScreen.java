@@ -40,6 +40,7 @@ public class ConfigScreen {
                 CLIENT.RESEARCH_ORDER_MAGIC_NUMBER.set(value);
                 TechTreeLayout.setDirty();
             }));
+        client.addEntry(booleanEntry(entryBuilder, CLIENT.SHOW_TRANSFORMING_HISTORY, false));
 
         ConfigCategory qol = builder.getOrCreateCategory(Component.translatable("caa.config.qol.title"));
         qol.addEntry(booleanEntry(entryBuilder, SERVER.BELT_FUNNEL_DETECTION_TWEAK,true));

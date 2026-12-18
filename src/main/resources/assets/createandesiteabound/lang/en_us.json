@@ -111,6 +111,8 @@
   "caa.keybind.open_note": "Open Notes",
   "caa.keybind.open_research": "Open Research Menu",
   "caa.keybind.transform_menu": "Open Transform Menu",
+  "caa.keybind.transform_left": "Transform History: Select Left",
+  "caa.keybind.transform_right": "Transform History: Select Right",
 
   "caa.note.hold_open": "Hold [%s] to Open Notes",
   "caa.note.hint_1": "L/R Click: Open/Back",
