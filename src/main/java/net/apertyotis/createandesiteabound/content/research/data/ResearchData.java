@@ -4,7 +4,6 @@ import net.apertyotis.createandesiteabound.AllPackets;
 import net.apertyotis.createandesiteabound.content.research.network.ResearchQueueAddPacket;
 import net.apertyotis.createandesiteabound.content.research.network.ResearchQueueRemovePacket;
 import net.apertyotis.createandesiteabound.content.research.network.SyncResearchDataPacket;
-import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -126,23 +125,15 @@ public class ResearchData extends SavedData {
         return isResearchComplete(level, player, techId);
     }
 
-    public static void sendResearchQueueAdd(ResourceLocation id) {
-        Level level = Minecraft.getInstance().level;
-        Player player = Minecraft.getInstance().player;
-        if (level == null || player == null)
-            return;
+    public static void sendResearchQueueAdd(Level level, UUID player, ResourceLocation id) {
         PlayerResearchData data = CLIENT_INSTANCE.allPlayerResearchData.computeIfAbsent(
-            player.getUUID(), k -> new PlayerResearchData());
+            player, k -> new PlayerResearchData());
         data.researchQueueAdd(level, id);
         AllPackets.getChannel().sendToServer(new ResearchQueueAddPacket(id));
     }
 
-    public static void sendResearchQueueRemove(ResourceLocation id) {
-        Level level = Minecraft.getInstance().level;
-        Player player = Minecraft.getInstance().player;
-        if (level == null || player == null)
-            return;
-        PlayerResearchData data = CLIENT_INSTANCE.allPlayerResearchData.get(player.getUUID());
+    public static void sendResearchQueueRemove(Level level, UUID player, ResourceLocation id) {
+        PlayerResearchData data = CLIENT_INSTANCE.allPlayerResearchData.get(player);
         if (data != null)
             data.researchQueueRemove(level, id);
         AllPackets.getChannel().sendToServer(new ResearchQueueRemovePacket(id));

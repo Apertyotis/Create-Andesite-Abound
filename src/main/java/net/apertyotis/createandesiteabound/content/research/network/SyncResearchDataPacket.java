@@ -4,8 +4,10 @@ import com.simibubi.create.foundation.networking.SimplePacketBase;
 import net.apertyotis.createandesiteabound.content.research.data.PlayerResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent.Context;
 
 public class SyncResearchDataPacket  extends SimplePacketBase {
@@ -27,11 +29,11 @@ public class SyncResearchDataPacket  extends SimplePacketBase {
 
     @Override
     public boolean handle(Context context) {
-        context.enqueueWork(() -> {
-            Player player = Minecraft.getInstance().player;
+        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+            LocalPlayer player = Minecraft.getInstance().player;
             if (player != null)
                 ResearchData.acceptClientReplica(player.getUUID(), data);
-        });
+        }));
         return true;
     }
 }

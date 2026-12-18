@@ -31,6 +31,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -1365,16 +1366,18 @@ public class ResearchScreen extends Screen {
         if (entry != null && !entry.recipe.special) {
             if (startButton().contains(mouseX, mouseY)) {
                 Util.State state = Util.getState(level, entry.node);
-                if (canAddToQueue(entry, state)) {
+                Player player = Minecraft.getInstance().player;
+                if (player != null && canAddToQueue(entry, state)) {
                     playButtonClick();
-                    ResearchData.sendResearchQueueAdd(entry.id);
+                    ResearchData.sendResearchQueueAdd(level, player.getUUID(), entry.id);
                 }
                 return true;
             }
             if (unresearchButton().contains(mouseX, mouseY)) {
-                if (Util.isQueued(level, entry.id)) {
+                Player player = Minecraft.getInstance().player;
+                if (player != null && Util.isQueued(level, entry.id)) {
                     playButtonClick();
-                    ResearchData.sendResearchQueueRemove(entry.id);
+                    ResearchData.sendResearchQueueRemove(level, player.getUUID(), entry.id);
                 }
                 return true;
             }
