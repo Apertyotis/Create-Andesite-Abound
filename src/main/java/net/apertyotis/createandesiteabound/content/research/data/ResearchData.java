@@ -33,6 +33,12 @@ public class ResearchData extends SavedData {
     private static final ResearchData SERVER_INSTANCE = new ResearchData();
     private static final ResearchData CLIENT_INSTANCE = new ResearchData();
     private static boolean needsValidation = true;
+    private static long clientRevision;
+
+    /** Changes on server synchronization and optimistic client queue edits. */
+    public static long clientRevision() {
+        return clientRevision;
+    }
 
     private final Map<UUID, PlayerResearchData> allPlayerResearchData = new HashMap<>();
 
@@ -129,6 +135,7 @@ public class ResearchData extends SavedData {
         PlayerResearchData data = CLIENT_INSTANCE.allPlayerResearchData.computeIfAbsent(
             player, k -> new PlayerResearchData());
         data.researchQueueAdd(level, id);
+        clientRevision++;
         AllPackets.getChannel().sendToServer(new ResearchQueueAddPacket(id));
     }
 
@@ -136,6 +143,7 @@ public class ResearchData extends SavedData {
         PlayerResearchData data = CLIENT_INSTANCE.allPlayerResearchData.get(player);
         if (data != null)
             data.researchQueueRemove(level, id);
+        clientRevision++;
         AllPackets.getChannel().sendToServer(new ResearchQueueRemovePacket(id));
     }
 
@@ -154,6 +162,7 @@ public class ResearchData extends SavedData {
 
     public static void acceptClientReplica(UUID id, PlayerResearchData data) {
         CLIENT_INSTANCE.allPlayerResearchData.put(id, data);
+        clientRevision++;
     }
 
     @Override

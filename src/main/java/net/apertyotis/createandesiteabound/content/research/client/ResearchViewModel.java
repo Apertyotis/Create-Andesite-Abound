@@ -5,7 +5,6 @@ import com.simibubi.create.foundation.fluid.FluidIngredient;
 import com.simibubi.create.foundation.utility.AnimationTickHolder;
 import com.simibubi.create.foundation.utility.Pair;
 import net.apertyotis.createandesiteabound.compat.jei.CAAJEI;
-import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
 import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.apertyotis.createandesiteabound.content.research.recipe.ResearchRecipe;
 import net.minecraft.network.chat.Component;
@@ -23,11 +22,11 @@ import java.text.DecimalFormat;
 import java.util.*;
 
 /**
- * Client-side view model for the research UI.
+ * Recipe-derived display definitions for the research UI.
  *
  * <p>Recipe-derived data (tree structure, icons, costs, unlocks) is built once when the screen
- * opens. Progress state, submitted amounts and the queue are read dynamically from the client
- * replica maintained by {@link ResearchData}.
+ * opens or recipes are reloaded. Dynamic progress and queue state are captured separately by
+ * {@link ResearchPresentation}; user interaction state belongs to {@link ResearchViewState}.
  */
 public final class ResearchViewModel {
     private ResearchViewModel() {}

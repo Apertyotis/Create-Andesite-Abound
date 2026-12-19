@@ -12,12 +12,18 @@ public class TechTreeLayout {
     private static final Map<TechTreeManager.Node, TechTreeLayout> TECH_NODE2LAYOUT = new IdentityHashMap<>();
     private static final Map<TechTreeManager.Node, Node> TECH_NODE2VIEW_NODE = new IdentityHashMap<>();
     private static boolean dirty = true;
+    private static long revision;
+
+    public static long revision() {
+        return revision;
+    }
 
     public List<List<Node>> layers;
 
     private float[] weights;
 
     public static void setDirty() {
+        revision++;
         dirty = true;
     }
 
