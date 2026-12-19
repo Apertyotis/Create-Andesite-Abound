@@ -36,10 +36,10 @@ public class TransformingScreen extends Screen {
     private static final ResourceLocation BACKGROUND = new ResourceLocation("minecraft:textures/gui/demo_background.png");
     private static final ResourceLocation TABS = new ResourceLocation("minecraft:textures/gui/container/creative_inventory/tabs.png");
 
-    public static final int MAX_TABS = 7;
+    public static final int MAX_TABS = 6;
     private static final int COLS = 9;
     private static final int CELL = 18;
-    private static final int PAD_W = 10;
+    private static final int PAD_W = 6;
     private static final int PAD_H = 6;
     private static final int MAX_ROWS = 4;
     private static final int TAB_W = 26;

@@ -192,8 +192,10 @@ public class TransformingClientHandler {
             BlockState state = level.getBlockState(pos);
             ItemStack stack = state.getCloneItemStack(hit, level, pos, player);
             ItemStack held = player.getMainHandItem();
-            if (stack.getItem() == held.getItem())
-                return false;
+            for (int i = 0; i < 36; i++) {
+                if (player.getInventory().getItem(i).getItem() == stack.getItem())
+                    return false;
+            }
             TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, stack.getItem());
             if (recipe == null || !ResearchData.canExecuteRecipe(level, player.getUUID(), recipe.id))
                 return false;
