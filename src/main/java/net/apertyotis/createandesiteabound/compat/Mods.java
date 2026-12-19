@@ -30,7 +30,7 @@ public enum Mods {
     FTBUltimine(),
     Curios(),
     Supplementaries("FaucetBlockTileMixin", "FluidsUtilImplMixin"),
-    CreateOreExcavation("ExcavatingBlockEntityMixin", "ExcavatingCategoryMixin", "MultiblockControllerMixin"),
+    CreateOreExcavation("ExcavatingBlockEntityMixin", "ExcavatingBlockEntityImplMixin", "ExcavatingCategoryMixin", "MultiblockControllerMixin"),
     CreateDieselGenerators("BasinFermentingCategoryMixin", "BasinLidBlockEntityMixin",
         "BasinLidBlockMixin", "CDGJEIMixin", "DistillationCategoryMixin", "DistillationTankBlockEntityMixin",
         "HugeDieselEngineBlockEntityMixin", "HugeDieselEngineBlockMixin", "PoweredEngineShaftBlockEntityMixin",

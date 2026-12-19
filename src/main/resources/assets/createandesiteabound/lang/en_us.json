@@ -52,6 +52,7 @@
   "info.caa.goggle.basin_spoutput": "Output Faucet:",
   "info.caa.goggle.fluid_machine_content": "Fluid Vessels:",
   "info.caa.option.hachimi_disabled": "The \"Hachimi Glue\" option is disabled on this server.",
+  "info.caa.goggle.insuficient_drill_fluid": "Insufficient Drilling Fluid",
   "msg.caa.target_set": "Target Selected",
   "msg.caa.target_reset": "Selection Canceled",
   "tooltip.caa.has_target_nbt": "Record:",

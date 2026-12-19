@@ -126,6 +126,7 @@
     "createdieselgenerators.PoweredEngineShaftBlockEntityMixin",
     "createdieselgenerators.PoweredEngineShaftBlockMixin",
     "createdieselgenerators.ShaftBlockMixin",
+    "createoreexcavation.ExcavatingBlockEntityImplMixin",
     "createoreexcavation.ExcavatingBlockEntityMixin",
     "createoreexcavation.MultiblockControllerMixin",
     "custommachinery.CustomMachineBlockMixin",

@@ -46,6 +46,7 @@
   "info.caa.goggle.basin_spoutput": "自动输出：",
   "info.caa.goggle.fluid_machine_content": "流体容器：",
   "info.caa.option.hachimi_disabled": "服务器未启用\"蜜制强力胶\"选项",
+  "info.caa.goggle.insuficient_drill_fluid": "钻井液不足",
   "jei.text.processing_duration": "配方时间: %s 刻",
   "jei.text.processing_duration_with_num": "配方时间: %s 刻 / %s 物品",
   "jei.text.total_energy": "总计消耗: %s FE",
