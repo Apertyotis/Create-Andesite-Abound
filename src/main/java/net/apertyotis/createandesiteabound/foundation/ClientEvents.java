@@ -9,6 +9,7 @@ import net.apertyotis.createandesiteabound.AllBlocks;
 import net.apertyotis.createandesiteabound.AllItems;
 import net.apertyotis.createandesiteabound.AllKeys;
 import net.apertyotis.createandesiteabound.CreateAndesiteAbound;
+import net.apertyotis.createandesiteabound.compat.jei.AssemblyContentTooltipComponent;
 import net.apertyotis.createandesiteabound.content.burner.LiquidBurningSuperHeat;
 import net.apertyotis.createandesiteabound.content.note.RichNoteClientHandler;
 import net.apertyotis.createandesiteabound.content.note.RichNoteTooltipComponent;

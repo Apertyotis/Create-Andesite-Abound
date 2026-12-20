@@ -8,7 +8,6 @@ import com.simibubi.create.compat.jei.category.CreateRecipeCategory;
 
 import java.util.*;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 import com.simibubi.create.content.fluids.transfer.EmptyingRecipe;
@@ -22,9 +21,6 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.forge.ForgeTypes;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
-import mezz.jei.api.gui.inputs.IJeiInputHandler;
-import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
-import mezz.jei.api.gui.widgets.IRecipeWidget;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.IFocus;
@@ -119,30 +115,9 @@ public class CAAJEI implements IModPlugin {
         ALL.forEach(c -> c.registerCatalysts(registration));
     }
 
-    // 对特定 recipe category 附加控件
-    private static final Map<ResourceLocation, List<Function<IRecipeLayoutDrawable<?>, IRecipeWidget>>> WIDGETS = new HashMap<>();
-
-    public static void registerWidget(ResourceLocation type, Function<IRecipeLayoutDrawable<?>, IRecipeWidget> factory) {
-        WIDGETS.computeIfAbsent(type, k -> new ArrayList<>()).add(factory);
-    }
-
-    public static void addWidgets(IRecipeLayoutDrawable<?> layout, IRecipeExtrasBuilder extras) {
-        var factories = WIDGETS.get(layout.getRecipeCategory().getRecipeType().getUid());
-        if (factories == null)
-            return;
-        for (var factory: factories) {
-            IRecipeWidget widget = factory.apply(layout);
-            if (widget == null)
-                continue;
-            extras.addWidget(widget);
-            if (widget instanceof IJeiInputHandler handler)
-                extras.addInputHandler(handler);
-        }
-    }
-
     @Override
     public void registerAdvanced(@NotNull IAdvancedRegistration registration) {
-        WIDGETS.clear();
+        ProcessingWidget.clearRegistrations();
         ProcessingWidget.add(new ResourceLocation(MOD_ID, "melting"), ProcessingWidget.Params.of(
             ProcessingRecipe.class, new ScreenRectangle(91, 42, 29, 30), ProcessingWidget::processingDuration));
 

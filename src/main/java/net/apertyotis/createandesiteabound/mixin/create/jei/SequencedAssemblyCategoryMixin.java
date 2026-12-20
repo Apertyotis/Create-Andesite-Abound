@@ -5,6 +5,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.compat.jei.category.CreateRecipeCategory;
 import com.simibubi.create.compat.jei.category.SequencedAssemblyCategory;
+import com.simibubi.create.compat.jei.category.sequencedAssembly.SequencedAssemblySubCategory;
+import com.simibubi.create.content.processing.sequenced.SequencedRecipe;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
 import com.simibubi.create.foundation.utility.Couple;
@@ -14,7 +16,8 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import net.apertyotis.createandesiteabound.foundation.AssemblyJunkSlotWidget;
+import net.apertyotis.createandesiteabound.compat.jei.ProcessingWidget;
+import net.apertyotis.createandesiteabound.compat.jei.AssemblyJunkSlotWidget;
 import net.apertyotis.createandesiteabound.foundation.RecipeSlotEx;
 import net.apertyotis.createandesiteabound.mixin.jei.RecipeSlotAccessor;
 import net.minecraft.ChatFormatting;
@@ -35,6 +38,11 @@ import java.util.Optional;
 
 @Mixin(value = SequencedAssemblyCategory.class, remap = false)
 public abstract class SequencedAssemblyCategoryMixin extends CreateRecipeCategory<SequencedAssemblyRecipe> {
+
+    @Shadow
+    private SequencedAssemblySubCategory getSubCategory(SequencedRecipe<?> step) {
+        throw new AssertionError();
+    }
 
     @Shadow
     protected abstract MutableComponent chanceComponent(float chance);
@@ -152,6 +160,22 @@ public abstract class SequencedAssemblyCategoryMixin extends CreateRecipeCategor
     @ParametersAreNonnullByDefault
     public void createRecipeExtras(IRecipeExtrasBuilder builder, SequencedAssemblyRecipe recipe, IFocusGroup focuses) {
         super.createRecipeExtras(builder, recipe, focuses);
+
+        List<SequencedRecipe<?>> steps = recipe.getSequence();
+        int gap = 3;
+        int[] widths = new int[steps.size()];
+        int totalWidth = -gap;
+        for (int i = 0; i < steps.size(); i++) {
+            widths[i] = getSubCategory(steps.get(i)).getWidth();
+            totalWidth += widths[i] + gap;
+        }
+        int x = getBackground().getWidth() / 2 - totalWidth / 2;
+        for (int i = 0; i < steps.size(); i++) {
+            // noinspection DataFlowIssue
+            ProcessingWidget.addAssemblyStep(builder, steps.get(i).getRecipe(), x, widths[i]);
+            x += widths[i] + gap;
+        }
+
         Optional<IRecipeSlotDrawable> junkSlot = builder.getRecipeSlots().findSlotByName("junk");
         if (junkSlot.isPresent()) {
             AssemblyJunkSlotWidget widget = new AssemblyJunkSlotWidget(recipe, junkSlot.get());

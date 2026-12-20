@@ -17,7 +17,7 @@ public class AllCOEDurations {
     @SuppressWarnings("removal")
     public static void register() {
         Params<?> excavating = Params.of(ExcavatingRecipe.class,
-            new ScreenRectangle(41, 26, 38, 33), AllCOEDurations::excavatingStress);
+            new ScreenRectangle(41, 26, 39, 34), AllCOEDurations::excavatingStress);
         ProcessingWidget.add(new ResourceLocation("createoreexcavation", "drilling"), excavating);
         ProcessingWidget.add(new ResourceLocation("createoreexcavation", "extractor"), excavating);
     }

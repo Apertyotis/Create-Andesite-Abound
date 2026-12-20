@@ -17,50 +17,63 @@ public final class AllCreateDurations {
     public static void register() {
         // 粉碎
         ProcessingWidget.addAdjustable(Create.asResource("milling"), Params.of(ProcessingRecipe.class,
-            new ScreenRectangle(43, 19, 27, 30), AllCreateDurations::milling));
+            new ScreenRectangle(43, 19, 28, 31), AllCreateDurations::milling));
         ProcessingWidget.addAdjustable(Create.asResource("crushing"), Params.of(ProcessingRecipe.class,
-            new ScreenRectangle(45, 25, 86, 45), AllCreateDurations::crushing));
+            new ScreenRectangle(45, 25, 87, 46), AllCreateDurations::crushing));
 
         // 辊压
         ProcessingWidget.addAdjustable(Create.asResource("pressing"), Params.of(ProcessingRecipe.class,
-            new ScreenRectangle(71, 0, 31, 47), AllCreateDurations::pressing));
+            new ScreenRectangle(71, 0, 32, 48), AllCreateDurations::pressing));
         Params<?> packing = Params.of(ProcessingRecipe.class,
-            new ScreenRectangle(91, 11, 29, 64), AllCreateDurations::pressing);
+            new ScreenRectangle(91, 11, 30, 65), AllCreateDurations::pressing);
         ProcessingWidget.addAdjustable(Create.asResource("packing"), packing);
         ProcessingWidget.addAdjustable(Create.asResource("automatic_packing"), packing);
 
         // 装配
         ProcessingWidget.addAdjustable(Create.asResource("deploying"), Params.of(ProcessingRecipe.class,
-            new ScreenRectangle(75, 2, 26, 62), AllCreateDurations::deploying));
+            new ScreenRectangle(75, 2, 27, 63), AllCreateDurations::deploying));
 
         // 切割
         ProcessingWidget.addAdjustable(Create.asResource("sawing"), Params.of(ProcessingRecipe.class,
-            new ScreenRectangle(64, 32, 32, 32), AllCreateDurations::cutting));
+            new ScreenRectangle(64, 32, 33, 33), AllCreateDurations::cutting));
         Params<?> cutting = Params.of(Recipe.class,
-            new ScreenRectangle(26, 27, 32, 32), AllCreateDurations::cutting);
+            new ScreenRectangle(26, 27, 33, 33), AllCreateDurations::cutting);
         ProcessingWidget.addAdjustable(Create.asResource("block_cutting"), cutting);
         ProcessingWidget.addAdjustable(Create.asResource("wood_cutting"), cutting);
 
         // 搅拌
         Params<?> mixing = Params.of(ProcessingRecipe.class,
-            new ScreenRectangle(91, 10, 28, 65), AllCreateDurations::mixing);
+            new ScreenRectangle(91, 10, 29, 66), AllCreateDurations::mixing);
         ProcessingWidget.addAdjustable(Create.asResource("mixing"), mixing);
         ProcessingWidget.addAdjustable(Create.asResource("automatic_shapeless"), mixing);
         ProcessingWidget.addAdjustable(Create.asResource("automatic_brewing"), mixing);
 
         // 液体
         ProcessingWidget.add(Create.asResource("spout_filling"), Params.of(ProcessingRecipe.class,
-            new ScreenRectangle(77, 2, 22, 61), (recipe, tooltip) -> duration(tooltip, 20)));
+            new ScreenRectangle(77, 2, 23, 62), AllCreateDurations::filling));
         ProcessingWidget.add(Create.asResource("draining"), Params.of(ProcessingRecipe.class,
-            new ScreenRectangle(75, 22, 26, 22), (recipe, tooltip) -> duration(tooltip, 20)));
+            new ScreenRectangle(75, 22, 27, 23), (recipe, tooltip) -> duration(tooltip, 20)));
 
         // 鼓风
-        Params<?> fan = Params.of(Recipe.class, new ScreenRectangle(56, 9, 49, 38),
+        Params<?> fan = Params.of(Recipe.class, new ScreenRectangle(56, 9, 50, 39),
             (recipe, tooltip) -> tooltip.add(Component.translatable("jei.text.processing_duration_with_num", 150, 16)));
         ProcessingWidget.add(Create.asResource("fan_washing"), fan);
         ProcessingWidget.add(Create.asResource("fan_smoking"), fan);
         ProcessingWidget.add(Create.asResource("fan_blasting"), fan);
         ProcessingWidget.add(Create.asResource("fan_haunting"), fan);
+
+        ProcessingWidget.registerAssembly(Create.asResource("pressing"),
+            ProcessingRecipe.class, AllCreateDurations::pressing, true);
+        ProcessingWidget.registerAssembly(Create.asResource("deploying"),
+            ProcessingRecipe.class, AllCreateDurations::deploying, true);
+        ProcessingWidget.registerAssembly(Create.asResource("cutting"),
+            ProcessingRecipe.class, AllCreateDurations::cutting, true);
+        ProcessingWidget.registerAssembly(Create.asResource("filling"),
+            ProcessingRecipe.class, AllCreateDurations::filling, false);
+    }
+
+    private static void filling(ProcessingRecipe<?> recipe, ITooltipBuilder tooltip) {
+        duration(tooltip, 20);
     }
 
     private static void milling(ProcessingRecipe<?> recipe, ITooltipBuilder tooltip) {

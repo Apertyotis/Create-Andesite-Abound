@@ -1,4 +1,4 @@
-package net.apertyotis.createandesiteabound.foundation;
+package net.apertyotis.createandesiteabound.compat.jei;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;

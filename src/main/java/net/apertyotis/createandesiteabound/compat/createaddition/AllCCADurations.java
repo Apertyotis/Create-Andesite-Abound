@@ -17,10 +17,13 @@ public final class AllCCADurations {
 
     public static void register() {
         ProcessingWidget.addAdjustable(CreateAddition.asResource("rolling"), Params.of(ProcessingRecipe.class,
-            new ScreenRectangle(46, 22, 28, 29), AllCCADurations::rolling));
+            new ScreenRectangle(46, 22, 29, 30), AllCCADurations::rolling));
 
         ProcessingWidget.add(CreateAddition.asResource("charging"), Params.of(ChargingRecipe.class,
-            new ScreenRectangle(85, 8, 40, 36), AllCCADurations::charging));
+            new ScreenRectangle(85, 8, 41, 37), AllCCADurations::charging));
+
+        ProcessingWidget.registerAssembly(CreateAddition.asResource("rolling"),
+            ProcessingRecipe.class, AllCCADurations::rolling, true);
     }
 
     private static void rolling(ProcessingRecipe<?> recipe, ITooltipBuilder tooltip) {

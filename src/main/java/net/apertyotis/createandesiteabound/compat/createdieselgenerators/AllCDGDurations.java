@@ -12,7 +12,7 @@ public final class AllCDGDurations {
     @SuppressWarnings("removal")
     public static void register() {
         ProcessingWidget.add(new ResourceLocation("createdieselgenerators", "basin_fermenting"),
-            Params.of(ProcessingRecipe.class, new ScreenRectangle(91, 42, 29, 30),
+            Params.of(ProcessingRecipe.class, new ScreenRectangle(91, 42, 30, 31),
                 ProcessingWidget::processingDuration));
         ProcessingWidget.add(new ResourceLocation("createdieselgenerators", "distillation"),
             Params.of(DistillationRecipe.class, AllCDGDurations::distillationArea,
@@ -21,6 +21,6 @@ public final class AllCDGDurations {
 
     private static ScreenRectangle distillationArea(ProcessingRecipe<?> recipe) {
         int size = recipe.getFluidResults().size() + 1;
-        return new ScreenRectangle(90, 117 - 22 * size, 31, 22 * size + 8);
+        return new ScreenRectangle(90, 117 - 22 * size, 32, 22 * size + 9);
     }
 }

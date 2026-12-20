@@ -1,4 +1,4 @@
-package net.apertyotis.createandesiteabound.foundation;
+package net.apertyotis.createandesiteabound.compat.jei;
 
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
@@ -10,6 +10,7 @@ import mezz.jei.api.gui.inputs.RecipeSlotUnderMouse;
 import mezz.jei.api.gui.widgets.IRecipeWidget;
 import mezz.jei.api.gui.widgets.ISlottedRecipeWidget;
 import mezz.jei.common.util.ImmutableRect2i;
+import net.apertyotis.createandesiteabound.foundation.RecipeSlotEx;
 import net.apertyotis.createandesiteabound.mixin.jei.RecipeSlotAccessor;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenPosition;
