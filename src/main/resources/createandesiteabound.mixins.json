@@ -212,6 +212,8 @@
     "minecraft.noclip.LevelRendererMixin",
     "minecraft.player.LocalPlayerMixin",
     "vintageimprovements.lathe.LatheRotatingBlockClientMixin",
+    "vintageimprovements.vaccum.AssemblyPressurizingMixin",
+    "vintageimprovements.vaccum.AssemblyVacuumizingMixin",
     "vintageimprovements.vaccum.PressurizingCategoryMixin",
     "vintageimprovements.vaccum.VacuumizingCategoryMixin"
   ],

@@ -42,6 +42,8 @@
   "jei.text.max_charge_rate": "Charging rate: %s FE / ticks",
   "jei.text.total_energy_and_rate": "Energy cost: %1$s FE | %2$s FE/ticks",
   "jei.text.scroll_to_cycle": "Scroll to cycle shown output. Hold [Shift] to pause",
+  "jei.text.vaccum_chamber.sequenced_primary": "This fluid must be inserted inside the compressor",
+  "jei.text.vaccum_chamber.sequenced_secondary": "This fluid must be inserted inside the basin",
   "info.caa.goggle.connected": "Connected to Target",
   "info.caa.goggle.not_loaded": "Target chunk is not Loaded",
   "info.caa.goggle.not_receiver": "Target block is not a Sculk Transmitter",

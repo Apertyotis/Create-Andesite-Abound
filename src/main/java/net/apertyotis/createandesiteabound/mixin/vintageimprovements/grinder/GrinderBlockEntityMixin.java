@@ -7,7 +7,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.negodya1.vintageimprovements.content.kinetics.grinder.GrinderBlockEntity;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import com.simibubi.create.content.processing.recipe.ProcessingInventory;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
@@ -60,6 +62,17 @@ public abstract class GrinderBlockEntityMixin extends KineticBlockEntity {
     @ModifyExpressionValue(method = "tick", at = @At("MIXINEXTRAS:EXPRESSION"))
     private boolean modifyProcessingSpeed(boolean original) {
         return inventory.remainingTime < 3;
+    }
+
+    @WrapOperation(
+        method = "addBehaviours",
+        at = @At(
+            value = "NEW",
+            target = "(Lcom/simibubi/create/foundation/blockEntity/SmartBlockEntity;)Lcom/simibubi/create/content/kinetics/belt/behaviour/DirectBeltInputBehaviour;"
+        )
+    )
+    private DirectBeltInputBehaviour allowBeltFunnel(SmartBlockEntity be, Operation<DirectBeltInputBehaviour> original) {
+        return original.call(be).allowingBeltFunnels();
     }
 
     @Inject(method = "addBehaviours", at = @At("TAIL"))

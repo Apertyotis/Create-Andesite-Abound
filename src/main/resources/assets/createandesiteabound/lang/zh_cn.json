@@ -54,6 +54,8 @@
   "jei.text.max_charge_rate": "充电速率: %s FE / 刻",
   "jei.text.total_energy_and_rate": "能量消耗: %1$s FE | %2$s FE/刻",
   "jei.text.scroll_to_cycle": "滑动滚轮切换产物显示，按住[Shift]暂停",
+  "jei.text.vaccum_chamber.sequenced_primary": "此流体应输入工作盆",
+  "jei.text.vaccum_chamber.sequenced_secondary": "此流体应输入压缩机",
   "msg.caa.target_reset": "目标已清除",
   "msg.caa.target_set": "目标已选择",
   "tooltip.caa.has_target_nbt": "已记录坐标:",
