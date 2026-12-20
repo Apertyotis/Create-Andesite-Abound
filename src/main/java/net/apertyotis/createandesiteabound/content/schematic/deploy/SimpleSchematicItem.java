@@ -7,8 +7,13 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.visitors.CollectFields;
+import net.minecraft.nbt.visitors.FieldSelector;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
@@ -96,8 +101,7 @@ public class SimpleSchematicItem extends Item {
         return null;
     }
 
-    public static StructureTemplate loadSchematic(Level world, ItemStack blueprint, String playerName) {
-        StructureTemplate t = new StructureTemplate();
+    private static Path schematicPath(Level world, ItemStack blueprint, String playerName) {
         CompoundTag tag = blueprint.getTag();
         if (tag == null)
             return null;
@@ -121,9 +125,34 @@ public class SimpleSchematicItem extends Item {
         Path file = Paths.get(schematic);
 
         Path path = dir.resolve(file).normalize();
-        if (!path.startsWith(dir))
-            return null;
+        return path.startsWith(dir) ? path : null;
+    }
 
+    // Skip the block and entity lists until we know the preview fits the client limit.
+    static Vec3i readSize(Level world, ItemStack blueprint) {
+        Path path = schematicPath(world, blueprint, "");
+        if (path == null)
+            return Vec3i.ZERO;
+        try (DataInputStream stream = new DataInputStream(new BufferedInputStream(
+                new GZIPInputStream(Files.newInputStream(path))))) {
+            CollectFields fields = new CollectFields(new FieldSelector(ListTag.TYPE, "size"));
+            NbtIo.parse(stream, fields);
+            if (fields.getResult() instanceof CompoundTag tag) {
+                ListTag size = tag.getList("size", Tag.TAG_INT);
+                if (size.size() == 3)
+                    return new Vec3i(size.getInt(0), size.getInt(1), size.getInt(2));
+            }
+        } catch (IOException e) {
+            CreateAndesiteAbound.LOGGER.warn("Failed to read schematic size", e);
+        }
+        return Vec3i.ZERO;
+    }
+
+    public static StructureTemplate loadSchematic(Level world, ItemStack blueprint, String playerName) {
+        Path path = schematicPath(world, blueprint, playerName);
+        if (path == null)
+            return null;
+        StructureTemplate t = new StructureTemplate();
         try (DataInputStream stream = new DataInputStream(new BufferedInputStream(
                 new GZIPInputStream(Files.newInputStream(path, StandardOpenOption.READ))))) {
             CompoundTag nbt = NbtIo.read(stream, new NbtAccounter(0x20000000L));

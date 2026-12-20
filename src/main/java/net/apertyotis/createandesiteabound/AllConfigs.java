@@ -131,6 +131,7 @@ public class AllConfigs {
         public final ForgeConfigSpec.IntValue TOOLBELT_HOLD_DELAY;
         public final ForgeConfigSpec.IntValue TOOLBELT_ANIMATION_TICKS;
         public final ForgeConfigSpec.BooleanValue QUICK_UNEQUIP_ITEMS;
+        public final ForgeConfigSpec.IntValue MAX_SCHEMATIC_RENDER_VOLUME;
         public final ForgeConfigSpec.IntValue RESEARCH_ORDER_MAGIC_NUMBER;
         public final ForgeConfigSpec.BooleanValue SHOW_TRANSFORMING_HISTORY;
 
@@ -149,6 +150,9 @@ public class AllConfigs {
             QUICK_UNEQUIP_ITEMS = builder
                 .comment("Short-press the toolbelt hotkey to quickly unequip items without opening the toolbox.")
                 .define("quick_unequip_items", true);
+            MAX_SCHEMATIC_RENDER_VOLUME = builder
+                .comment("Show only the outline above this schematic volume (width x height x depth). Set to 0 for outlines only.")
+                .defineInRange("max_schematic_render_volume", 10000, 0, Integer.MAX_VALUE);
             RESEARCH_ORDER_MAGIC_NUMBER = builder
                 .comment("Random seed for technology tree ordering.")
                 .defineInRange("research_order_magic_number", 0, Integer.MIN_VALUE, Integer.MAX_VALUE);

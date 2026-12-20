@@ -87,6 +87,7 @@
   "caa.packer.error.block": "Invalid structure. Check for missing blocks.",
   "caa.packer.error.fail": "Failed to save. See the log for details.",
   "caa.schematic.limit": "Note: You can have up to %s temporary structures at a time.",
+  "caa.schematic.outline_only": "Schematic exceeds the render limit. Showing only the outline",
   "caa.schematic.error.invalid": "Expired File.",
   "caa.filling_machine.target_amount": "Targeted Fill Amount",
   "caa.easy_filter.hold_to_open": "Hold with a wrench: JEI Bookmark Overlay",
@@ -108,6 +109,8 @@
   "caa.config.toolbelt_animation_ticks.2": "Set to 0 to open instantly. (Vanilla: 10)",
   "caa.config.quick_unequip_items": "Quick Unequip Items",
   "caa.config.quick_unequip_items.1": "Short-press the toolbelt hotkey to quickly unequip items without opening the toolbox.",
+  "caa.config.max_schematic_render_volume": "Maximum Engineering Set Render Volume",
+  "caa.config.max_schematic_render_volume.1": "Prevent client crashes caused by rendering too large engineering set.",
   "caa.config.research_order_magic_number": "Research Order Magic Number",
   "caa.config.research_order_magic_number.1": "Random seed for technology tree ordering.",
 

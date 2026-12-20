@@ -13,12 +13,14 @@ import com.simibubi.create.foundation.render.SuperRenderTypeBuffer;
 import com.simibubi.create.foundation.utility.AnimationTickHolder;
 import com.simibubi.create.foundation.utility.Couple;
 import com.simibubi.create.foundation.utility.Lang;
+import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.AllItems;
 import net.apertyotis.createandesiteabound.AllPackets;
 import net.apertyotis.createandesiteabound.CreateAndesiteAbound;
 import net.apertyotis.createandesiteabound.content.schematic.deploy.tools.SimpleToolType;
 import net.apertyotis.createandesiteabound.foundation.ClientEvents;
 import net.apertyotis.createandesiteabound.foundation.PathHelper;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -26,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -52,6 +55,7 @@ public class SimpleSchematicHandler extends SchematicHandler {
 
     private SchematicTransformation transformation;
     private AABB bounds;
+    private boolean outlineOnly;
     private boolean deployed;
     private boolean active;
     private SimpleToolType currentTool;
@@ -65,8 +69,6 @@ public class SimpleSchematicHandler extends SchematicHandler {
 
     public SimpleSchematicHandler() {
         renderers = new Vector<>(3);
-        for (int i = 0; i < renderers.capacity(); i++)
-            renderers.add(new SchematicRenderer());
 
         overlay = new SchematicHotbarSlotOverlay();
         currentTool = SimpleToolType.DEPLOY;
@@ -106,14 +108,14 @@ public class SimpleSchematicHandler extends SchematicHandler {
         }
 
         // 玩家手持全新的蓝图物品时，重置部署位置等所有状态
-        if (stackBefore == null || !ItemStack.isSameItemSameTags(stack, stackBefore)) {
+        boolean newSchematic = stackBefore == null || !ItemStack.isSameItemSameTags(stack, stackBefore);
+        boolean wasOutlineOnly = active && !newSchematic && outlineOnly;
+        if (newSchematic) {
             setInactive();
             active = true;
             deployed = false;
 
-            StructureTemplate template = SimpleSchematicItem
-                .loadSchematic(Minecraft.getInstance().level, stack, "");
-            Vec3i size = template == null ? Vec3i.ZERO : template.getSize();
+            Vec3i size = SimpleSchematicItem.readSize(mc.level, stack);
             bounds = new AABB(0, 0, 0, size.getX(), size.getY(), size.getZ());
 
             outline = new AABBOutline(bounds);
@@ -131,8 +133,8 @@ public class SimpleSchematicHandler extends SchematicHandler {
             setInactive();
             active = true;
 
-            setupRenderer();
             if (deployed) {
+                setupRenderer();
                 ToolType toolBefore = currentTool.getToolType();
                 selectionScreen = new SimpleToolSelectionScreen(SimpleToolType.getTools(), this::equip);
                 if (toolBefore != null) {
@@ -147,12 +149,31 @@ public class SimpleSchematicHandler extends SchematicHandler {
         if (!active)
             return;
 
+        if (!deployed)
+            outlineOnly = exceedsRenderLimit();
+        else if (outlineOnly != exceedsRenderLimit())
+            setupRenderer();
+
+        if (outlineOnly && !wasOutlineOnly)
+            player.displayClientMessage(Component.translatable("caa.schematic.outline_only")
+                .withStyle(ChatFormatting.RED), true);
+
         // 工具菜单动画 tick
         selectionScreen.update();
         currentTool.getTool().updateSelection();
     }
 
+    private boolean exceedsRenderLimit() {
+        return bounds.getXsize() * bounds.getYsize() * bounds.getZsize()
+            > AllConfigs.CLIENT.MAX_SCHEMATIC_RENDER_VOLUME.get();
+    }
+
     private void setupRenderer() {
+        outlineOnly = exceedsRenderLimit();
+        if (outlineOnly) {
+            renderers.clear();
+            return;
+        }
         Level clientWorld = Minecraft.getInstance().level;
         LocalPlayer player = Minecraft.getInstance().player;
         if (clientWorld == null || player == null)
@@ -164,7 +185,8 @@ public class SimpleSchematicHandler extends SchematicHandler {
         if (schematic == null)
             return;
         Vec3i size = schematic.getSize();
-        if (size.equals(Vec3i.ZERO))
+        if (size.equals(Vec3i.ZERO) || size.getX() != bounds.getXsize()
+            || size.getY() != bounds.getYsize() || size.getZ() != bounds.getZsize())
             return;
 
         // 创建蓝图世界
@@ -205,6 +227,8 @@ public class SimpleSchematicHandler extends SchematicHandler {
         });
 
         // 绑定到渲染器
+        while (renderers.size() < 3)
+            renderers.add(new SchematicRenderer());
         renderers.get(0).display(w);
         renderers.get(1).display(wMirroredFB);
         renderers.get(2).display(wMirroredLR);

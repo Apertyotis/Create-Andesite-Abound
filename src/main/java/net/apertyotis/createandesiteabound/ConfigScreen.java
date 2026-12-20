@@ -32,6 +32,7 @@ public class ConfigScreen {
         client.addEntry(intEntry(entryBuilder, CLIENT.TOOLBELT_HOLD_DELAY, false, 0, 100));
         client.addEntry(intEntry(entryBuilder, CLIENT.TOOLBELT_ANIMATION_TICKS, false, 0, 100));
         client.addEntry(booleanEntry(entryBuilder, CLIENT.QUICK_UNEQUIP_ITEMS, false));
+        client.addEntry(intEntry(entryBuilder, CLIENT.MAX_SCHEMATIC_RENDER_VOLUME, false, 0, Integer.MAX_VALUE));
         client.addEntry(intEntry(entryBuilder, CLIENT.RESEARCH_ORDER_MAGIC_NUMBER, false, Integer.MIN_VALUE, Integer.MAX_VALUE));
         client.addEntry(booleanEntry(entryBuilder, CLIENT.SHOW_TRANSFORMING_HISTORY, false));
 
