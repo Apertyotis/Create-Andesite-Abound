@@ -44,6 +44,14 @@ public class RadialMenu extends AbstractSimiScreen {
         this.callback = callback;
     }
 
+    public void setIndex(int index) {
+        if (index < 0 || index >= items.size())
+            return;
+        page = index / 8;
+        scrollMode = true;
+        scrollSlot = index % 8;
+    }
+
     public void withTooltip(List<String> tooltips) {
         this.tooltips = tooltips;
     }
@@ -97,7 +105,7 @@ public class RadialMenu extends AbstractSimiScreen {
             }
             ms.popPose();
         }
-        if (page + 1 < Math.ceil(items.size() / 8f)) {
+        if (page < (items.size() - 1) / 8) {
             ms.pushPose();
             ms.translate(80 - offset, 0, 0);
             AllGuiTextures.TOOLBELT_SLOT.render(graphics, -12, -12);
@@ -146,14 +154,14 @@ public class RadialMenu extends AbstractSimiScreen {
             int color = (i1 << 24 & 0xFF0000) | 0xFFFFFF;
             if (tip != null) {
                 ms.pushPose();
-                ms.translate((float) width / 2, height - 86, 0);
+                ms.translate((float) width / 2, (float) height / 2 + 58, 0);
                 int l = font.width(tip);
                 graphics.drawString(font, tip, Math.round(-l / 2f), -4, color, false);
                 ms.popPose();
             }
             if (tooltips != null) {
                 ms.pushPose();
-                ms.translate((float) width / 2, height - 77, 0);
+                ms.translate((float) width / 2, (float) height / 2 + 67, 0);
                 for (String tooltip: tooltips) {
                     ms.translate(0, font.lineHeight, 0);
                     int l = font.width(tooltip);
@@ -173,7 +181,7 @@ public class RadialMenu extends AbstractSimiScreen {
                 page--;
             return true;
         } else if (slot == RIGHT) {
-            if (page + 1 < Math.ceil(items.size() / 8f))
+            if (page < (items.size() - 1) / 8)
                 page++;
             return true;
         }

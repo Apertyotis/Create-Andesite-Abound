@@ -33,7 +33,8 @@ public class TransformingRecipeSerializer implements RecipeSerializer<Transformi
                 to.add(toItem);
         }
         String groupName = GsonHelper.getAsString(json, "group_name", "");
-        return new TransformingRecipe(id, from, to, groupName);
+        boolean mini = GsonHelper.getAsBoolean(json, "mini", false);
+        return new TransformingRecipe(id, from, to, groupName, mini);
     }
 
     @SuppressWarnings("UnstableApiUsage")
@@ -51,7 +52,8 @@ public class TransformingRecipeSerializer implements RecipeSerializer<Transformi
             to.add(toItem);
         }
         String groupName = buffer.readUtf();
-        return new TransformingRecipe(id, from, to, groupName);
+        boolean mini = buffer.readBoolean();
+        return new TransformingRecipe(id, from, to, groupName, mini);
     }
 
     @SuppressWarnings("UnstableApiUsage")
@@ -63,5 +65,6 @@ public class TransformingRecipeSerializer implements RecipeSerializer<Transformi
             buffer.writeVarInt(((ForgeRegistry<Item>) ForgeRegistries.ITEMS).getID(item));
         }
         buffer.writeUtf(recipe.groupName);
+        buffer.writeBoolean(recipe.mini);
     }
 }

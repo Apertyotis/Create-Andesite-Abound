@@ -7,6 +7,7 @@ import net.apertyotis.createandesiteabound.AllKeys;
 import net.apertyotis.createandesiteabound.AllPackets;
 import net.apertyotis.createandesiteabound.content.research.client.Util;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
+import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -51,6 +52,7 @@ public class TransformingScreen extends Screen {
     private static final int PANEL_H = TAB_H + TAB_BOTTOM_MARGIN + MAX_ROWS * CELL + PAD_H + PAGER_H;
     private static final int REVERSE_BTN = 22;
     private static final int REVERSE_GAP = 4;
+    private static final int SELECTION_COLOR = 0xFFFFD966;
 
     private final List<TabEntry> tabs;
     private int currentTab;
@@ -70,7 +72,7 @@ public class TransformingScreen extends Screen {
     private boolean hoveringReverse;
     private boolean shouldReverseAll;
 
-    private record Slot(Item item, boolean selectable, TransformingRecipe recipe, ItemStack icon) {}
+    private record Slot(Item item, boolean selectable, TransformingRecipe recipe, ItemStack icon, ResourceLocation research) {}
 
     public static class TabEntry {
         Item from;
@@ -105,11 +107,12 @@ public class TransformingScreen extends Screen {
             Map<String, List<Slot>> groups = new LinkedHashMap<>();
             List<Slot> lockedGroup = new ArrayList<>();
             for (TransformingRecipe recipe : mainRecipes) {
-                boolean unlocked = ResearchData.canExecuteRecipe(level, playerId, recipe.id);
+                ResourceLocation techId = TechTreeManager.belongsToWhichResearch(level, recipe.id);
+                boolean unlocked = techId == null || ResearchData.isResearchComplete(level, playerId, techId);
                 List<Slot> group = unlocked ? groups.computeIfAbsent(recipe.groupName, k -> new ArrayList<>()) : lockedGroup;
                 for (Item item : recipe.to) {
                     if (item != Items.AIR)
-                        group.add(new Slot(item, unlocked, recipe, new ItemStack(item)));
+                        group.add(new Slot(item, unlocked, recipe, new ItemStack(item), techId));
                 }
             }
 
@@ -224,7 +227,7 @@ public class TransformingScreen extends Screen {
         layout();
         renderBackground(graphics);
 
-        hoveredSlot = null;
+        hoveredSlot = slotAt(mouseX, mouseY);
         hoveringReverse = false;
 
         for (int i = 0; i < tabs.size(); i++) {
@@ -245,9 +248,7 @@ public class TransformingScreen extends Screen {
                 Slot slot = row.get(col);
                 int x = gridX + col * CELL;
                 int y = gridY + i * CELL;
-                drawSlot(graphics, slot, x, y, inSlot(mouseX, mouseY, x, y));
-                if (inSlot(mouseX, mouseY, x, y))
-                    hoveredSlot = slot;
+                drawSlot(graphics, slot, x, y, i, col);
             }
         }
 
@@ -270,13 +271,33 @@ public class TransformingScreen extends Screen {
         return mx >= x && mx < x + CELL && my >= y && my < y + CELL;
     }
 
-    private void drawSlot(GuiGraphics graphics, Slot slot, int x, int y, boolean hovered) {
+    private void drawSlot(GuiGraphics graphics, Slot slot, int x, int y, int row, int col) {
         graphics.renderItem(slot.icon, x + 1, y + 1);
         if (!slot.selectable) {
             graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, 200, 0x668A1A1A);
-        } else if (hovered) {
+        } else if (slot == hoveredSlot) {
             graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, 200, 0x40FFFFFF);
         }
+        if (hoveredSlot == null || !slot.recipe.groupName.equals(hoveredSlot.recipe.groupName))
+            return;
+        if (!isHoveredGroup(row - 1, col))
+            graphics.fill(x, y, x + CELL, y + 1, 250, SELECTION_COLOR);
+        if (!isHoveredGroup(row + 1, col))
+            graphics.fill(x, y + CELL - 1, x + CELL, y + CELL, 250, SELECTION_COLOR);
+        if (!isHoveredGroup(row, col - 1))
+            graphics.fill(x, y, x + 1, y + CELL, 250, SELECTION_COLOR);
+        if (!isHoveredGroup(row, col + 1))
+            graphics.fill(x + CELL - 1, y, x + CELL, y + CELL, 250, SELECTION_COLOR);
+    }
+
+    private boolean isHoveredGroup(int i, int j) {
+        if (hoveredSlot == null || i < 0 || i >= MAX_ROWS || j < 0)
+            return false;
+        TabEntry tab = tabs.get(currentTab);
+        int row = tab.page * MAX_ROWS + i;
+        if (row >= tab.rows.size() || j >= tab.rows.get(row).size())
+            return false;
+        return tab.rows.get(row).get(j).recipe.groupName.equals(hoveredSlot.recipe.groupName);
     }
 
     private void drawReverseButton(GuiGraphics graphics) {
@@ -304,7 +325,7 @@ public class TransformingScreen extends Screen {
             if (!hoveredSlot.selectable) {
                 Component locked = Component
                     .translatable("caa.research.ui.requirement")
-                    .append(Util.getTitle(hoveredSlot.recipe.id))
+                    .append(Util.getTitle(hoveredSlot.research))
                     .withStyle(ChatFormatting.RED);
                 l = font.width(locked);
                 graphics.drawString(font, locked, Math.round(-l / 2f), font.lineHeight, 0xFFFFFF, false);

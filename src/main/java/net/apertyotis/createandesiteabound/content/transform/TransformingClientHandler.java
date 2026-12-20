@@ -1,11 +1,13 @@
 package net.apertyotis.createandesiteabound.content.transform;
 
+import com.simibubi.create.foundation.gui.ScreenOpener;
 import com.simibubi.create.foundation.utility.RaycastHelper;
 import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.AllKeys;
 import net.apertyotis.createandesiteabound.AllPackets;
 import net.apertyotis.createandesiteabound.CreateAndesiteAbound;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
+import net.apertyotis.createandesiteabound.foundation.RadialMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
@@ -29,23 +31,8 @@ public class TransformingClientHandler {
 
     private static final Map<Item, List<Item>> LRUs = new IdentityHashMap<>();
 
-    private static TransformingScreen.TabEntry createTab(Level level, UUID player, int slot, Item item) {
-        if (item == Items.AIR)
-            return null;
-        List<TransformingRecipe> recipes = TransformingRecipeManager.getRecipes(level, item);
-        if (!recipes.isEmpty()) {
-            return new TransformingScreen.TabEntry(item, item, slot, false);
-        } else {
-            TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, item);
-            if (recipe != null && ResearchData.canExecuteRecipe(level, player, recipe.id)) {
-                return new TransformingScreen.TabEntry(recipe.from, item, slot, true);
-            }
-        }
-        return null;
-    }
-
     public static void onTransforming(Item from, Item to) {
-        if (from == null || to == null || from == Items.AIR || to == Items.AIR || from == to)
+        if (from == null || to == null || from == Items.AIR || to == Items.AIR)
             return;
         List<Item> table = LRUs.computeIfAbsent(from, k -> new ArrayList<>(LRU_CAPACITY + 1));
         table.remove(to);
@@ -134,6 +121,67 @@ public class TransformingClientHandler {
         resetHUD();
     }
 
+    private static TransformingScreen.TabEntry createTab(Level level, UUID player, int slot, Item item) {
+        if (item == Items.AIR)
+            return null;
+        List<TransformingRecipe> recipes = TransformingRecipeManager.getRecipes(level, item);
+        if (!recipes.isEmpty()) {
+            for (TransformingRecipe recipe: recipes) {
+                if (!recipe.mini) {
+                    return new TransformingScreen.TabEntry(item, item, slot, false);
+                }
+            }
+        } else {
+            TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, item);
+            if (recipe != null && !recipe.mini && ResearchData.canExecuteRecipe(level, player, recipe.id)) {
+                return new TransformingScreen.TabEntry(recipe.from, item, slot, true);
+            }
+        }
+        return null;
+    }
+
+    private static TransformingRecipe getMiniRecipe(Level level, UUID player, Item item) {
+        if (item == Items.AIR)
+            return null;
+        List<TransformingRecipe> recipes = TransformingRecipeManager.getRecipes(level, item);
+        if (!recipes.isEmpty()) {
+            for (TransformingRecipe recipe: recipes) {
+                if (recipe.mini && ResearchData.canExecuteRecipe(level, player, recipe.id)) {
+                    return recipe;
+                }
+            }
+        } else {
+            TransformingRecipe recipe = TransformingRecipeManager.getRecipe(level, item);
+            if (recipe != null && recipe.mini && ResearchData.canExecuteRecipe(level, player, recipe.id)) {
+                return recipe;
+            }
+        }
+        return null;
+    }
+
+    private static void openRadialMenu(TransformingRecipe recipe, int slot, ItemStack heldItem) {
+        List<ItemStack> items = new ArrayList<>();
+        int index = 0;
+        for (int i = 0; i < recipe.to.size(); i++) {
+            Item to = recipe.to.get(i);
+            items.add(new ItemStack(to));
+            if (heldItem.getItem() == to)
+                index = i;
+        }
+        RadialMenu menu = new RadialMenu(items, i -> {
+            if (i < 0 || i >= items.size())
+                return;
+            Item target = items.get(i).getItem();
+            if (target == heldItem.getItem())
+                return;
+            onTransforming(recipe.from, target);
+            AllPackets.getChannel().sendToServer(
+                new TransformingPacket(slot, target, false));
+        });
+        menu.setIndex(index);
+        ScreenOpener.open(menu);
+    }
+
     public static void openMenu() {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
@@ -145,6 +193,11 @@ public class TransformingClientHandler {
         List<TransformingScreen.TabEntry> tabs = new ArrayList<>();
         Map<Item, TransformingScreen.TabEntry> added = new IdentityHashMap<>();
         ItemStack held = inventory.getItem(inventory.selected);
+        TransformingRecipe recipe = getMiniRecipe(level, player.getUUID(), held.getItem());
+        if (recipe != null) {
+            openRadialMenu(recipe, inventory.selected, held);
+            return;
+        }
         TransformingScreen.TabEntry first = createTab(level, player.getUUID(), inventory.selected, held.getItem());
         if (first != null) {
             tabs.add(first);

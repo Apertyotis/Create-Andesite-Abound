@@ -22,12 +22,14 @@ public class TransformingRecipe implements Recipe<Container> {
     public Item from;
     public NonNullList<Item> to;
     public String groupName;
+    public boolean mini;
 
-    public TransformingRecipe(ResourceLocation id, Item from, NonNullList<Item> to, String groupName) {
+    public TransformingRecipe(ResourceLocation id, Item from, NonNullList<Item> to, String groupName, boolean mini) {
         this.id = id;
         this.from = from;
         this.to = to;
         this.groupName = groupName;
+        this.mini = mini;
     }
 
     @Override
