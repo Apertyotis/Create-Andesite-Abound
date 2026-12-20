@@ -58,7 +58,7 @@ public abstract class MixerBlockEntityMixin extends BasinOperatingBlockEntity {
                 duration = recipe.getProcessingDuration();
                 duration = duration == 0 ? 15 : duration;
             }
-            processingTicks = Math.max((int) (Math.abs(speed) * duration / 256), 1);
+            processingTicks = Math.max((int) (256 * duration / Math.abs(speed)), 1);
             // 后续为目标原先服务端播放音效逻辑
             Optional<BasinBlockEntity> basin = getBasin();
             if (level != null && basin.isPresent()) {

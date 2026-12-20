@@ -2,6 +2,7 @@ package net.apertyotis.createandesiteabound.mixin.create.kinetics.crusher;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.kinetics.crusher.CrushingWheelControllerBlockEntity;
 import com.simibubi.create.content.processing.recipe.ProcessingInventory;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
@@ -18,7 +19,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
@@ -39,12 +39,11 @@ public abstract class CrushingWheelControllerBlockEntityMixin extends SmartBlock
     @Shadow
     protected abstract void applyRecipe();
 
-    // 创建空构造函数来通过编译器语法检查，没有实际作用
     public CrushingWheelControllerBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
 
-    // 修改配方时间，抵消西米布比神秘的条件判断影响，并设置默认配方时间为30
+    // 配方时间偏移 20，并在剩余 20 时认为配方处理完成，从而避免原先在时间小于 20 时的复杂延迟设定。并设置默认销毁时间为 30
     @Inject(method = "itemInserted", at = @At("HEAD"), cancellable = true)
     private void modifyProcessingDuration(ItemStack stack, CallbackInfo ci) {
         Optional<ProcessingRecipe<RecipeWrapper>> recipe = findRecipe();
@@ -53,25 +52,7 @@ public abstract class CrushingWheelControllerBlockEntityMixin extends SmartBlock
         ci.cancel();
     }
 
-    // 修改工作速度，使得256rpm处理整组物品时为1倍速1倍效率，非整组时统一为0.5倍效率
-    @ModifyVariable(
-        method = "tick",
-        at = @At(value = "STORE"),
-        name = "processingSpeed"
-    )
-    private float modifyProcessingSpeed(float original) {
-        if (inventory.appliedRecipe) return 1;
-
-        float speed = crushingspeed * 50 / 256;
-        int count = inventory.getStackInSlot(0).getCount();
-        if (count > 0 && count < 64) {
-            speed = speed * 32f / count;
-        }
-
-        return speed;
-    }
-
-    // 取消输出的1tick延迟
+    // 配方时间剩余 20 时立即完成
     @Inject(
         method = "tick",
         at = @At(
@@ -89,6 +70,18 @@ public abstract class CrushingWheelControllerBlockEntityMixin extends SmartBlock
             inventory.appliedRecipe = true;
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2 | 16);
         }
+    }
+
+    @WrapOperation(
+        method = "tick",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/util/Mth;clamp(FFF)F",
+            remap = true
+        )
+    )
+    private float modifyProcessingSpeed(float value, float min, float max, Operation<Float> original) {
+        return crushingspeed * 50 / 256;
     }
 
     @Inject(method = "addBehaviours", at = @At("TAIL"))

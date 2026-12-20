@@ -11,19 +11,19 @@ import java.util.function.Supplier;
 
 public enum Mods {
     CreateAddition("ModularAccumulatorBlockEntityMixin", "CAArmInteractionsMixin", "EnergyNetworkMixin",
-        "ChargingCategoryMixin",  "TeslaCoilBlockEntityMixin", "TeslaCoilBlockMixin",
-        "RollingMillBlockEntityMixin", "RollingMillBlockMixin", "RollingMillCategoryMixin"),
+        "TeslaCoilBlockEntityMixin", "TeslaCoilBlockMixin",
+        "RollingMillBlockEntityMixin", "RollingMillBlockMixin"),
     Design_Decor("LargeBoilerMixin", "RailingBlockMixin", "LargeBoilerStructureMixin"),
     VintageImprovements(
         "VintageRecipesListMixin",
-        "centrifuge.CentrifugeBlockEntityMixin", "centrifuge.CentrifugeBlockMixin", "centrifuge.CentrifugationCategoryMixin", "centrifuge.CentrifugeStructuralBlockEntityMixin", "centrifuge.CentrifugeStructuralBlockMixin",
-        "coiling.CoilingBlockEntityMixin", "coiling.CoilingBlockMixin", "coiling.CoilingCategoryMixin",
-        "curving_press.AutoCurvingCategoryMixin", "curving_press.CurvingBehaviourMixin", "curving_press.CurvingPressBlockEntityMixin", "curving_press.CurvingPressBlockMixin", "curving_press.CurvingCategoryMixin",
-        "grinder.GrinderBlockEntityMixin", "grinder.GrinderBlockMixin", "grinder.GrinderPolishingCategoryMixin", "grinder.GrinderSandpaperPolishingCategoryMixin",
-        "laser.LaserBeltCallbacksMixin", "laser.LaserBlockEntityAccessor", "laser.LaserBlockEntityMixin", "laser.LaserBlockMixin", "laser.LaserCuttingCategoryMixin",
-        "lathe.LatheRotatingBlockClientMixin", "lathe.LatheRotatingBlockEntityMixin", "lathe.LatheRotatingBlockMixin", "lathe.TurningCategoryMixin",
+        "centrifuge.CentrifugeBlockEntityMixin", "centrifuge.CentrifugeBlockMixin", "centrifuge.CentrifugeStructuralBlockEntityMixin", "centrifuge.CentrifugeStructuralBlockMixin",
+        "coiling.CoilingBlockEntityMixin", "coiling.CoilingBlockMixin",
+        "curving_press.CurvingBehaviourMixin", "curving_press.CurvingPressBlockEntityMixin", "curving_press.CurvingPressBlockMixin",
+        "grinder.GrinderBlockEntityMixin", "grinder.GrinderBlockMixin",
+        "laser.LaserBeltCallbacksMixin", "laser.LaserBlockEntityAccessor", "laser.LaserBlockEntityMixin", "laser.LaserBlockMixin",
+        "lathe.LatheRotatingBlockClientMixin", "lathe.LatheRotatingBlockEntityMixin", "lathe.LatheRotatingBlockMixin",
         "vaccum.PressurizingCategoryMixin", "vaccum.PressurizingRecipeMixin", "vaccum.VacuumChamberBlockEntityMixin", "vaccum.VacuumChamberBlockMixin", "vaccum.VacuumizingCategoryMixin", "vaccum.VacuumizingRecipeMixin",
-        "vibration.LeavesVibratingCategoryMixin", "vibration.UnpackingCategoryMixin", "vibration.VibratingCategoryMixin", "vibration.VibratingTableBlockEntityMixin", "vibration.VibratingTableBlockMixin"
+        "vibration.VibratingTableBlockEntityMixin", "vibration.VibratingTableBlockMixin"
     ),
     CreateLazyTick(),
     Create_Connected("InventoryAccessPortBlockMixin", "InventoryAccessPortBlockEntityMixin"),

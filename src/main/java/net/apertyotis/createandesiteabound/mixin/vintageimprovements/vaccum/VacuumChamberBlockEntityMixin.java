@@ -59,7 +59,7 @@ public abstract class VacuumChamberBlockEntityMixin extends BasinOperatingBlockE
                 duration = recipe.getProcessingDuration();
                 duration = duration == 0 ? 100 : duration;
             }
-            processingTicks = Math.max((int) (Math.abs(speed) * duration / 256), 1);
+            processingTicks = Math.max((int) (256 * duration / Math.abs(speed)), 1);
 
             Optional<BasinBlockEntity> basin = getBasin();
             if (basin.isPresent()) {

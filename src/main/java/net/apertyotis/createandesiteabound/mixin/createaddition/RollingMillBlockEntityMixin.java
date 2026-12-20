@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Cancellable;
 import com.mrh0.createaddition.blocks.rolling_mill.RollingMillBlockEntity;
 import com.mrh0.createaddition.recipe.rolling.RollingRecipe;
@@ -15,7 +14,6 @@ import net.apertyotis.createandesiteabound.foundation.CallerContext;
 import net.apertyotis.createandesiteabound.foundation.OwnerBehaviour;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.items.wrapper.RecipeWrapper;
-import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -47,18 +45,6 @@ public abstract class RollingMillBlockEntityMixin {
         else
             ci.cancel();
         return false;
-    }
-
-    @WrapOperation(
-        method = "tick",
-        at = @At(
-            value = "FIELD",
-            target = "Lcom/mrh0/createaddition/blocks/rolling_mill/RollingMillBlockEntity;timer:I",
-            opcode = Opcodes.PUTFIELD
-        )
-    )
-    private void defaultDuration(RollingMillBlockEntity instance, int value, Operation<Void> original) {
-        original.call(instance, 100);
     }
 
     @Inject(method = "getProcessingDuration", at = @At("RETURN"), cancellable = true)

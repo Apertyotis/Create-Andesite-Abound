@@ -7,7 +7,6 @@ import me.shedaniel.clothconfig2.gui.entries.BooleanListEntry;
 import me.shedaniel.clothconfig2.gui.entries.IntegerListEntry;
 import me.shedaniel.clothconfig2.impl.builders.BooleanToggleBuilder;
 import me.shedaniel.clothconfig2.impl.builders.IntFieldBuilder;
-import net.apertyotis.createandesiteabound.content.research.client.TechTreeLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
@@ -15,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import static net.apertyotis.createandesiteabound.AllConfigs.CLIENT;
@@ -34,12 +32,7 @@ public class ConfigScreen {
         client.addEntry(intEntry(entryBuilder, CLIENT.TOOLBELT_HOLD_DELAY, false, 0, 100));
         client.addEntry(intEntry(entryBuilder, CLIENT.TOOLBELT_ANIMATION_TICKS, false, 0, 100));
         client.addEntry(booleanEntry(entryBuilder, CLIENT.QUICK_UNEQUIP_ITEMS, false));
-        client.addEntry(intEntry(entryBuilder, CLIENT.RESEARCH_ORDER_MAGIC_NUMBER, false,
-            Integer.MIN_VALUE, Integer.MAX_VALUE,
-            value -> {
-                CLIENT.RESEARCH_ORDER_MAGIC_NUMBER.set(value);
-                TechTreeLayout.setDirty();
-            }));
+        client.addEntry(intEntry(entryBuilder, CLIENT.RESEARCH_ORDER_MAGIC_NUMBER, false, Integer.MIN_VALUE, Integer.MAX_VALUE));
         client.addEntry(booleanEntry(entryBuilder, CLIENT.SHOW_TRANSFORMING_HISTORY, false));
 
         ConfigCategory qol = builder.getOrCreateCategory(Component.translatable("caa.config.qol.title"));
@@ -77,20 +70,13 @@ public class ConfigScreen {
     private static IntegerListEntry intEntry(
         ConfigEntryBuilder entryBuilder, ForgeConfigSpec.IntValue entry, boolean serverSide, int min, int max
     ) {
-        return intEntry(entryBuilder, entry, serverSide, min, max, entry::set);
-    }
-
-    private static IntegerListEntry intEntry(
-        ConfigEntryBuilder entryBuilder, ForgeConfigSpec.IntValue entry,
-        boolean serverSide, int min, int max, Consumer<Integer> consumer
-    ) {
         String key = getI18NKey(entry);
         IntFieldBuilder builder = entryBuilder.startIntField(Component.translatable(key), entry.get())
             .setMin(min)
             .setMax(max)
             .setTooltipSupplier(tooltipFactory(key))
             .setDefaultValue(entry.getDefault())
-            .setSaveConsumer(consumer);
+            .setSaveConsumer(entry::set);
         if (serverSide)
             builder = builder.setRequirement(() -> Minecraft.getInstance().isLocalServer());
         return builder.build();

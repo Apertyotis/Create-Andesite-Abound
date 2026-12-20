@@ -1,5 +1,6 @@
 package net.apertyotis.createandesiteabound;
 
+import net.apertyotis.createandesiteabound.content.research.client.TechTreeLayout;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -163,6 +164,7 @@ public class AllConfigs {
             serverConfig = event.getConfig();
         } else if (event.getConfig().getSpec() == CLIENT_SPEC) {
             clientConfig = event.getConfig();
+            TechTreeLayout.setDirty();
         }
     }
 
@@ -172,6 +174,7 @@ public class AllConfigs {
             serverConfig = event.getConfig();
         } else if (event.getConfig().getSpec() == CLIENT_SPEC) {
             clientConfig = event.getConfig();
+            TechTreeLayout.setDirty();
         }
     }
 }

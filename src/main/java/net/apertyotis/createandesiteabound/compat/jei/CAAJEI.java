@@ -8,6 +8,7 @@ import com.simibubi.create.compat.jei.category.CreateRecipeCategory;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import com.simibubi.create.content.fluids.transfer.EmptyingRecipe;
@@ -15,11 +16,15 @@ import com.simibubi.create.content.fluids.transfer.FillingRecipe;
 import com.simibubi.create.content.kinetics.mixer.CompactingRecipe;
 import com.simibubi.create.content.kinetics.saw.CuttingRecipe;
 import com.simibubi.create.content.processing.basin.BasinRecipe;
+import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.forge.ForgeTypes;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
+import mezz.jei.api.gui.inputs.IJeiInputHandler;
+import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
+import mezz.jei.api.gui.widgets.IRecipeWidget;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.IFocus;
@@ -27,7 +32,13 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
+import net.apertyotis.createandesiteabound.compat.create.AllCreateDurations;
+import net.apertyotis.createandesiteabound.compat.createaddition.AllCCADurations;
+import net.apertyotis.createandesiteabound.compat.createdieselgenerators.AllCDGDurations;
+import net.apertyotis.createandesiteabound.compat.createoreexcavation.AllCOEDurations;
+import net.apertyotis.createandesiteabound.compat.vintageimprovements.AllVIDurations;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -40,6 +51,7 @@ import net.apertyotis.createandesiteabound.compat.beyonddimensions.NetGhostSuppl
 import net.apertyotis.createandesiteabound.compat.custommachinery.CMJEI;
 import net.apertyotis.createandesiteabound.compat.sophisticatedbackpacks.BackpackGhostSupplyHandler;
 import net.apertyotis.createandesiteabound.content.burner.LiquidBurningRecipe;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -105,6 +117,40 @@ public class CAAJEI implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(@NotNull IRecipeCatalystRegistration registration) {
         ALL.forEach(c -> c.registerCatalysts(registration));
+    }
+
+    // 对特定 recipe category 附加控件
+    private static final Map<ResourceLocation, List<Function<IRecipeLayoutDrawable<?>, IRecipeWidget>>> WIDGETS = new HashMap<>();
+
+    public static void registerWidget(ResourceLocation type, Function<IRecipeLayoutDrawable<?>, IRecipeWidget> factory) {
+        WIDGETS.computeIfAbsent(type, k -> new ArrayList<>()).add(factory);
+    }
+
+    public static void addWidgets(IRecipeLayoutDrawable<?> layout, IRecipeExtrasBuilder extras) {
+        var factories = WIDGETS.get(layout.getRecipeCategory().getRecipeType().getUid());
+        if (factories == null)
+            return;
+        for (var factory: factories) {
+            IRecipeWidget widget = factory.apply(layout);
+            if (widget == null)
+                continue;
+            extras.addWidget(widget);
+            if (widget instanceof IJeiInputHandler handler)
+                extras.addInputHandler(handler);
+        }
+    }
+
+    @Override
+    public void registerAdvanced(@NotNull IAdvancedRegistration registration) {
+        WIDGETS.clear();
+        ProcessingWidget.add(new ResourceLocation(MOD_ID, "melting"), ProcessingWidget.Params.of(
+            ProcessingRecipe.class, new ScreenRectangle(91, 42, 29, 30), ProcessingWidget::processingDuration));
+
+        AllCreateDurations.register();
+        Mods.CreateAddition.executeIfInstalled(() -> AllCCADurations::register);
+        Mods.CreateDieselGenerators.executeIfInstalled(() -> AllCDGDurations::register);
+        Mods.CreateOreExcavation.executeIfInstalled(() -> AllCOEDurations::register);
+        Mods.VintageImprovements.executeIfInstalled(() -> AllVIDurations::register);
     }
 
     @Override
