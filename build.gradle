@@ -197,6 +197,9 @@ dependencies {
     implementation fg.deobf("curse.maven:ftb-ultimine-forge-386134:7880472")
     compileOnly fg.deobf("curse.maven:custom-machinery-refork-1412949:9023936")
 
+    implementation fg.deobf("local:kubejs-1.20.1:2001.6.5-build.16")
+    implementation fg.deobf("local:rhino-1.20.1:2001.2.3-build.10")
+
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.5.2"))
     implementation(jarJar("io.github.llamalad7:mixinextras-forge:0.5.2")) {

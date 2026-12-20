@@ -21,6 +21,6 @@ public final class AllCDGDurations {
 
     private static ScreenRectangle distillationArea(ProcessingRecipe<?> recipe) {
         int size = recipe.getFluidResults().size() + 1;
-        return new ScreenRectangle(90, 121, 117 - 22 * size, 125);
+        return new ScreenRectangle(90, 117 - 22 * size, 31, 22 * size + 8);
     }
 }

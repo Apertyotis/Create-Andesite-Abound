@@ -59,6 +59,8 @@
     "create.kinetics.belt.BeltInventoryMixin",
     "create.kinetics.belt.BeltSlicerMixin",
     "create.kinetics.belt.BeltTunnelInteractionHandlerMixin",
+    "create.kinetics.crafter.MechanicalCrafterBlockEntityMixin",
+    "create.kinetics.crafter.MechanicalCrafterBlockMixin",
     "create.kinetics.crusher.CrushingWheelBlockEntityMixin",
     "create.kinetics.crusher.CrushingWheelBlockMixin",
     "create.kinetics.crusher.CrushingWheelControllerBlockEntityMixin",
