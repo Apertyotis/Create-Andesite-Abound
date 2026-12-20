@@ -111,6 +111,8 @@
   "caa.config.quick_unequip_items.1": "Short-press the toolbelt hotkey to quickly unequip items without opening the toolbox.",
   "caa.config.max_schematic_render_volume": "Maximum Engineering Set Render Volume",
   "caa.config.max_schematic_render_volume.1": "Prevent client crashes caused by rendering too large engineering set.",
+  "caa.config.show_transforming_history": "Show Transformation History",
+  "caa.config.show_transforming_history.1": "Show recent item transformations on the HUD.",
   "caa.config.research_order_magic_number": "Research Order Magic Number",
   "caa.config.research_order_magic_number.1": "Random seed for technology tree ordering.",
 

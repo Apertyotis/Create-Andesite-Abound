@@ -161,6 +161,8 @@
   "caa.config.quick_unequip_items.1": "短按工具箱按键快速返还手中物品，无需等待工具箱界面。",
   "caa.config.max_schematic_render_volume": "工程集合最大渲染体积",
   "caa.config.max_schematic_render_volume.1": "防止渲染过大的工程集合导致客户端崩溃。",
+  "caa.config.show_transforming_history": "显示转化历史",
+  "caa.config.show_transforming_history.1": "在游戏界面上显示最近的物品转化记录。",
   "caa.config.research_order_magic_number": "科技树排序随机数",
   "caa.config.research_order_magic_number.1": "决定科技树将如何绘制。",
 
