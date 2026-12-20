@@ -1,23 +1,20 @@
 package net.apertyotis.createandesiteabound.compat.jei;
 
-import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.simibubi.create.compat.jei.category.*;
+import com.simibubi.create.Create;
+import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
+import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.inputs.IJeiInputHandler;
 import mezz.jei.api.gui.inputs.IJeiUserInput;
+import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.gui.widgets.IRecipeWidget;
-import mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory;
-import net.apertyotis.createandesiteabound.compat.Mods;
-import net.apertyotis.createandesiteabound.compat.createaddition.AllCCAMachines;
-import net.apertyotis.createandesiteabound.compat.createdieselgenerators.AllCDGMachines;
-import net.apertyotis.createandesiteabound.compat.createoreexcavation.AllCOEMachines;
-import net.apertyotis.createandesiteabound.compat.vintageimprovements.AllVIMachines;
 import net.apertyotis.createandesiteabound.content.research.client.ResearchScreen;
 import net.apertyotis.createandesiteabound.content.research.client.Util;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
+import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,47 +25,84 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
+
+import static net.apertyotis.createandesiteabound.CreateAndesiteAbound.MOD_ID;
 
 public class ResearchWidget implements IRecipeWidget, IJeiInputHandler {
     @SuppressWarnings("removal")
     public static final ResourceLocation BLUEPRINT = new ResourceLocation("createandesiteabound:textures/gui/blueprint.png");
-    public static final Map<Class<?>, ScreenPosition> TARGET;
-    static {
-        ImmutableMap.Builder<Class<?>, ScreenPosition> builder = ImmutableMap.builder();
-        builder.put(CraftingRecipeCategory.class, new ScreenPosition(62, 0));
-        builder.put(BlockCuttingCategory.class, new ScreenPosition(4, 24))
-            .put(CrushingCategory.class, new ScreenPosition(2, 2))
-            .put(DeployingCategory.class, new ScreenPosition(4, 4))
-            .put(ItemDrainCategory.class, new ScreenPosition(6, 7))
-            .put(LiquidBurningCategory.class, new ScreenPosition(4, 2))
-            .put(MechanicalCraftingCategory.class, new ScreenPosition(152, 80))
-            .put(MillingCategory.class, new ScreenPosition(93, 7))
-            .put(MixingCategory.class, new ScreenPosition(4, 4))
-            .put(PackingCategory.class, new ScreenPosition(4, 4))
-            .put(PolishingCategory.class, new ScreenPosition(7, 28))
-            .put(PotCookingCategory.class, new ScreenPosition(4, 4))
-            .put(PressingCategory.class, new ScreenPosition(4, 4))
-            .put(FanBlastingCategory.class, new ScreenPosition(20, 0))
-            .put(FanHauntingCategory.class, new ScreenPosition(20, 0))
-            .put(FanSmokingCategory.class, new ScreenPosition(20, 0))
-            .put(FanWashingCategory.class, new ScreenPosition(20, 0))
-            .put(SawingCategory.class, new ScreenPosition(4, 4))
-            .put(SequencedAssemblyCategory.class, new ScreenPosition(0, 90))
-            .put(SpoutCategory.class, new ScreenPosition(4, 4));
-        Mods.CreateAddition.executeIfInstalled(() -> () -> AllCCAMachines.allCategories(builder));
-        Mods.CreateDieselGenerators.executeIfInstalled(() -> () -> AllCDGMachines.allCategories(builder));
-        Mods.CreateOreExcavation.executeIfInstalled(() -> () -> AllCOEMachines.allCategories(builder));
-        Mods.VintageImprovements.executeIfInstalled(() -> () -> AllVIMachines.allCategories(builder));
-        TARGET = builder.build();
+    private static final Map<ResourceLocation, Function<Recipe<?>, ScreenPosition>> TARGET = new HashMap<>();
+    private static final ScreenPosition ZERO = new ScreenPosition(0, 0);
+
+    static void register() {
+        TARGET.clear();
+        register(MOD_ID, 4, 2, "liquid_burning");
+        register(MOD_ID, 4, 4, "melting");
+
+        register("minecraft", 62, 0, "crafting");
+
+        register("create", 4, 24, "block_cutting", "wood_cutting");
+        register("create", 2, 2, "crushing");
+        register("create", 6, 7, "draining");
+        register("create", 152, 80, "mechanical_crafting", "automatic_shaped");
+        register("create", 93, 7, "milling");
+        register("create", 7, 28, "sandpaper_polishing");
+        register("create", 20, 0, "fan_blasting", "fan_haunting", "fan_smoking", "fan_washing");
+        register(Create.asResource("sequenced_assembly"), SequencedAssemblyRecipe.class,
+            recipe -> new ScreenPosition(recipe.resultPool.size() == 1 ? 7 : 0, 90));
+        register("create", 4, 4, "deploying", "mixing", "automatic_shapeless", "automatic_brewing",
+            "packing", "automatic_packing", "pressing", "sawing", "spout_filling");
+
+        register("createaddition", 14, 28, "charging");
+        register("createaddition", 93, 8, "rolling");
+        register("createdieselgenerators", 4, 4, "basin_fermenting");
+        register("createdieselgenerators", 16, 80, "distillation");
+        register("createoreexcavation", 2, 2, "extractor", "drilling");
+        register("vintageimprovements", 150, 4, "centrifugation");
+        register("vintageimprovements", 4, 4, "coiling", "polishing", "grinder_sandpaper_polishing", "turning");
+        register("vintageimprovements", 3, 0, "auto_curving", "curving");
+        register("vintageimprovements", 3, 16, "laser_cutting");
+        register("vintageimprovements", 54, 13, "pressurizing", "vacuumizing");
+        register("vintageimprovements", 14, 28, "leaves_vibrating", "unpacking", "vibrating");
+    }
+
+    @SuppressWarnings("removal")
+    private static void register(String namespace, int x, int y, String... paths) {
+        ScreenPosition pos = new ScreenPosition(x, y);
+        for (String path : paths)
+            TARGET.put(new ResourceLocation(namespace, path), recipe -> pos);
+    }
+
+    public static <R> void register(ResourceLocation type, Class<R> recipeClass, Function<R, ScreenPosition> position) {
+        TARGET.put(type, recipe -> recipeClass.isInstance(recipe) ? position.apply(recipeClass.cast(recipe)) : ZERO);
+    }
+
+    private static @Nullable ResearchWidget create(IRecipeLayoutDrawable<?> layout) {
+        var position = TARGET.get(layout.getRecipeCategory().getRecipeType().getUid());
+        if (position == null || !(layout.getRecipe() instanceof Recipe<?> recipe))
+            return null;
+        ResourceLocation id = TechTreeManager.belongsToWhichResearch(Minecraft.getInstance().level, recipe.getId());
+        if (id == null)
+            return null;
+        ScreenPosition pos = position.apply(recipe);
+        return pos == null ? null : new ResearchWidget(pos, id);
+    }
+
+    public static void addWidget(IRecipeLayoutDrawable<?> layout, IRecipeExtrasBuilder extras) {
+        RecipeWidgets.add(extras, create(layout));
     }
 
     private final ScreenRectangle area;
     private final ResourceLocation id;
 
-    public ResearchWidget(ScreenPosition pos, ResourceLocation id) {
+    private ResearchWidget(ScreenPosition pos, ResourceLocation id) {
         this.area = new ScreenRectangle(pos, 18, 18);
         this.id = id;
     }

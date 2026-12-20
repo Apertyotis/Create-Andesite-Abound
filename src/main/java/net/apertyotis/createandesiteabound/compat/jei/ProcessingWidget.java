@@ -67,14 +67,8 @@ public class ProcessingWidget <T extends Recipe<?>> implements IRecipeWidget {
         var factories = WIDGETS.get(layout.getRecipeCategory().getRecipeType().getUid());
         if (factories == null)
             return;
-        for (var factory : factories) {
-            IRecipeWidget widget = factory.apply(layout);
-            if (widget == null)
-                continue;
-            extras.addWidget(widget);
-            if (widget instanceof IJeiInputHandler handler)
-                extras.addInputHandler(handler);
-        }
+        for (var factory : factories)
+            RecipeWidgets.add(extras, factory.apply(layout));
     }
 
     public static <R extends Recipe<?>> void add(ResourceLocation id, Params<R> params) {
@@ -91,13 +85,7 @@ public class ProcessingWidget <T extends Recipe<?>> implements IRecipeWidget {
                 return;
             Params<R> params = Params.of(type, area, consumer);
             R step = type.cast(recipe);
-            if (adjustable) {
-                Adjustable<R> widget = new Adjustable<>(step, params);
-                builder.addWidget(widget);
-                builder.addInputHandler(widget);
-            } else {
-                builder.addWidget(new ProcessingWidget<>(step, params));
-            }
+            RecipeWidgets.add(builder, adjustable ? new Adjustable<>(step, params) : new ProcessingWidget<>(step, params));
         }
     }
 

@@ -3,7 +3,7 @@ package net.apertyotis.createandesiteabound.mixin.jei;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.library.gui.recipes.RecipeLayout;
-import net.apertyotis.createandesiteabound.compat.jei.ProcessingWidget;
+import net.apertyotis.createandesiteabound.compat.jei.RecipeWidgets;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,7 +17,7 @@ public abstract class RecipeLayoutMixin {
     private static void caa$addWidgets(CallbackInfoReturnable<Optional<IRecipeLayoutDrawable<?>>> cir) {
         cir.getReturnValue().ifPresent(layout -> {
             if (layout instanceof IRecipeExtrasBuilder extras)
-                ProcessingWidget.addWidgets(layout, extras);
+                RecipeWidgets.addWidgets(layout, extras);
         });
     }
 }

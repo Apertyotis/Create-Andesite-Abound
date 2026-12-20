@@ -43,6 +43,7 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import mezz.jei.library.focus.FocusGroup;
 import net.apertyotis.createandesiteabound.AllRecipeTypes;
 import net.apertyotis.createandesiteabound.compat.Mods;
+import net.apertyotis.createandesiteabound.compat.custommachinery.MachineResearchPositions;
 import net.apertyotis.createandesiteabound.compat.beyonddimensions.NetGhostSupplyHandler;
 import net.apertyotis.createandesiteabound.compat.custommachinery.CMJEI;
 import net.apertyotis.createandesiteabound.compat.sophisticatedbackpacks.BackpackGhostSupplyHandler;
@@ -117,6 +118,8 @@ public class CAAJEI implements IModPlugin {
 
     @Override
     public void registerAdvanced(@NotNull IAdvancedRegistration registration) {
+        ResearchWidget.register();
+        Mods.CustomMachinery.executeIfInstalled(() -> MachineResearchPositions::register);
         ProcessingWidget.clearRegistrations();
         ProcessingWidget.add(new ResourceLocation(MOD_ID, "melting"), ProcessingWidget.Params.of(
             ProcessingRecipe.class, new ScreenRectangle(91, 42, 29, 30), ProcessingWidget::processingDuration));

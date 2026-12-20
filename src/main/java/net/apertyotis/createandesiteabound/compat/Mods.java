@@ -30,14 +30,14 @@ public enum Mods {
     FTBUltimine(),
     Curios(),
     Supplementaries("FaucetBlockTileMixin", "FluidsUtilImplMixin"),
-    CreateOreExcavation("ExcavatingBlockEntityMixin", "ExcavatingBlockEntityImplMixin", "ExcavatingCategoryMixin", "MultiblockControllerMixin"),
+    CreateOreExcavation("ExcavatingBlockEntityMixin", "ExcavatingBlockEntityImplMixin", "MultiblockControllerMixin"),
     CreateDieselGenerators("BasinFermentingCategoryMixin", "BasinLidBlockEntityMixin",
         "BasinLidBlockMixin", "CDGJEIMixin", "DistillationCategoryMixin", "DistillationTankBlockEntityMixin",
         "HugeDieselEngineBlockEntityMixin", "HugeDieselEngineBlockMixin", "PoweredEngineShaftBlockEntityMixin",
         "PoweredEngineShaftBlockMixin", "ShaftBlockMixin", "DistillationControllerItemMixin"),
     SophisticatedBackpacks(),
     BeyondDimensions(),
-    CustomMachinery("AbstractRecipeCategoryMixin", "CustomMachineBlockMixin", "CustomMachineTileClientMixin", "RecipeCheckerMixin", "RecipeCheckerAccessor", "MachineRecipeFinderMixin");
+    CustomMachinery("CustomMachineBlockMixin", "CustomMachineTileClientMixin", "RecipeCheckerMixin", "RecipeCheckerAccessor", "MachineRecipeFinderMixin");
 
     private final String id;
     private final String[] mixins;
