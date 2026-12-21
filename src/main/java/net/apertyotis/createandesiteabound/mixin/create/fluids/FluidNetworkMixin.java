@@ -14,9 +14,15 @@ import com.simibubi.create.foundation.utility.Pair;
 import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.compat.Mods;
 import net.apertyotis.createandesiteabound.compat.lazytick.LazyTickConfig;
+import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
+import net.apertyotis.createandesiteabound.content.fluids.FlowEx;
 import net.apertyotis.createandesiteabound.content.fluids.FluidNetworkEx;
+import net.apertyotis.createandesiteabound.content.fluids.FluidTransportBehaviourEx;
+import net.apertyotis.createandesiteabound.content.fluids.NetworkState;
 import net.apertyotis.createandesiteabound.content.fluids.PipelineHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
@@ -88,6 +94,15 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
     private final Set<BlockFace> caa$targetFaces = new HashSet<>();
 
     @Unique
+    private NetworkState caa$state;
+
+    @Unique
+    private boolean caa$watch(BlockPos pos) {
+        return !(world instanceof ServerLevel server)
+            || FluidChunkManager.get(server).watch(server, ChunkPos.asLong(pos), caa$state);
+    }
+
+    @Unique
     private SmartBlockEntity caa$blockEntity;
 
     @Unique
@@ -101,6 +116,14 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
         FluidTransportBehaviour behaviour = cir.getReturnValue();
         if (behaviour != null && start.getPos().equals(pos))
             caa$blockEntity = behaviour.blockEntity;
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
+    private void checkNetworkState(CallbackInfo ci) {
+        if (caa$state != null && !caa$state.isValid()) {
+            reset();
+            ci.cancel();
+        }
     }
 
     // 简化抽取逻辑
@@ -186,6 +209,17 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
             return false;
         }
 
+        if (caa$state == null) {
+            caa$state = new NetworkState();
+            visited.add(start.getPos());
+            // 对于每个网络，应该关注其管道和源的区块，并且两者都正常加载时，网络才能工作
+            if (!caa$watch(start.getPos()) || !caa$watch(start.getConnectedPos())) {
+                reset();
+                ci.cancel();
+                return false;
+            }
+        }
+
         // 遍历网络结构
         for (int cycle = 0; cycle < 16; cycle++) {
             boolean shouldContinue = false;
@@ -218,6 +252,11 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
                     ci.cancel();
                     return false;
                 }
+                BlockPos filter = ((FluidTransportBehaviourEx) behaviour).caa$getFilterPos();
+                if (filter != null && !caa$watch(filter)) {
+                    iterator.remove();
+                    continue;
+                }
                 if (!blockFace.equals(start) && (connection.comparePressure() > 0
                     || !behaviour.canPullFluidFrom(fluid, behaviour.blockEntity.getBlockState(), blockFace.getFace()))) {
                     iterator.remove();
@@ -230,8 +269,12 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
                     // Check the entry face as well, even if it already has a flow.
                     if (adjacent != connection && adjacent.comparePressure() <= 0)
                         continue;
+                    // Leave an inactive branch out of this traversal. Its promotion wakes the network.
+                    if (adjacent != connection && !caa$watch(blockFace.getPos().relative(adjacent.side)))
+                        continue;
                     PipeConnection.Flow existing = ((PipeConnectionAccessor) adjacent).getFlow().orElse(null);
-                    if (existing != null && !existing.fluid.isFluidEqual(fluid)) {
+                    if (existing != null && !existing.fluid.isFluidEqual(fluid)
+                        && !((FlowEx) existing).caa$isOrphaned()) {
                         if (AllConfigs.SERVER.PIPE_FLOW_COLLISION.get()) {
                             FluidReactions.handlePipeFlowCollision(world, blockFace.getPos(), existing.fluid, fluid);
                             ci.cancel();
@@ -249,6 +292,8 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
                 boolean isLoaded = true;
                 boolean changed = caa$ensureFlow(connection, true, blockFace.getPos());
                 for (PipeConnection adjacent : next) {
+                    if (!caa$state.isValid())
+                        break;
                     changed |= caa$ensureFlow(adjacent, false, blockFace.getPos());
 
                     PipeConnectionAccessor accessor = (PipeConnectionAccessor) adjacent;
@@ -273,7 +318,11 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
                     }
                 }
                 if (changed)
-                    behaviour.blockEntity.notifyUpdate();
+                    behaviour.blockEntity.sendData();
+                if (!caa$state.isValid()) {
+                    ci.cancel();
+                    return false;
+                }
                 if (isLoaded)
                     iterator.remove();
             }
@@ -283,15 +332,25 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
         return false;
     }
 
-    // The caller has already checked fluid compatibility and the filter.
     @Unique
     private boolean caa$ensureFlow(PipeConnection connection, boolean inbound, BlockPos pos) {
         PipeConnectionAccessor accessor = (PipeConnectionAccessor) connection;
         PipeConnection.Flow flow = accessor.getFlow().orElse(null);
-        if (flow != null && flow.inbound == inbound && flow.complete)
-            return false;
-        if (flow == null || flow.inbound != inbound)
+        if (flow == null || flow.inbound != inbound || !flow.fluid.isFluidEqual(fluid)) {
+            if (flow != null) {
+                ((FlowEx) flow).caa$invalidateOwners();
+                // A pending frontier can revisit a face that this network already owns.
+                if (!caa$state.isValid())
+                    return false;
+            }
             accessor.invokeTryStartingNewFlow(inbound, fluid);
+            flow = accessor.getFlow().orElseThrow();
+        }
+
+        // Even a completed flow can gain a new owner without changing its appearance.
+        ((FlowEx) flow).caa$attach(caa$state);
+        if (flow.complete)
+            return false;
         connection.tickFlowProgress(world, pos);
         return true;
     }
@@ -304,8 +363,19 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
         // Create also calls reset() from its constructor, before any flow exists.
         if (!targets.isEmpty())
             caa$targetFaces.clear();
-        if (!fluid.isEmpty() && caa$blockEntity != null && !caa$blockEntity.isChunkUnloaded())
-            PipelineHelper.resetFrontPipeline(world, start, fluid);
+        NetworkState old = caa$state;
+        caa$state = null;
+        if (old != null) {
+            old.invalidate();
+            if (world instanceof ServerLevel server)
+                FluidChunkManager.get(server).unwatch(old, caa$blockEntity == null || caa$blockEntity.isChunkUnloaded());
+        }
+        if (caa$blockEntity != null && !caa$blockEntity.isChunkUnloaded()) {
+            if (old != null)
+                PipelineHelper.releaseFlows(world, visited, old);
+            else if (!fluid.isEmpty())
+                PipelineHelper.resetFrontPipeline(world, start, fluid);
+        }
         caa$blockEntity = null;
     }
 }

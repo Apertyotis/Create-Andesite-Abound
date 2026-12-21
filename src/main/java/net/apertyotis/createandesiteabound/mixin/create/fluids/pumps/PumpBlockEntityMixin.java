@@ -15,18 +15,22 @@ import com.simibubi.create.content.fluids.pipes.valve.FluidValveBlockEntity;
 import com.simibubi.create.content.fluids.pump.PumpBlockEntity;
 import com.simibubi.create.foundation.utility.BlockFace;
 import com.simibubi.create.foundation.utility.Pair;
-import net.apertyotis.createandesiteabound.foundation.BlockFaceEx;
+import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
 import net.apertyotis.createandesiteabound.content.fluids.FluidTransportBehaviourEx;
 import net.apertyotis.createandesiteabound.content.fluids.PipelineHelper;
+import net.apertyotis.createandesiteabound.foundation.BlockFaceEx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fluids.FluidStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.*;
@@ -107,20 +111,31 @@ public abstract class PumpBlockEntityMixin {
         return result;
     }
 
-    @SuppressWarnings({"DefaultAnnotationParam", "ConstantValue"})
-    @Definition(id = "isLoaded", method = "Lnet/minecraft/world/level/Level;isLoaded(Lnet/minecraft/core/BlockPos;)Z", remap = true)
-    @Expression("?.isLoaded(?)")
-    @ModifyExpressionValue(method = "distributePressureTo", at = @At(value = "MIXINEXTRAS:EXPRESSION", ordinal = 1))
-    private boolean collectBorderNodes(boolean original, @Local(name = "currentPos") BlockPos currentPos) {
-        if (!original) {
-            Level level = ((PumpBlockEntity)(Object) this).getLevel();
-            if (level == null)
-                return original;
-            if (FluidPropagator.getPipe(level, currentPos) instanceof FluidTransportBehaviourEx ex) {
-                ex.caa$scheduleUpdate();
-            }
-        }
-        return original;
+    // Speed changes read both neighbours before propagateChangedPipe can reject a dormant side.
+    @WrapOperation(
+        method = "updatePressureChange",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;", remap = true)
+    )
+    private BlockState getActiveNeighbour(Level level, BlockPos pos, Operation<BlockState> original) {
+        return FluidChunkManager.isActive(level, pos) ? original.call(level, pos) : Blocks.AIR.defaultBlockState();
+    }
+
+    // The first endpoint check precedes the isLoaded checks inside Create's BFS.
+    @Inject(method = "distributePressureTo", at = @At("HEAD"), cancellable = true)
+    private void checkFirstStep(Direction side, CallbackInfo ci) {
+        PumpBlockEntity pump = (PumpBlockEntity)(Object) this;
+        Level level = pump.getLevel();
+        BlockPos pos = pump.getBlockPos();
+        if (level == null || !FluidChunkManager.isActive(level, pos) || !FluidChunkManager.isActive(level, pos.relative(side)))
+            ci.cancel();
+    }
+
+    @WrapOperation(
+        method = "distributePressureTo",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;isLoaded(Lnet/minecraft/core/BlockPos;)Z", remap = true)
+    )
+    private boolean onlyDistributeInActiveChunks(Level level, BlockPos pos, Operation<Boolean> original) {
+        return FluidChunkManager.isActive(level, pos) && original.call(level, pos);
     }
 
     @Definition(id = "pull", local = @Local(type = boolean.class, name = "pull"))

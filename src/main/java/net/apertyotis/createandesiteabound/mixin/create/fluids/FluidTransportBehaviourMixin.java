@@ -3,6 +3,8 @@ package net.apertyotis.createandesiteabound.mixin.create.fluids;
 import com.llamalad7.mixinextras.expression.Definition;
 import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Cancellable;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.fluids.FlowSource;
@@ -13,11 +15,14 @@ import com.simibubi.create.content.fluids.pipes.FluidPipeBlockEntity;
 import com.simibubi.create.content.fluids.pipes.StraightPipeBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
+import net.apertyotis.createandesiteabound.content.fluids.FlowEx;
 import net.apertyotis.createandesiteabound.content.fluids.FluidTransportBehaviourEx;
+import net.apertyotis.createandesiteabound.content.fluids.PipelineHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fluids.FluidStack;
@@ -83,13 +88,19 @@ public abstract class FluidTransportBehaviourMixin extends BlockEntityBehaviour 
         caa$needUpdate = true;
     }
 
+    @Inject(method = "initialize", at = @At("TAIL"))
+    private void registerFluidPipe(CallbackInfo ci) {
+        if (getWorld() instanceof ServerLevel server)
+            FluidChunkManager.get(server).registerPipe(getPos());
+    }
+
     @Inject(method = "canPullFluidFrom", at = @At("RETURN"), cancellable = true)
     private void canPullFluidFromWithFilter(
         FluidStack fluid, BlockState state, Direction direction, CallbackInfoReturnable<Boolean> cir
     ) {
         Level level = blockEntity.getLevel();
         if (cir.getReturnValue() && caa$filterPos != null && level != null) {
-            if (!level.isLoaded(caa$filterPos)) {
+            if (!FluidChunkManager.isActive(level, caa$filterPos) || !level.isLoaded(caa$filterPos)) {
                 cir.setReturnValue(false);
                 return;
             }
@@ -101,33 +112,36 @@ public abstract class FluidTransportBehaviourMixin extends BlockEntityBehaviour 
         }
     }
 
-    @Inject(method = "read", at = @At("TAIL"))
-    private void readFilterPos(CompoundTag nbt, boolean clientPacket, CallbackInfo ci) {
-        caa$filterPos = nbt.contains("FilterPos") ? NbtUtils.readBlockPos(nbt.getCompound("FilterPos")) : null;
-        caa$needUpdate = !clientPacket && nbt.getBoolean("ScheduleUpdate");
-        caa$noSource = false;
-    }
-
-    @Inject(method = "write", at = @At("TAIL"))
-    private void writeFilterPos(CompoundTag nbt, boolean clientPacket, CallbackInfo ci) {
-        if (caa$filterPos != null) {
-            nbt.put("FilterPos", NbtUtils.writeBlockPos(caa$filterPos));
-        }
-        if (caa$needUpdate) {
-            nbt.putBoolean("ScheduleUpdate", true);
-        }
+    @Inject(method = "read", at = @At("RETURN"))
+    private void resetRuntimeState(CompoundTag nbt, boolean clientPacket, CallbackInfo ci) {
+        if (clientPacket)
+            return;
+        caa$pressureChanged();
+        caa$needUpdate = false;
+        // An in-place NBT reload of a running pipe won't trigger initialize() again.
+        if (getWorld() instanceof ServerLevel server)
+            FluidChunkManager.get(server).requestRebuild(getPos());
     }
 
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
-    private void updateWhenBorderChunkReload(CallbackInfo ci) {
+    private void updateChangedConnection(CallbackInfo ci) {
+        Level level = getWorld();
+        if (level == null || !FluidChunkManager.isActive(level, getPos())) {
+            ci.cancel();
+            return;
+        }
         if (caa$needUpdate) {
-            if (blockEntity.getLevel() == null)
-                return;
-            FluidPropagator.propagateChangedPipe(
-                blockEntity.getLevel(), blockEntity.getBlockPos(), blockEntity.getBlockState());
+            FluidPropagator.propagateChangedPipe(level, getPos(), blockEntity.getBlockState());
             caa$needUpdate = false;
             ci.cancel();
         }
+    }
+
+    // The first notifyUpdate in Create's tick only reports reversed flows.
+    @WrapOperation(method = "tick", at = @At(value = "INVOKE",
+        target = "Lcom/simibubi/create/foundation/blockEntity/SmartBlockEntity;notifyUpdate()V", ordinal = 0))
+    private void syncReversedFlows(SmartBlockEntity pipe, Operation<Void> original) {
+        pipe.sendData();
     }
 
     @Definition(id = "onServer", local = @Local(type = boolean.class, name = "onServer"))
@@ -140,8 +154,6 @@ public abstract class FluidTransportBehaviourMixin extends BlockEntityBehaviour 
         // 只 tick 网络源，液流动画传播逻辑移动到流体网络遍历时完成
         FluidTransportBehaviour behaviour = (FluidTransportBehaviour)(Object) this;
         Level world = behaviour.getWorld();
-        if (world == null)
-            return original;
         Collection<PipeConnection> connections = behaviour.interfaces.values();
         boolean changed = false;
         // 缓存管道是否位于源的信息
@@ -160,13 +172,15 @@ public abstract class FluidTransportBehaviourMixin extends BlockEntityBehaviour 
             }
             if (source.isPresent() && source.get().isEndpoint()) {
                 noSource = false;
+                if (caa$filterPos != null && !FluidChunkManager.isActive(world, caa$filterPos))
+                    continue;
                 changed |= connection.manageFlows(world, behaviour.getPos(), FluidStack.EMPTY, fluid ->
                     behaviour.canPullFluidFrom(fluid, behaviour.blockEntity.getBlockState(), connection.side));
             }
         }
         caa$noSource = noSource;
         if (changed)
-            behaviour.blockEntity.notifyUpdate();
+            behaviour.blockEntity.sendData();
         return original;
     }
 
@@ -181,24 +195,51 @@ public abstract class FluidTransportBehaviourMixin extends BlockEntityBehaviour 
         caa$noSource = false;
     }
 
+    // Create drops disconnected faces before calling PipeConnection.wipePressure().
+    @Inject(method = "wipePressure", at = @At("HEAD"))
+    private void invalidateBeforeWipe(CallbackInfo ci) {
+        FluidTransportBehaviour behaviour = (FluidTransportBehaviour)(Object) this;
+        caa$invalidateFlows();
+        if (behaviour.interfaces == null)
+            return;
+        for (PipeConnection connection : behaviour.interfaces.values()) {
+            if (behaviour.canHaveFlowToward(blockEntity.getBlockState(), connection.side))
+                continue;
+            if (PipelineHelper.hasStoredOpenEnd(connection))
+                PipelineHelper.markPipeUnsaved(getWorld(), getPos());
+            if (connection.hasNetwork())
+                connection.resetNetwork();
+        }
+    }
+
+    @Unique
+    private void caa$invalidateFlows() {
+        var interfaces = ((FluidTransportBehaviour)(Object) this).interfaces;
+        if (interfaces == null)
+            return;
+        for (PipeConnection connection : interfaces.values()) {
+            PipeConnection.Flow flow = ((PipeConnectionAccessor) connection).getFlow().orElse(null);
+            if (flow != null)
+                ((FlowEx) flow).caa$invalidateOwners();
+        }
+    }
+
     // 网络变化同时清空液流
     @Inject(method = "wipePressure", at = @At("TAIL"))
     private void onNetworkChange(CallbackInfo ci) {
-        boolean changed = false;
-        for (PipeConnection connection: ((FluidTransportBehaviour)(Object) this).interfaces.values()) {
-            if (connection.hasFlow()) {
-                ((PipeConnectionAccessor) connection).setFlow(Optional.empty());
-                changed = true;
-            }
-        }
         // Create already calls sendData() in wipePressure().
-        if (changed && !blockEntity.isChunkUnloaded())
-            blockEntity.setChanged();
-        caa$noSource = false;
+        for (PipeConnection connection : ((FluidTransportBehaviour)(Object) this).interfaces.values()) {
+            if (connection.hasFlow())
+                ((PipeConnectionAccessor) connection).setFlow(Optional.empty());
+        }
+        caa$pressureChanged();
     }
 
     @Override
     public void unload() {
+        if (getWorld() instanceof ServerLevel server)
+            FluidChunkManager.get(server).unregisterPipe(getPos());
+        caa$invalidateFlows();
         var interfaces = ((FluidTransportBehaviour)(Object) this).interfaces;
         if (interfaces != null)
             interfaces.values().forEach(PipeConnection::resetNetwork);

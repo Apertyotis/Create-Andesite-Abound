@@ -9,6 +9,7 @@ import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import com.simibubi.create.foundation.utility.BlockFace;
+import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
 import net.apertyotis.createandesiteabound.content.fluids.FluidTransportBehaviourEx;
 import net.apertyotis.createandesiteabound.mixin.create.foundation.blockEntity.FilteringBehaviourAccessor;
 import net.apertyotis.createandesiteabound.mixin.create.logistics.filter.FilterItemStackAccessor;
@@ -82,7 +83,7 @@ public abstract class FluidHandlerSourceMixin extends FlowSource {
         FluidTransportBehaviour pipe = sbe.getBehaviour(FluidTransportBehaviour.TYPE);
         if (pipe != null) {
             BlockPos pos = ((FluidTransportBehaviourEx) pipe).caa$getFilterPos();
-            if (pos == null)
+            if (pos == null || !FluidChunkManager.isActive(level, pos))
                 return null;
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof SmartFluidPipeBlockEntity smartPipe) {

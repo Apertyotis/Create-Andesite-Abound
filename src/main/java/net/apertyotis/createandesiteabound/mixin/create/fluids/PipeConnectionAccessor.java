@@ -15,6 +15,9 @@ public interface PipeConnectionAccessor {
     @Accessor("source")
     Optional<FlowSource> getSource();
 
+    @Accessor("previousSource")
+    Optional<FlowSource> getPreviousSource();
+
     @Accessor("flow")
     Optional<PipeConnection.Flow> getFlow();
 

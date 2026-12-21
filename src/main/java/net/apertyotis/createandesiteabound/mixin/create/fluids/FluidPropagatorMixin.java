@@ -6,15 +6,18 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.fluids.FluidPropagator;
 import com.simibubi.create.content.fluids.FluidTransportBehaviour;
 import com.simibubi.create.content.fluids.pipes.IAxisPipe;
+import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
 import net.apertyotis.createandesiteabound.content.fluids.PipelineHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
@@ -32,12 +35,28 @@ public abstract class FluidPropagatorMixin {
         }
     }
 
+    @Inject(method = "propagateChangedPipe", at = @At("HEAD"), cancellable = true)
+    private static void skipInactiveStart(LevelAccessor world, BlockPos pos, BlockState state, CallbackInfo ci) {
+        if (world instanceof Level level && !FluidChunkManager.isActive(level, pos))
+            ci.cancel();
+    }
+
+    @WrapOperation(
+        method = "propagateChangedPipe",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;isLoaded(Lnet/minecraft/core/BlockPos;)Z", remap = true)
+    )
+    private static boolean onlyPropagateInActiveChunks(Level level, BlockPos pos, Operation<Boolean> original) {
+        return FluidChunkManager.isActive(level, pos) && original.call(level, pos);
+    }
+
     @WrapOperation(
         method = "resetAffectedFluidNetworks",
         at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/fluids/FluidPropagator;getPipe(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lcom/simibubi/create/content/fluids/FluidTransportBehaviour;")
     )
     private static FluidTransportBehaviour getLoadedPipe(BlockGetter reader, BlockPos pos, Operation<FluidTransportBehaviour> original) {
-        return reader instanceof Level level ? PipelineHelper.getLoadedPipe(level, pos) : original.call(reader, pos);
+        if (!(reader instanceof Level level))
+            return original.call(reader, pos);
+        return FluidChunkManager.isActive(level, pos) ? PipelineHelper.getLoadedPipe(level, pos) : null;
     }
 
     @WrapOperation(

@@ -1,21 +1,31 @@
 package net.apertyotis.createandesiteabound.mixin.create.fluids;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.fluids.*;
 import com.simibubi.create.foundation.utility.BlockFace;
 import com.simibubi.create.foundation.utility.animation.LerpedFloat;
+import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
+import net.apertyotis.createandesiteabound.content.fluids.FlowEx;
 import net.apertyotis.createandesiteabound.content.fluids.FluidNetworkEx;
 import net.apertyotis.createandesiteabound.content.fluids.FluidTransportBehaviourEx;
+import net.apertyotis.createandesiteabound.content.fluids.PipelineHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -44,15 +54,103 @@ public abstract class PipeConnectionMixin {
     @Shadow
     protected abstract boolean tryStartingNewFlow(boolean inbound, FluidStack providedFluid);
 
-    @Inject(method = "determineSource", at = @At("RETURN"))
-    private void onSourceResolved(Level world, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
-        if (cir.getReturnValue() && source.isPresent() && source.get().isEndpoint()
-            && FluidPropagator.getPipe(world, pos) instanceof FluidTransportBehaviourEx ex)
-            ex.caa$sourceChanged();
+    @Inject(method = "flipFlowsIfPressureReversed", at = @At(value = "FIELD",
+        target = "Lcom/simibubi/create/content/fluids/PipeConnection$Flow;inbound:Z", opcode = Opcodes.PUTFIELD))
+    private void invalidateReversedFlow(CallbackInfoReturnable<Boolean> cir) {
+        PipeConnection.Flow previous = flow.orElseThrow();
+        ((FlowEx) previous).caa$invalidateOwners();
+        // An input becoming an output will no longer drive its network on the next tick.
+        if (previous.inbound)
+            network.ifPresent(FluidNetwork::reset);
     }
 
-    @Inject(method = "manageSource", at = @At("HEAD"))
+    // Pumps and networks rebuild both values. Clients still need them for rendering.
+    @ModifyExpressionValue(method = "serializeNBT", at = {
+        @At(value = "INVOKE", target = "Lcom/simibubi/create/content/fluids/PipeConnection;hasPressure()Z"),
+        @At(value = "INVOKE", target = "Lcom/simibubi/create/content/fluids/PipeConnection;hasFlow()Z")
+    }, require = 2, expect = 2)
+    private boolean syncRuntimeStateOnly(boolean present, CompoundTag tag, boolean clientPacket) {
+        return clientPacket && present;
+    }
+
+    @Inject(method = "serializeNBT", at = @At("TAIL"))
+    private void savePendingOpenEnd(CompoundTag tag, boolean clientPacket, CallbackInfo ci) {
+        // wipePressure parks the real tank in previousSource until the neighbour is active.
+        if (!clientPacket && source.isEmpty() && previousSource.orElse(null) instanceof OpenEndedPipe pending) {
+            Direction side = ((PipeConnection)(Object) this).side;
+            tag.getCompound(side.getName()).put("OpenEnd", pending.serializeNBT());
+        }
+    }
+
+    // Use Create's missing-field paths for legacy saves without mutating the input tag.
+    @WrapOperation(
+        method = "deserializeNBT",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/CompoundTag;contains(Ljava/lang/String;)Z", remap = true)
+    )
+    private boolean ignoreSavedRuntimeState(
+        CompoundTag data, String key, Operation<Boolean> original, @Local(argsOnly = true) boolean clientPacket
+    ) {
+        if (!clientPacket && (key.equals("Pressure") || key.equals("Flow")))
+            return false;
+        return original.call(data, key);
+    }
+
+    @Inject(method = "deserializeNBT", at = @At("HEAD"))
+    private void releaseBeforeRead(CompoundTag tag, BlockPos pos, boolean clientPacket, CallbackInfo ci) {
+        if (clientPacket)
+            return;
+        if (flow.isPresent()) {
+            ((FlowEx) flow.get()).caa$invalidateOwners();
+            flow = Optional.empty();
+        }
+        network.ifPresent(FluidNetwork::reset);
+        network = Optional.empty();
+    }
+
+    @Inject(method = "deserializeNBT", at = @At("TAIL"))
+    private void deferOpenEndResolution(CompoundTag tag, BlockPos pos, boolean clientPacket, CallbackInfo ci) {
+        if (clientPacket)
+            return;
+        // determineSource will reuse this tank only if the face is still an open end.
+        previousSource = source;
+        source = Optional.empty();
+    }
+
+    @Unique
+    private boolean caa$neighbourActive(Level world, BlockPos pos) {
+        Direction side = ((PipeConnection)(Object) this).side;
+        int x = pos.getX() + side.getStepX();
+        int z = pos.getZ() + side.getStepZ();
+        // Avoid allocating a neighbour position for every face on every tick.
+        return ChunkPos.asLong(pos) == ChunkPos.asLong(x >> 4, z >> 4)
+            || FluidChunkManager.isActive(world, pos.relative(side));
+    }
+
+    @WrapMethod(method = "determineSource")
+    private boolean resolveActiveSource(Level world, BlockPos pos, Operation<Boolean> original) {
+        if (!caa$neighbourActive(world, pos))
+            return false;
+        boolean hadOpenEnd = PipelineHelper.hasStoredOpenEnd((PipeConnection) (Object) this);
+        if (!original.call(world, pos))
+            return false;
+
+        // A confirmed replacement drops the saved tank. Do not revive it on a later retry.
+        if (hadOpenEnd && !(source.orElse(null) instanceof OpenEndedPipe)) {
+            previousSource = Optional.empty();
+            PipelineHelper.markPipeUnsaved(world, pos);
+        }
+        if (source.isPresent() && source.get().isEndpoint()
+            && FluidPropagator.getPipe(world, pos) instanceof FluidTransportBehaviourEx ex)
+            ex.caa$sourceChanged();
+        return true;
+    }
+
+    @Inject(method = "manageSource", at = @At("HEAD"), cancellable = true)
     private void validateSource(Level world, BlockPos pos, CallbackInfo ci) {
+        if (!caa$neighbourActive(world, pos)) {
+            ci.cancel();
+            return;
+        }
         if (source.isEmpty() || world.getGameTime() % 20 != 0)
             return;
         FlowSource current = source.get();
@@ -91,8 +189,9 @@ public abstract class PipeConnectionMixin {
     ) {
         PipeConnection connection = (PipeConnection)(Object) this;
 
-        // 仅区块卸载时会无效化原流体网络
-        if (source.isEmpty() && !determineSource(world, pos)) {
+        // Check before even simulating a drain against a cached source.
+        if (!caa$neighbourActive(world, pos) || (source.isEmpty() && !determineSource(world, pos))) {
+            network.ifPresent(FluidNetwork::reset);
             network = Optional.empty();
             cir.setReturnValue(false);
             return;
@@ -102,7 +201,9 @@ public abstract class PipeConnectionMixin {
         boolean changed = false;
         FluidStack oldFluid = FluidStack.EMPTY;
         FlowSource flowSource = source.get();
-        if (flow.isEmpty() || !flow.get().inbound) {
+        if (flow.isEmpty() || !flow.get().inbound || ((FlowEx) flow.get()).caa$isOrphaned()) {
+            if (flow.isPresent())
+                ((FlowEx) flow.get()).caa$invalidateOwners();
             changed = flow.isPresent();
             flow = Optional.empty();
             changed |= tryStartingNewFlow(true, flowSource.provideFluid(filter));
