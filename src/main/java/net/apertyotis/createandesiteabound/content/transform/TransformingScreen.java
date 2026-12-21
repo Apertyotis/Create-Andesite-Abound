@@ -42,7 +42,7 @@ public class TransformingScreen extends Screen {
     private static final int CELL = 18;
     private static final int PAD_W = 6;
     private static final int PAD_H = 6;
-    private static final int MAX_ROWS = 4;
+    private static final int MAX_ROWS = 6;
     private static final int TAB_W = 26;
     private static final int TAB_H = 32;
     private static final int TAB_BOTTOM_MARGIN = -4;
@@ -157,7 +157,7 @@ public class TransformingScreen extends Screen {
         paging = tabs.get(currentTab).rows.size() > MAX_ROWS;
 
         panelX = (width - PANEL_W) / 2;
-        panelY = (height - PANEL_H) / 2;
+        panelY = (height - PANEL_H - TAB_H - TAB_BOTTOM_MARGIN) / 2;
 
         gridX = panelX + PAD_W;
         gridY = panelY + TAB_H + TAB_BOTTOM_MARGIN + PAD_H;

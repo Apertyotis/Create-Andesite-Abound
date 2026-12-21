@@ -216,7 +216,7 @@ public class TransformingClientHandler {
             } else {
                 if (entry.showReverse)
                     addedEntry.showReverse = true;
-                if (addedEntry.from != addedEntry.inSlot && entry.from == entry.inSlot) {
+                if (addedEntry.slot != inventory.selected && addedEntry.from != addedEntry.inSlot && entry.from == entry.inSlot) {
                     addedEntry.inSlot = entry.inSlot;
                     addedEntry.slot = entry.slot;
                 }
