@@ -24,7 +24,7 @@ public class RequestResearchDataPacket extends SimplePacketBase {
             ServerPlayer player = context.getSender();
             if (player == null)
                 return;
-            PlayerResearchData data = ResearchData.getPlayerData(player.level(), player.getUUID());
+            PlayerResearchData data = ResearchData.getOrCreatePlayerData(player.level(), player.getUUID());
             if (data == null)
                 return;
             AllPackets.getChannel().send(

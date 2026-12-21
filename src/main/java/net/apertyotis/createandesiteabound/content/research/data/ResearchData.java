@@ -48,7 +48,10 @@ public class ResearchData extends SavedData {
         if (level instanceof ServerLevel serverLevel) {
             DimensionDataStorage storage = serverLevel.getDataStorage();
             ResearchData data = storage.computeIfAbsent(
-                nbt -> ResearchData.load(level, nbt), () -> SERVER_INSTANCE, SAVED_DATA_NAME);
+                nbt -> ResearchData.load(level, nbt), () -> {
+                    SERVER_INSTANCE.allPlayerResearchData.clear();
+                    return SERVER_INSTANCE;
+                }, SAVED_DATA_NAME);
             data.validate(level);
             return data;
         } else {

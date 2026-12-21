@@ -82,19 +82,13 @@ public class Util {
             return State.RESEARCHED;
 
         PlayerResearchData data = ResearchData.getPlayerData(level, uuid);
-        if (data == null)
-            return State.LOCKED;
-
-        // Everything currently in the research queue counts as "in progress"; anything else is
-        // not researched yet, so a partially researched tech removed from the queue can be
-        // started again.
-        if (data.getResearchQueue().contains(id))
+        if (data != null && data.getResearchQueue().contains(id))
             return State.IN_PROGRESS;
 
         if (node.recipe.special)
             return State.LOCKED;
 
-        return data.canPlayerResearch(level, id) ? State.AVAILABLE : State.LOCKED;
+        return ResearchData.canPlayerResearch(level, uuid, id) ? State.AVAILABLE : State.LOCKED;
     }
 
     /**
