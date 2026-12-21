@@ -31,9 +31,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.Nullable;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 import java.util.Set;
 
 @Mixin(value = FluidNetwork.class, remap = false)
@@ -75,6 +77,15 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
 
     @Shadow
     Set<BlockPos> visited;
+
+    @Shadow
+    LazyOptional<IFluidHandler> source;
+
+    @Shadow
+    Map<BlockPos, WeakReference<FluidTransportBehaviour>> cache;
+
+    @Unique
+    private final Set<BlockFace> caa$targetFaces = new HashSet<>();
 
     @Unique
     private SmartBlockEntity caa$blockEntity;
@@ -189,16 +200,6 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
                         int multi = Mods.CreateLazyTick.runIfInstalled(() ->
                             LazyTickConfig::getFluidDelayMax).orElse(1);
                         transferSpeed = (int) Math.max(1, connection.getPressure().get(true) / 2f) * 8 * multi;
-                    } else if (!connection.hasFlow()) {
-                        if (!behaviour.canPullFluidFrom(fluid,
-                            behaviour.blockEntity.getBlockState(),
-                            blockFace.getFace())
-                        ) {
-                            iterator.remove();
-                            continue;
-                        }
-                        ((PipeConnectionAccessor) connection).invokeTryStartingNewFlow(true, fluid);
-                        connection.tickFlowProgress(world, blockFace.getPos());
                     }
                     frontier.add(Pair.of(blockFace, connection));
                 }
@@ -210,57 +211,62 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
                 BlockFace blockFace = pair.getFirst();
                 PipeConnection connection = pair.getSecond();
 
-                FluidTransportBehaviour behaviour = getFluidTransfer(blockFace.getPos());
-                if (behaviour == null) {
+                // A frontier entry can survive a tick and refer to a replaced pipe.
+                FluidTransportBehaviour behaviour = isPresent(blockFace) ? getFluidTransfer(blockFace.getPos()) : null;
+                if (behaviour == null || behaviour.getConnection(blockFace.getFace()) != connection) {
+                    reset();
+                    ci.cancel();
+                    return false;
+                }
+                if (!blockFace.equals(start) && (connection.comparePressure() > 0
+                    || !behaviour.canPullFluidFrom(fluid, behaviour.blockEntity.getBlockState(), blockFace.getFace()))) {
                     iterator.remove();
                     continue;
                 }
+
                 boolean collision = false;
                 List<PipeConnection> next = new ArrayList<>(5);
-                for (PipeConnection adjacent: behaviour.interfaces.values()) {
-                    if (adjacent == connection || adjacent.comparePressure() <= 0)
+                for (PipeConnection adjacent : behaviour.interfaces.values()) {
+                    // Check the entry face as well, even if it already has a flow.
+                    if (adjacent != connection && adjacent.comparePressure() <= 0)
                         continue;
-
-                    Optional<PipeConnection.Flow> flow = ((PipeConnectionAccessor) adjacent).getFlow();
-                    if (flow.isPresent() && !flow.get().fluid.isFluidEqual(fluid)) {
+                    PipeConnection.Flow existing = ((PipeConnectionAccessor) adjacent).getFlow().orElse(null);
+                    if (existing != null && !existing.fluid.isFluidEqual(fluid)) {
                         if (AllConfigs.SERVER.PIPE_FLOW_COLLISION.get()) {
-                            FluidReactions.handlePipeFlowCollision(world, blockFace.getPos(), flow.get().fluid, fluid);
+                            FluidReactions.handlePipeFlowCollision(world, blockFace.getPos(), existing.fluid, fluid);
                             ci.cancel();
                             return false;
-                        } else {
-                            collision = true;
-                            break;
                         }
+                        collision = true;
+                        break;
                     }
-                    next.add(adjacent);
+                    if (adjacent != connection)
+                        next.add(adjacent);
                 }
                 if (collision)
                     continue;
 
                 boolean isLoaded = true;
-                boolean changed = false;
-                for (PipeConnection adjacent: next) {
-                    if (!adjacent.hasFlow()) {
-                        ((PipeConnectionAccessor) adjacent).invokeTryStartingNewFlow(false, fluid);
-                        adjacent.tickFlowProgress(world, blockFace.getPos());
-                        changed = true;
-                    }
+                boolean changed = caa$ensureFlow(connection, true, blockFace.getPos());
+                for (PipeConnection adjacent : next) {
+                    changed |= caa$ensureFlow(adjacent, false, blockFace.getPos());
 
-                    // Give pipe end a chance to init connections
-                    Optional<FlowSource> adjacentSource = ((PipeConnectionAccessor) adjacent).getSource();
-                    if (adjacentSource.isEmpty()) {
-                        if (adjacent.determineSource(world, blockFace.getPos())) {
-                            adjacentSource = ((PipeConnectionAccessor) adjacent).getSource();
-                        } else {
-                            isLoaded = false;
-                            continue;
-                        }
+                    PipeConnectionAccessor accessor = (PipeConnectionAccessor) adjacent;
+                    FlowSource adjacentSource = accessor.getSource().orElse(null);
+                    if (adjacentSource == null && adjacent.determineSource(world, blockFace.getPos()))
+                        adjacentSource = accessor.getSource().orElse(null);
+                    if (adjacentSource == null) {
+                        isLoaded = false;
+                        continue;
                     }
+                    if (adjacentSource instanceof FlowSource.Blocked)
+                        continue;
 
                     BlockFace adjacentLocation = new BlockFace(blockFace.getPos(), adjacent.side);
-                    // noinspection OptionalGetWithoutIsPresent
-                    if (adjacentSource.get().isEndpoint()) {
-                        targets.add(Pair.of(adjacentLocation, adjacentSource.get().provideHandler()));
+                    if (adjacentSource.isEndpoint()) {
+                        // Another branch may keep this same frontier entry pending for many ticks.
+                        if (caa$targetFaces.add(adjacentLocation))
+                            targets.add(Pair.of(adjacentLocation, adjacentSource.provideHandler()));
                     } else if (visited.add(adjacentLocation.getConnectedPos())) {
                         queued.add(adjacentLocation.getOpposite());
                         shouldContinue = true;
@@ -277,14 +283,29 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
         return false;
     }
 
+    // The caller has already checked fluid compatibility and the filter.
+    @Unique
+    private boolean caa$ensureFlow(PipeConnection connection, boolean inbound, BlockPos pos) {
+        PipeConnectionAccessor accessor = (PipeConnectionAccessor) connection;
+        PipeConnection.Flow flow = accessor.getFlow().orElse(null);
+        if (flow != null && flow.inbound == inbound && flow.complete)
+            return false;
+        if (flow == null || flow.inbound != inbound)
+            accessor.invokeTryStartingNewFlow(inbound, fluid);
+        connection.tickFlowProgress(world, pos);
+        return true;
+    }
+
     // 重建网络时清除前方液流
     @Inject(method = "reset", at = @At("HEAD"))
     private void beforeReset(CallbackInfo ci) {
-        if (targets.isEmpty())
-            return;
-        // 不能在区块卸载后访问
-        if (caa$blockEntity != null && caa$blockEntity.isChunkUnloaded())
-            return;
-        PipelineHelper.resetFrontPipeline(world, start, fluid);
+        source = LazyOptional.empty();
+        cache.clear();
+        // Create also calls reset() from its constructor, before any flow exists.
+        if (!targets.isEmpty())
+            caa$targetFaces.clear();
+        if (!fluid.isEmpty() && caa$blockEntity != null && !caa$blockEntity.isChunkUnloaded())
+            PipelineHelper.resetFrontPipeline(world, start, fluid);
+        caa$blockEntity = null;
     }
 }

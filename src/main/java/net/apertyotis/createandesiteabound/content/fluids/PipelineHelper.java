@@ -3,12 +3,18 @@ package net.apertyotis.createandesiteabound.content.fluids;
 import com.simibubi.create.content.fluids.FluidPropagator;
 import com.simibubi.create.content.fluids.FluidTransportBehaviour;
 import com.simibubi.create.content.fluids.PipeConnection;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.utility.BlockFace;
 import net.apertyotis.createandesiteabound.mixin.create.fluids.PipeConnectionAccessor;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.fluids.FluidStack;
 
-import java.util.*;
+import javax.annotation.Nullable;
+import java.util.ArrayDeque;
+import java.util.Optional;
+import java.util.Queue;
 
 public class PipelineHelper {
     /**
@@ -21,56 +27,62 @@ public class PipelineHelper {
      * @see net.apertyotis.createandesiteabound.mixin.create.fluids.PipeConnectionMixin
      */
     public static void resetFrontPipeline(Level level, BlockFace start, FluidStack fluid) {
-        if (fluid.isEmpty()) {
-            FluidTransportBehaviour firstPipe = FluidPropagator.getPipe(level, start.getPos());
-            if (firstPipe == null)
-                return;
-            PipeConnection firstConnection = firstPipe.interfaces.get(start.getFace());
-            if (firstConnection == null)
-                return;
-            fluid = firstConnection.getProvidedFluid();
-            if (fluid.isEmpty())
-                return;
-        }
-
         Queue<BlockFace> frontier = new ArrayDeque<>();
         frontier.add(start);
         while (!frontier.isEmpty()) {
-            BlockFace current = frontier.poll();
-
-            FluidTransportBehaviour behaviour = FluidPropagator.getPipe(level, current.getPos());
-            if (behaviour == null) {
+            BlockFace current = frontier.remove();
+            FluidTransportBehaviour behaviour = getLoadedPipe(level, current.getPos());
+            if (behaviour == null || behaviour.interfaces == null)
                 continue;
+
+            PipeConnection input = behaviour.interfaces.get(current.getFace());
+            if (input == null)
+                continue;
+            if (fluid.isEmpty()) {
+                fluid = input.getProvidedFluid();
+                if (fluid.isEmpty())
+                    return;
             }
-            boolean singleSource = true;
-            List<PipeConnection> next = new ArrayList<>(5);
-            for (PipeConnection connection: behaviour.interfaces.values()) {
-                if (connection.side == current.getFace()) {
-                    ((PipeConnectionAccessor) connection).setFlow(Optional.empty());
-                } else if (connection.hasFlow()) {
-                    if (connection.comparePressure() < 0) {
-                        if (connection.getProvidedFluid().isFluidEqual(fluid)) {
-                            singleSource = false;
-                        }
-                    } else if (connection.comparePressure() > 0) {
-                        next.add(connection);
-                    }
+
+            // Pressure may already have been wiped. Follow the old flow, not the new pressure.
+            boolean changed = clearFlow(input, true, fluid);
+            boolean shared = false;
+            for (PipeConnection connection : behaviour.interfaces.values()) {
+                if (connection != input && connection.getProvidedFluid().isFluidEqual(fluid)) {
+                    shared = true;
+                    break;
                 }
             }
-            if (!singleSource)
-                continue;
-            boolean changed = false;
-            for (PipeConnection connection: next) {
-                Optional<PipeConnection.Flow> flow = ((PipeConnectionAccessor) connection).getFlow();
-                if (flow.isPresent() && flow.get().fluid.isFluidEqual(fluid)) {
-                    ((PipeConnectionAccessor) connection).setFlow(Optional.empty());
-                    BlockFace nextFace = new BlockFace(current.getPos(), connection.side);
-                    frontier.add(nextFace.getOpposite());
-                    changed = true;
+            if (!shared) {
+                for (PipeConnection connection : behaviour.interfaces.values()) {
+                    if (connection != input && clearFlow(connection, false, fluid)) {
+                        frontier.add(new BlockFace(current.getPos(), connection.side).getOpposite());
+                        changed = true;
+                    }
                 }
             }
             if (changed)
                 behaviour.blockEntity.notifyUpdate();
         }
+    }
+
+    private static boolean clearFlow(PipeConnection connection, boolean inbound, FluidStack fluid) {
+        PipeConnectionAccessor accessor = (PipeConnectionAccessor) connection;
+        PipeConnection.Flow flow = accessor.getFlow().orElse(null);
+        if (flow == null || flow.inbound != inbound || !flow.fluid.isFluidEqual(fluid))
+            return false;
+        accessor.setFlow(Optional.empty());
+        return true;
+    }
+
+    // Cleanup must never load a chunk or instantiate a missing block entity.
+    public static @Nullable FluidTransportBehaviour getLoadedPipe(Level level, BlockPos pos) {
+        LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null)
+            return null;
+        var be = chunk.getBlockEntities().get(pos);
+        if (!(be instanceof SmartBlockEntity pipe) || pipe.isRemoved() || pipe.isChunkUnloaded())
+            return null;
+        return pipe.getBehaviour(FluidTransportBehaviour.TYPE);
     }
 }

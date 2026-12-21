@@ -103,12 +103,9 @@ public abstract class FluidTransportBehaviourMixin extends BlockEntityBehaviour 
 
     @Inject(method = "read", at = @At("TAIL"))
     private void readFilterPos(CompoundTag nbt, boolean clientPacket, CallbackInfo ci) {
-        if (nbt.contains("FilterPos")) {
-            caa$filterPos = NbtUtils.readBlockPos(nbt.getCompound("FilterPos"));
-        }
-        if (nbt.contains("ScheduleUpdate")) {
-            caa$needUpdate = nbt.getBoolean("ScheduleUpdate");
-        }
+        caa$filterPos = nbt.contains("FilterPos") ? NbtUtils.readBlockPos(nbt.getCompound("FilterPos")) : null;
+        caa$needUpdate = !clientPacket && nbt.getBoolean("ScheduleUpdate");
+        caa$noSource = false;
     }
 
     @Inject(method = "write", at = @At("TAIL"))
@@ -153,14 +150,13 @@ public abstract class FluidTransportBehaviourMixin extends BlockEntityBehaviour 
             if (connection.comparePressure() >= 0)
                 continue;
             Optional<FlowSource> source = ((PipeConnectionAccessor) connection).getSource();
-            if (source.isEmpty() && !connection.determineSource(world, behaviour.getPos())) {
-                if (connection.determineSource(world, behaviour.getPos())) {
-                    source = ((PipeConnectionAccessor) connection).getSource();
-                } else {
+            if (source.isEmpty()) {
+                if (!connection.determineSource(world, behaviour.getPos())) {
                     // 让未加载的管道有机会初始化
                     noSource = false;
                     continue;
                 }
+                source = ((PipeConnectionAccessor) connection).getSource();
             }
             if (source.isPresent() && source.get().isEndpoint()) {
                 noSource = false;
@@ -174,19 +170,37 @@ public abstract class FluidTransportBehaviourMixin extends BlockEntityBehaviour 
         return original;
     }
 
+    @Inject(method = "addPressure", at = @At("TAIL"))
+    private void onPressureAdded(Direction side, boolean inbound, float pressure, CallbackInfo ci) {
+        caa$noSource = false;
+    }
+
+    @Unique
+    @Override
+    public void caa$sourceChanged() {
+        caa$noSource = false;
+    }
+
     // 网络变化同时清空液流
     @Inject(method = "wipePressure", at = @At("TAIL"))
     private void onNetworkChange(CallbackInfo ci) {
+        boolean changed = false;
         for (PipeConnection connection: ((FluidTransportBehaviour)(Object) this).interfaces.values()) {
-            ((PipeConnectionAccessor) connection).setFlow(Optional.empty());
+            if (connection.hasFlow()) {
+                ((PipeConnectionAccessor) connection).setFlow(Optional.empty());
+                changed = true;
+            }
         }
+        // Create already calls sendData() in wipePressure().
+        if (changed && !blockEntity.isChunkUnloaded())
+            blockEntity.setChanged();
         caa$noSource = false;
     }
 
     @Override
     public void unload() {
-        for (PipeConnection connection: ((FluidTransportBehaviour)(Object) this).interfaces.values()) {
-            connection.resetNetwork();
-        }
+        var interfaces = ((FluidTransportBehaviour)(Object) this).interfaces;
+        if (interfaces != null)
+            interfaces.values().forEach(PipeConnection::resetNetwork);
     }
 }

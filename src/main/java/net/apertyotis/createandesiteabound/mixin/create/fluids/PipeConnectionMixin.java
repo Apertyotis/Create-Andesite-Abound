@@ -6,6 +6,7 @@ import com.simibubi.create.content.fluids.*;
 import com.simibubi.create.foundation.utility.BlockFace;
 import com.simibubi.create.foundation.utility.animation.LerpedFloat;
 import net.apertyotis.createandesiteabound.content.fluids.FluidNetworkEx;
+import net.apertyotis.createandesiteabound.content.fluids.FluidTransportBehaviourEx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -43,29 +44,44 @@ public abstract class PipeConnectionMixin {
     @Shadow
     protected abstract boolean tryStartingNewFlow(boolean inbound, FluidStack providedFluid);
 
-    // 增强流体网络的容错能力
+    @Inject(method = "determineSource", at = @At("RETURN"))
+    private void onSourceResolved(Level world, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValue() && source.isPresent() && source.get().isEndpoint()
+            && FluidPropagator.getPipe(world, pos) instanceof FluidTransportBehaviourEx ex)
+            ex.caa$sourceChanged();
+    }
+
     @Inject(method = "manageSource", at = @At("HEAD"))
     private void validateSource(Level world, BlockPos pos, CallbackInfo ci) {
-        if (source.isPresent() && world.getGameTime() % 20 == 0) {
-            Direction side = ((PipeConnection)(Object) this).side;
-            BlockPos relative = pos.relative(side);
-            if (world.getChunk(relative.getX() >> 4, relative.getZ() >> 4, ChunkStatus.FULL, false) == null)
+        if (source.isEmpty() || world.getGameTime() % 20 != 0)
+            return;
+        FlowSource current = source.get();
+        if (current instanceof FlowSource.OtherPipe)
+            return;
+        Direction side = ((PipeConnection)(Object) this).side;
+        BlockPos relative = pos.relative(side);
+        if (world.getChunk(relative.getX() >> 4, relative.getZ() >> 4, ChunkStatus.FULL, false) == null)
+            return;
+        if (current instanceof OpenEndedPipe) {
+            if (FluidPropagator.isOpenEnd(world, pos, side))
                 return;
-            FlowSource flowSource = source.get();
-            // 认为开口管道、连接到外部储罐的管道均为不可信任的
-            if (flowSource instanceof OpenEndedPipe) {
-                if (!FluidPropagator.isOpenEnd(world, pos, side)) {
-                    previousSource = source;
-                    source = Optional.empty();
-                }
-            } else if (flowSource instanceof FlowSource.FluidHandler) {
-                if (!FluidPropagator.hasFluidCapability(world, relative, side.getOpposite()) ||
-                    !flowSource.provideHandler().isPresent()
-                ) {
-                    source = Optional.empty();
-                }
-            }
+            previousSource = source;
+        } else if (current instanceof FlowSource.FluidHandler) {
+            if (FluidPropagator.hasFluidCapability(world, relative, side.getOpposite())
+                && current.provideHandler().isPresent())
+                return;
+        } else if (!(current instanceof FlowSource.Blocked)) {
+            return;
         }
+
+        // Retry blocked faces too. Rebuild pressure only if the kind of connection changed.
+        if (!determineSource(world, pos))
+            return;
+        if (current.isEndpoint())
+            network.ifPresent(FluidNetwork::reset);
+        if (current.getClass() != source.get().getClass()
+            && FluidPropagator.getPipe(world, pos) instanceof FluidTransportBehaviourEx ex)
+            ex.caa$scheduleUpdate();
     }
 
     @Inject(method = "manageFlows", at = @At("HEAD"), cancellable = true)
@@ -86,14 +102,16 @@ public abstract class PipeConnectionMixin {
         boolean changed = false;
         FluidStack oldFluid = FluidStack.EMPTY;
         FlowSource flowSource = source.get();
-        if (!connection.hasFlow()) {
-            changed = tryStartingNewFlow(true, flowSource.provideFluid(filter));
+        if (flow.isEmpty() || !flow.get().inbound) {
+            changed = flow.isPresent();
+            flow = Optional.empty();
+            changed |= tryStartingNewFlow(true, flowSource.provideFluid(filter));
         } else {
             PipeConnection.Flow flow = this.flow.get();
             IFluidHandler handler = flowSource.provideHandler().resolve().orElse(null);
             FluidStack extracted = handler == null ? FluidStack.EMPTY :
                 handler.drain(flow.fluid, IFluidHandler.FluidAction.SIMULATE);
-            if (extracted.isEmpty() || !filter.test(extracted)) {
+            if (extracted.isEmpty() || !flow.fluid.isFluidEqual(extracted) || !filter.test(extracted)) {
                 oldFluid = flow.fluid;
                 this.flow = Optional.empty();
                 changed = true;

@@ -4,9 +4,13 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.fluids.FluidPropagator;
+import com.simibubi.create.content.fluids.FluidTransportBehaviour;
 import com.simibubi.create.content.fluids.pipes.IAxisPipe;
+import net.apertyotis.createandesiteabound.content.fluids.PipelineHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -26,6 +30,14 @@ public abstract class FluidPropagatorMixin {
         if (state.getBlock() instanceof IAxisPipe pipe) {
             cir.setReturnValue(pipe.getAxis(state));
         }
+    }
+
+    @WrapOperation(
+        method = "resetAffectedFluidNetworks",
+        at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/fluids/FluidPropagator;getPipe(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lcom/simibubi/create/content/fluids/FluidTransportBehaviour;")
+    )
+    private static FluidTransportBehaviour getLoadedPipe(BlockGetter reader, BlockPos pos, Operation<FluidTransportBehaviour> original) {
+        return reader instanceof Level level ? PipelineHelper.getLoadedPipe(level, pos) : original.call(reader, pos);
     }
 
     @WrapOperation(
