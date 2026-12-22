@@ -37,7 +37,8 @@ public enum Mods {
         "PoweredEngineShaftBlockMixin", "ShaftBlockMixin", "DistillationControllerItemMixin"),
     SophisticatedBackpacks(),
     BeyondDimensions(),
-    CustomMachinery("CustomMachineBlockMixin", "CustomMachineTileClientMixin", "RecipeCheckerMixin", "RecipeCheckerAccessor", "MachineRecipeFinderMixin");
+    CustomMachinery("CustomMachineBlockMixin", "CustomMachineTileClientMixin", "RecipeCheckerMixin", "RecipeCheckerAccessor", "MachineRecipeFinderMixin"),
+    KubeJS("KubeJSClientMixin");
 
     private final String id;
     private final String[] mixins;

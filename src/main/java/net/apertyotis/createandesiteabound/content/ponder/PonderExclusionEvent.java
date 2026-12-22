@@ -11,8 +11,6 @@ public final class PonderExclusionEvent extends Event {
     private final ImmutableSetMultimap.Builder<ResourceLocation, ResourceLocation> scenes =
         ImmutableSetMultimap.builder();
 
-    PonderExclusionEvent() {}
-
     // 隐藏指定物品所有思索场景
     public void hide(ResourceLocation item) {
         items.add(item);

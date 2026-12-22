@@ -44,7 +44,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 import java.util.function.Function;
 
@@ -59,6 +58,11 @@ public class ClientEvents {
     public static int getKeyUseCode() {
         InputConstants.Key keyUse = Minecraft.getInstance().options.keyUse.getKey();
         return keyUse.getType() == InputConstants.Type.MOUSE ? keyUse.getValue() : 0;
+    }
+
+    @SubscribeEvent
+    public static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+        PonderVisibility.reload();
     }
 
     @SubscribeEvent
@@ -194,11 +198,6 @@ public class ClientEvents {
 
     @Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static class ModBusEvents {
-
-        @SubscribeEvent
-        public static void onClientSetup(FMLClientSetupEvent event) {
-            event.enqueueWork(PonderVisibility::reload);
-        }
 
         @SubscribeEvent
         public static void registerClientReloadListeners(RegisterClientReloadListenersEvent event) {

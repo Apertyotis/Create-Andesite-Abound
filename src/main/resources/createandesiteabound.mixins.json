@@ -217,6 +217,7 @@
     "jei.RecipeSlotAccessor",
     "jei.RecipeSlotMixin",
     "jei.ScreenHelperMixin",
+    "kubejs.KubeJSClientMixin",
     "minecraft.block.HopperScreenMixin",
     "minecraft.noclip.LevelRendererMixin",
     "minecraft.player.LocalPlayerMixin",
