@@ -13,6 +13,7 @@ import net.apertyotis.createandesiteabound.compat.jei.AssemblyContentTooltipComp
 import net.apertyotis.createandesiteabound.content.burner.LiquidBurningSuperHeat;
 import net.apertyotis.createandesiteabound.content.note.RichNoteClientHandler;
 import net.apertyotis.createandesiteabound.content.note.RichNoteTooltipComponent;
+import net.apertyotis.createandesiteabound.content.ponder.PonderVisibility;
 import net.apertyotis.createandesiteabound.content.research.client.TechTreeLayout;
 import net.apertyotis.createandesiteabound.content.research.data.TechTreeManager;
 import net.apertyotis.createandesiteabound.content.schematic.wrapper.ChecklistTooltipComponent;
@@ -43,6 +44,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 import java.util.function.Function;
 
@@ -192,6 +194,11 @@ public class ClientEvents {
 
     @Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static class ModBusEvents {
+
+        @SubscribeEvent
+        public static void onClientSetup(FMLClientSetupEvent event) {
+            event.enqueueWork(PonderVisibility::reload);
+        }
 
         @SubscribeEvent
         public static void registerClientReloadListeners(RegisterClientReloadListenersEvent event) {

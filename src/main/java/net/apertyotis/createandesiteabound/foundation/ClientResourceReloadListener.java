@@ -1,5 +1,6 @@
 package net.apertyotis.createandesiteabound.foundation;
 
+import net.apertyotis.createandesiteabound.content.ponder.PonderVisibility;
 import net.apertyotis.createandesiteabound.content.schematic.deploy.SimpleSchematicHandler;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -12,5 +13,6 @@ public class ClientResourceReloadListener implements ResourceManagerReloadListen
     @Override
     public void onResourceManagerReload(@NotNull ResourceManager resourceManager) {
         SimpleSchematicHandler.SIMPLE_SCHEMATIC_HANDLER.updateRenderers();
+        PonderVisibility.reload();
     }
 }
