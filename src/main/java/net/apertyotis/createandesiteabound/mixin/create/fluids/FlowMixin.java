@@ -1,8 +1,8 @@
 package net.apertyotis.createandesiteabound.mixin.create.fluids;
 
 import com.simibubi.create.content.fluids.PipeConnection;
-import net.apertyotis.createandesiteabound.content.fluids.FlowEx;
-import net.apertyotis.createandesiteabound.content.fluids.NetworkState;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.FlowEx;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.NetworkState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
@@ -68,7 +68,7 @@ public abstract class FlowMixin implements FlowEx {
 
     @Override
     public boolean caa$isOrphaned() {
-        return caa$owner != null && !caa$hasValidOwner();
+        return !caa$hasValidOwner();
     }
 
     @Override

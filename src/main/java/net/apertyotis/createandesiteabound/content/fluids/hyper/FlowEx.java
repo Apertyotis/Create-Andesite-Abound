@@ -1,4 +1,4 @@
-package net.apertyotis.createandesiteabound.content.fluids;
+package net.apertyotis.createandesiteabound.content.fluids.hyper;
 
 public interface FlowEx {
     enum DetachResult {
@@ -9,7 +9,6 @@ public interface FlowEx {
     DetachResult caa$detach(NetworkState state);
     boolean caa$hasValidOwner();
 
-    // New and deserialized flows have never been claimed and are not orphans.
     boolean caa$isOrphaned();
     void caa$invalidateOwners();
 }

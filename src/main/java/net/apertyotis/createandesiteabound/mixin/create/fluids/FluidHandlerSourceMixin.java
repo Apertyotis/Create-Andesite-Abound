@@ -9,7 +9,7 @@ import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import com.simibubi.create.foundation.utility.BlockFace;
-import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.FluidChunkManager;
 import net.apertyotis.createandesiteabound.content.fluids.FluidTransportBehaviourEx;
 import net.apertyotis.createandesiteabound.mixin.create.foundation.blockEntity.FilteringBehaviourAccessor;
 import net.apertyotis.createandesiteabound.mixin.create.logistics.filter.FilterItemStackAccessor;

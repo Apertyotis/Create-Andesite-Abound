@@ -1,11 +1,7 @@
 package net.apertyotis.createandesiteabound.mixin.create.fluids.pumps;
 
-import com.llamalad7.mixinextras.expression.Definition;
-import com.llamalad7.mixinextras.expression.Expression;
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.simibubi.create.content.fluids.FluidPropagator;
@@ -15,9 +11,8 @@ import com.simibubi.create.content.fluids.pipes.valve.FluidValveBlockEntity;
 import com.simibubi.create.content.fluids.pump.PumpBlockEntity;
 import com.simibubi.create.foundation.utility.BlockFace;
 import com.simibubi.create.foundation.utility.Pair;
-import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.FluidChunkManager;
 import net.apertyotis.createandesiteabound.content.fluids.FluidTransportBehaviourEx;
-import net.apertyotis.createandesiteabound.content.fluids.PipelineHelper;
 import net.apertyotis.createandesiteabound.foundation.BlockFaceEx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,7 +21,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -136,20 +130,6 @@ public abstract class PumpBlockEntityMixin {
     )
     private boolean onlyDistributeInActiveChunks(Level level, BlockPos pos, Operation<Boolean> original) {
         return FluidChunkManager.isActive(level, pos) && original.call(level, pos);
-    }
-
-    @Definition(id = "pull", local = @Local(type = boolean.class, name = "pull"))
-    @Expression("pull")
-    @ModifyExpressionValue(method = "distributePressureTo", at = @At(value = "MIXINEXTRAS:EXPRESSION", ordinal = 0))
-    private boolean resetFrontPipeline(boolean pull, @Local(name = "start") BlockFace start) {
-        if (pull) {
-            // 后方管道更新时，额外重置前方管道的液流
-            Level level = ((BlockEntity)(Object) this).getLevel();
-            BlockFace front = new BlockFace(start.getPos(), start.getOppositeFace());
-            PipelineHelper.resetFrontPipeline(level, front.getOpposite(), FluidStack.EMPTY);
-        }
-        // noinspection ConstantValue
-        return pull;
     }
 
     @WrapOperation(

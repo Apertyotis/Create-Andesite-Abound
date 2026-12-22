@@ -1,4 +1,4 @@
-package net.apertyotis.createandesiteabound.content.fluids;
+package net.apertyotis.createandesiteabound.content.fluids.hyper;
 
 import com.simibubi.create.foundation.utility.BlockFace;
 import com.simibubi.create.foundation.utility.WorldAttached;
@@ -27,6 +27,7 @@ public final class FluidChunkManager {
     private static final WorldAttached<FluidChunkManager> INSTANCES = new WorldAttached<>(level -> new FluidChunkManager());
     private final Long2ObjectOpenHashMap<FluidChunk> chunks = new Long2ObjectOpenHashMap<>();
 
+    private final Set<NetworkState> pendingCleanup = new HashSet<>();
     private final LongSet cleanup = new LongOpenHashSet();
     private final LongSet rebuild = new LongOpenHashSet();
     private final Set<BlockFace> changedBorders = new HashSet<>();
@@ -109,7 +110,11 @@ public final class FluidChunkManager {
             PipelineHelper.rebuildPressure(level, rebuild);
             rebuild.clear();
         }
-        // A sleeping source cannot reset itself. Its flows may extend past several pumps.
+        // Most owners reset synchronously. Sweep the remaining ones even when the source
+        // stopped ticking and no chunk changed status, including segments beyond pumps.
+        if (!pendingCleanup.isEmpty())
+            for (NetworkState state : pendingCleanup.toArray(NetworkState[]::new))
+                unwatch(state, true);
         for (long key : cleanup) {
             FluidChunk chunk = chunks.get(key);
             if (chunk == null || chunk.status != Status.ACTIVE)
@@ -163,6 +168,7 @@ public final class FluidChunkManager {
         }
     }
 
+    // 由于 mc 区块管理机制的复杂性，仅判断区块是否加载是完全不足的，需要确定是否 ticking block entity
     public static boolean isActive(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel server))
             return true;
@@ -180,12 +186,16 @@ public final class FluidChunkManager {
                 chunk.status = Status.ACTIVE;
             chunks.put(key, chunk);
         }
-        if (state.involvedChunks.add(key))
+        if (state.involvedChunks.add(key)) {
+            state.pendingCleanup = pendingCleanup;
             chunk.networks.add(state);
+        }
         return chunk.status == Status.ACTIVE;
     }
 
     public void unwatch(NetworkState state, boolean deferCleanup) {
+        pendingCleanup.remove(state);
+        state.pendingCleanup = null;
         if (deferCleanup)
             cleanup.addAll(state.involvedChunks);
         for (long key : state.involvedChunks) {

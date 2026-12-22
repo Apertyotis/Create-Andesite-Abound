@@ -8,11 +8,10 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.fluids.*;
 import com.simibubi.create.foundation.utility.BlockFace;
 import com.simibubi.create.foundation.utility.animation.LerpedFloat;
-import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
-import net.apertyotis.createandesiteabound.content.fluids.FlowEx;
-import net.apertyotis.createandesiteabound.content.fluids.FluidNetworkEx;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.FluidChunkManager;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.FlowEx;
 import net.apertyotis.createandesiteabound.content.fluids.FluidTransportBehaviourEx;
-import net.apertyotis.createandesiteabound.content.fluids.PipelineHelper;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.PipelineHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -54,17 +53,8 @@ public abstract class PipeConnectionMixin {
     @Shadow
     protected abstract boolean tryStartingNewFlow(boolean inbound, FluidStack providedFluid);
 
-    @Inject(method = "flipFlowsIfPressureReversed", at = @At(value = "FIELD",
-        target = "Lcom/simibubi/create/content/fluids/PipeConnection$Flow;inbound:Z", opcode = Opcodes.PUTFIELD))
-    private void invalidateReversedFlow(CallbackInfoReturnable<Boolean> cir) {
-        PipeConnection.Flow previous = flow.orElseThrow();
-        ((FlowEx) previous).caa$invalidateOwners();
-        // An input becoming an output will no longer drive its network on the next tick.
-        if (previous.inbound)
-            network.ifPresent(FluidNetwork::reset);
-    }
-
-    // Pumps and networks rebuild both values. Clients still need them for rendering.
+    // 弃用 Flow 等数据，不再持久化保存。反正重载后这些数据也是要重建的
+    // 只有客户端渲染需要写入这些数据
     @ModifyExpressionValue(method = "serializeNBT", at = {
         @At(value = "INVOKE", target = "Lcom/simibubi/create/content/fluids/PipeConnection;hasPressure()Z"),
         @At(value = "INVOKE", target = "Lcom/simibubi/create/content/fluids/PipeConnection;hasFlow()Z")
@@ -73,16 +63,6 @@ public abstract class PipeConnectionMixin {
         return clientPacket && present;
     }
 
-    @Inject(method = "serializeNBT", at = @At("TAIL"))
-    private void savePendingOpenEnd(CompoundTag tag, boolean clientPacket, CallbackInfo ci) {
-        // wipePressure parks the real tank in previousSource until the neighbour is active.
-        if (!clientPacket && source.isEmpty() && previousSource.orElse(null) instanceof OpenEndedPipe pending) {
-            Direction side = ((PipeConnection)(Object) this).side;
-            tag.getCompound(side.getName()).put("OpenEnd", pending.serializeNBT());
-        }
-    }
-
-    // Use Create's missing-field paths for legacy saves without mutating the input tag.
     @WrapOperation(
         method = "deserializeNBT",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/CompoundTag;contains(Ljava/lang/String;)Z", remap = true)
@@ -95,6 +75,42 @@ public abstract class PipeConnectionMixin {
         return original.call(data, key);
     }
 
+    // 与世界流体交互的 OpenEnd 较为特殊，可以在没有压力的管道上保存，需要特别处理
+    @Inject(method = "serializeNBT", at = @At("TAIL"))
+    private void savePendingOpenEnd(CompoundTag tag, boolean clientPacket, CallbackInfo ci) {
+        if (!clientPacket && source.isEmpty() && previousSource.orElse(null) instanceof OpenEndedPipe pending) {
+            Direction side = ((PipeConnection)(Object) this).side;
+            tag.getCompound(side.getName()).put("OpenEnd", pending.serializeNBT());
+        }
+    }
+
+    @Inject(method = "deserializeNBT", at = @At("TAIL"))
+    private void deferOpenEndResolution(CompoundTag tag, BlockPos pos, boolean clientPacket, CallbackInfo ci) {
+        if (clientPacket)
+            return;
+        // determineSource will reuse this tank only if the face is still an open end.
+        previousSource = source;
+        source = Optional.empty();
+    }
+
+    // 每一处可能使旧网络被替换的数据流路径，都应加上失效处理
+    // 考虑到实际问题的复杂性，这样程度的防御性编程是合适的
+    @Inject(
+        method = "flipFlowsIfPressureReversed",
+        at = @At(
+            value = "FIELD",
+            target = "Lcom/simibubi/create/content/fluids/PipeConnection$Flow;inbound:Z",
+            opcode = Opcodes.PUTFIELD
+        )
+    )
+    private void invalidateReversedFlow(CallbackInfoReturnable<Boolean> cir) {
+        PipeConnection.Flow previous = flow.orElseThrow();
+        ((FlowEx) previous).caa$invalidateOwners();
+        // An input becoming an output will no longer drive its network on the next tick.
+        if (previous.inbound)
+            network.ifPresent(FluidNetwork::reset);
+    }
+
     @Inject(method = "deserializeNBT", at = @At("HEAD"))
     private void releaseBeforeRead(CompoundTag tag, BlockPos pos, boolean clientPacket, CallbackInfo ci) {
         if (clientPacket)
@@ -105,15 +121,6 @@ public abstract class PipeConnectionMixin {
         }
         network.ifPresent(FluidNetwork::reset);
         network = Optional.empty();
-    }
-
-    @Inject(method = "deserializeNBT", at = @At("TAIL"))
-    private void deferOpenEndResolution(CompoundTag tag, BlockPos pos, boolean clientPacket, CallbackInfo ci) {
-        if (clientPacket)
-            return;
-        // determineSource will reuse this tank only if the face is still an open end.
-        previousSource = source;
-        source = Optional.empty();
     }
 
     @Unique
@@ -197,9 +204,8 @@ public abstract class PipeConnectionMixin {
             return;
         }
 
-        // 源液体流变化不再抛弃原流体网络，需要流体网络批量处理液流
+        // 保留网络实例，源液流消失时立即释放本轮遍历的所有权。
         boolean changed = false;
-        FluidStack oldFluid = FluidStack.EMPTY;
         FlowSource flowSource = source.get();
         if (flow.isEmpty() || !flow.get().inbound || ((FlowEx) flow.get()).caa$isOrphaned()) {
             if (flow.isPresent())
@@ -213,7 +219,7 @@ public abstract class PipeConnectionMixin {
             FluidStack extracted = handler == null ? FluidStack.EMPTY :
                 handler.drain(flow.fluid, IFluidHandler.FluidAction.SIMULATE);
             if (extracted.isEmpty() || !flow.fluid.isFluidEqual(extracted) || !filter.test(extracted)) {
-                oldFluid = flow.fluid;
+                network.ifPresent(FluidNetwork::reset);
                 this.flow = Optional.empty();
                 changed = true;
             }
@@ -228,8 +234,6 @@ public abstract class PipeConnectionMixin {
                     return LazyOptional.empty();
                 }
             }));
-            if (network.get() instanceof FluidNetworkEx ex)
-                ex.caa$setOldFluid(oldFluid);
         }
         network.get().tick();
 

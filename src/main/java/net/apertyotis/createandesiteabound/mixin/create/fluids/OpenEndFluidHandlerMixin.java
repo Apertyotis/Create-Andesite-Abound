@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.fluids.OpenEndedPipe;
 import com.simibubi.create.foundation.fluid.FluidHelper;
-import net.apertyotis.createandesiteabound.content.fluids.PipelineHelper;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.PipelineHelper;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;

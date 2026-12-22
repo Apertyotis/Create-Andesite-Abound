@@ -14,12 +14,11 @@ import com.simibubi.create.foundation.utility.Pair;
 import net.apertyotis.createandesiteabound.AllConfigs;
 import net.apertyotis.createandesiteabound.compat.Mods;
 import net.apertyotis.createandesiteabound.compat.lazytick.LazyTickConfig;
-import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
-import net.apertyotis.createandesiteabound.content.fluids.FlowEx;
-import net.apertyotis.createandesiteabound.content.fluids.FluidNetworkEx;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.FluidChunkManager;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.FlowEx;
 import net.apertyotis.createandesiteabound.content.fluids.FluidTransportBehaviourEx;
-import net.apertyotis.createandesiteabound.content.fluids.NetworkState;
-import net.apertyotis.createandesiteabound.content.fluids.PipelineHelper;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.NetworkState;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.PipelineHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -45,7 +44,7 @@ import java.util.Map;
 import java.util.Set;
 
 @Mixin(value = FluidNetwork.class, remap = false)
-public abstract class FluidNetworkMixin implements FluidNetworkEx {
+public abstract class FluidNetworkMixin {
     @Shadow
     FluidStack fluid;
 
@@ -105,12 +104,6 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
     @Unique
     private SmartBlockEntity caa$blockEntity;
 
-    @Unique
-    @Override
-    public void caa$setOldFluid(FluidStack fluidStack) {
-        fluid = fluidStack;
-    }
-
     @Inject(method = "getFluidTransfer", at = @At("RETURN"))
     private void cacheSelf(BlockPos pos, CallbackInfoReturnable<FluidTransportBehaviour> cir) {
         FluidTransportBehaviour behaviour = cir.getReturnValue();
@@ -120,7 +113,23 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
 
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void checkNetworkState(CallbackInfo ci) {
-        if (caa$state != null && !caa$state.isValid()) {
+        if (caa$state != null) {
+            if (caa$state.isValid())
+                return;
+            reset();
+            ci.cancel();
+            // manageFlows may already have replaced the invalid source flow this tick.
+        }
+
+        // Claim the source before Create's pauseBeforePropagation early return.
+        PipeConnection first = isPresent(start) ? get(start) : null;
+        PipeConnection.Flow input = first == null ? null : ((PipeConnectionAccessor) first).getFlow().orElse(null);
+        if (input == null || !input.inbound)
+            return; // Let Create count down the pump delay even while the source is dry.
+        caa$state = new NetworkState();
+        visited.add(start.getPos());
+        ((FlowEx) input).caa$attach(caa$state);
+        if (!caa$watch(start.getPos()) || !caa$watch(start.getConnectedPos())) {
             reset();
             ci.cancel();
         }
@@ -187,38 +196,24 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
     @Expression("cycle < ?")
     @ModifyExpressionValue(method = "tick", at = @At("MIXINEXTRAS:EXPRESSION"))
     private boolean betterFluidNetwork(boolean original, @Cancellable CallbackInfo ci) {
-        if (!isPresent(start)) {
+        if (caa$state == null) {
             ci.cancel();
             return false;
         }
-        PipeConnection first = get(start);
+        PipeConnection first = isPresent(start) ? get(start) : null;
         if (first == null) {
+            reset();
             ci.cancel();
             return false;
         }
         first.tickFlowProgress(world, start.getPos());
         FluidStack newFluid = first.getProvidedFluid();
-        if (fluid.isEmpty()) {
-            fluid = newFluid;
-        } else if (!fluid.isFluidEqual(newFluid)) {
+        if (newFluid.isEmpty() || (!fluid.isEmpty() && !fluid.isFluidEqual(newFluid))) {
             reset();
-            fluid = newFluid;
-        }
-        if (fluid.isEmpty()) {
             ci.cancel();
             return false;
         }
-
-        if (caa$state == null) {
-            caa$state = new NetworkState();
-            visited.add(start.getPos());
-            // 对于每个网络，应该关注其管道和源的区块，并且两者都正常加载时，网络才能工作
-            if (!caa$watch(start.getPos()) || !caa$watch(start.getConnectedPos())) {
-                reset();
-                ci.cancel();
-                return false;
-            }
-        }
+        fluid = newFluid;
 
         // 遍历网络结构
         for (int cycle = 0; cycle < 16; cycle++) {
@@ -366,15 +361,12 @@ public abstract class FluidNetworkMixin implements FluidNetworkEx {
         NetworkState old = caa$state;
         caa$state = null;
         if (old != null) {
-            old.invalidate();
+            boolean unloaded = caa$blockEntity == null || caa$blockEntity.isChunkUnloaded();
             if (world instanceof ServerLevel server)
-                FluidChunkManager.get(server).unwatch(old, caa$blockEntity == null || caa$blockEntity.isChunkUnloaded());
-        }
-        if (caa$blockEntity != null && !caa$blockEntity.isChunkUnloaded()) {
-            if (old != null)
+                FluidChunkManager.get(server).unwatch(old, unloaded);
+            old.invalidate();
+            if (!unloaded)
                 PipelineHelper.releaseFlows(world, visited, old);
-            else if (!fluid.isEmpty())
-                PipelineHelper.resetFrontPipeline(world, start, fluid);
         }
         caa$blockEntity = null;
     }

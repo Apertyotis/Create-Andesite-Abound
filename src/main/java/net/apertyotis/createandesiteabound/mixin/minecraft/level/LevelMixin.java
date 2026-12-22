@@ -1,6 +1,6 @@
 package net.apertyotis.createandesiteabound.mixin.minecraft.level;
 
-import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.FluidChunkManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;

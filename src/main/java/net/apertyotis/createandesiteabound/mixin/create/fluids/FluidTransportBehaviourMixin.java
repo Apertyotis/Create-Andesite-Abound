@@ -15,10 +15,10 @@ import com.simibubi.create.content.fluids.pipes.FluidPipeBlockEntity;
 import com.simibubi.create.content.fluids.pipes.StraightPipeBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import net.apertyotis.createandesiteabound.content.fluids.FluidChunkManager;
-import net.apertyotis.createandesiteabound.content.fluids.FlowEx;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.FluidChunkManager;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.FlowEx;
 import net.apertyotis.createandesiteabound.content.fluids.FluidTransportBehaviourEx;
-import net.apertyotis.createandesiteabound.content.fluids.PipelineHelper;
+import net.apertyotis.createandesiteabound.content.fluids.hyper.PipelineHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -137,9 +137,9 @@ public abstract class FluidTransportBehaviourMixin extends BlockEntityBehaviour 
         }
     }
 
-    // The first notifyUpdate in Create's tick only reports reversed flows.
-    @WrapOperation(method = "tick", at = @At(value = "INVOKE",
-        target = "Lcom/simibubi/create/foundation/blockEntity/SmartBlockEntity;notifyUpdate()V", ordinal = 0))
+    // 取消 setChanged，此处只有视觉上的变化
+    @WrapOperation(method = "tick",
+        at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/blockEntity/SmartBlockEntity;notifyUpdate()V", ordinal = 0))
     private void syncReversedFlows(SmartBlockEntity pipe, Operation<Void> original) {
         pipe.sendData();
     }
@@ -218,9 +218,8 @@ public abstract class FluidTransportBehaviourMixin extends BlockEntityBehaviour 
         if (interfaces == null)
             return;
         for (PipeConnection connection : interfaces.values()) {
-            PipeConnection.Flow flow = ((PipeConnectionAccessor) connection).getFlow().orElse(null);
-            if (flow != null)
-                ((FlowEx) flow).caa$invalidateOwners();
+            ((PipeConnectionAccessor) connection).getFlow()
+                .ifPresent(flow -> ((FlowEx) flow).caa$invalidateOwners());
         }
     }
 
