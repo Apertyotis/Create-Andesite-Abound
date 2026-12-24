@@ -125,6 +125,7 @@
     "createdieselgenerators.CDGJEIMixin",
     "createdieselgenerators.DistillationControllerItemMixin",
     "createdieselgenerators.DistillationTankBlockEntityMixin",
+    "createdieselgenerators.FuelTypeManagerMixin",
     "createdieselgenerators.HugeDieselEngineBlockEntityMixin",
     "createdieselgenerators.HugeDieselEngineBlockMixin",
     "createdieselgenerators.PoweredEngineShaftBlockEntityMixin",

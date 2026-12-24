@@ -32,7 +32,7 @@ public enum Mods {
     Supplementaries("FaucetBlockTileMixin", "FluidsUtilImplMixin"),
     CreateOreExcavation("ExcavatingBlockEntityMixin", "ExcavatingBlockEntityImplMixin", "MultiblockControllerMixin"),
     CreateDieselGenerators("BasinFermentingCategoryMixin", "BasinLidBlockEntityMixin",
-        "BasinLidBlockMixin", "CDGJEIMixin", "DistillationCategoryMixin", "DistillationTankBlockEntityMixin",
+        "BasinLidBlockMixin", "CDGJEIMixin", "DistillationCategoryMixin", "DistillationTankBlockEntityMixin", "FuelTypeManagerMixin",
         "HugeDieselEngineBlockEntityMixin", "HugeDieselEngineBlockMixin", "PoweredEngineShaftBlockEntityMixin",
         "PoweredEngineShaftBlockMixin", "ShaftBlockMixin", "DistillationControllerItemMixin"),
     SophisticatedBackpacks(),
