@@ -67,13 +67,15 @@ public class ResearchRecipeSerializer implements RecipeSerializer<ResearchRecipe
 
         if (json.has("display")) {
             for (JsonElement e: GsonHelper.getAsJsonArray(json, "display")) {
-                String displayId = GsonHelper.getAsString(e.getAsJsonObject(), "id");
+                ResourceLocation displayId = new ResourceLocation(GsonHelper.getAsString(e.getAsJsonObject(), "id"));
                 ResearchRecipe.DisplayIcon icon = getIcon(e);
                 Component title = null;
                 if (e.getAsJsonObject().has("title"))
                     title = Component.Serializer.fromJson(e.getAsJsonObject().get("title"));
                 title = title == null ? Component.empty() : title;
-                display.add(new ResearchRecipe.DisplayEntry(new ResourceLocation(displayId), icon, title));
+                String jeiTypeStr = GsonHelper.getAsString((JsonObject) e, "jei_type", null);
+                ResourceLocation jeiType = jeiTypeStr == null ? null : new ResourceLocation(jeiTypeStr);
+                display.add(new ResearchRecipe.DisplayEntry(displayId, jeiType, icon, title));
             }
         }
 
@@ -155,9 +157,12 @@ public class ResearchRecipeSerializer implements RecipeSerializer<ResearchRecipe
             ResourceLocation displayId = buffer.readResourceLocation();
             ResearchRecipe.DisplayIcon displayIcon = readIcon(buffer);
             Component title = Component.empty();
+            ResourceLocation jeiType = null;
             if (buffer.readBoolean())
                 title = buffer.readComponent();
-            display.add(new ResearchRecipe.DisplayEntry(displayId, displayIcon, title));
+            if (buffer.readBoolean())
+                jeiType = buffer.readResourceLocation();
+            display.add(new ResearchRecipe.DisplayEntry(displayId, jeiType, displayIcon, title));
         }
         return new ResearchRecipe(id, special, duration, totalItems, totalFluids,
             ingredients, fluidIngredients, dependencies, contents, display, icon);
@@ -193,6 +198,12 @@ public class ResearchRecipeSerializer implements RecipeSerializer<ResearchRecipe
             } else {
                 buffer.writeBoolean(true);
                 buffer.writeComponent(entry.title());
+            }
+            if (entry.jeiType() == null) {
+                buffer.writeBoolean(false);
+            } else {
+                buffer.writeBoolean(true);
+                buffer.writeResourceLocation(entry.jeiType());
             }
         }
     }

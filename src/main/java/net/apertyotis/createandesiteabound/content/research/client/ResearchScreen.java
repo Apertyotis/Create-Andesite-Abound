@@ -911,7 +911,7 @@ public class ResearchScreen extends Screen {
         if (hoveredUnlockEntry != null) {
             List<Component> lines = new ArrayList<>();
             lines.add(hoveredUnlockEntry.title);
-            addModName(lines, hoveredUnlockEntry.recipe.getId().getNamespace());
+            addModName(lines, hoveredUnlockEntry.recipeId.getNamespace());
             graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
         }
     }
@@ -1024,7 +1024,7 @@ public class ResearchScreen extends Screen {
 
     private void openUnlock(UnlockEntry unlock) {
         if (unlock.recipe != null)
-            CAAJEI.showRecipe(unlock.recipe, level == null ? null : level.registryAccess());
+            CAAJEI.showRecipe(unlock.recipe, unlock.jeiType);
         else
             openIngredient(unlock.icon);
     }

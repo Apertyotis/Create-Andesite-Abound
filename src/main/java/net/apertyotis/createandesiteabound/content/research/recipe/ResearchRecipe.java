@@ -49,7 +49,7 @@ public class ResearchRecipe implements Recipe<Container> {
         }
     }
 
-    public record DisplayEntry(ResourceLocation id, @Nullable DisplayIcon icon, Component title) {}
+    public record DisplayEntry(ResourceLocation id, @Nullable ResourceLocation jeiType, @Nullable DisplayIcon icon, Component title) {}
 
     public ResearchRecipe(
         ResourceLocation id, boolean special, int duration, int totalItems, int totalFluids,

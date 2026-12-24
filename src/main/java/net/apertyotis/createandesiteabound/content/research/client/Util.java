@@ -172,7 +172,8 @@ public class Util {
         return Component.translatable(key);
     }
 
-    public static Either<ItemStack, FluidStack> findAnyInput(Recipe<?> recipe) {
+    public static Either<ItemStack, FluidStack> findAnyInput(
+        @Nullable Object recipe, @Nullable ResourceLocation jeiType) {
         if (recipe instanceof LiquidBurningRecipe burning) {
             for(FluidStack fluidStack: burning.getFluidIngredient().getMatchingFluidStacks()) {
                 if (!fluidStack.isEmpty())
@@ -183,11 +184,12 @@ public class Util {
             if (transforming.from != null && transforming.from != Items.AIR)
                 return Either.left(new ItemStack(transforming.from));
             return null;
-        }
-        for (Ingredient ingredient : recipe.getIngredients()) {
-            for (ItemStack itemStack: ingredient.getItems()) {
-                if (!itemStack.isEmpty())
-                    return Either.left(itemStack);
+        } else if (recipe instanceof Recipe<?> vanillaRecipe) {
+            for (Ingredient ingredient : vanillaRecipe.getIngredients()) {
+                for (ItemStack itemStack: ingredient.getItems()) {
+                    if (!itemStack.isEmpty())
+                        return Either.left(itemStack);
+                }
             }
         }
         if (recipe instanceof ProcessingRecipe<?> processing) {
@@ -198,10 +200,11 @@ public class Util {
                 }
             }
         }
-        return findTypedIngredient(recipe, RecipeIngredientRole.INPUT);
+        return findTypedIngredient(recipe, jeiType, RecipeIngredientRole.INPUT);
     }
 
-    public static Either<ItemStack, FluidStack> findAnyOutput(Level level, Recipe<?> recipe) {
+    public static Either<ItemStack, FluidStack> findAnyOutput(
+        Level level, @Nullable Object recipe, @Nullable ResourceLocation jeiType) {
         if (recipe instanceof ProcessingRecipe<?> processing) {
             List<ProcessingOutput> results = processing.getRollableResults();
             if (!results.isEmpty()) {
@@ -219,16 +222,17 @@ public class Util {
             }
         } else if (recipe instanceof LiquidBurningRecipe) {
             return null;
-        } else {
-            ItemStack itemStack = recipe.getResultItem(level.registryAccess());
+        } else if (recipe instanceof Recipe<?> vanillaRecipe) {
+            ItemStack itemStack = vanillaRecipe.getResultItem(level.registryAccess());
             if (!itemStack.isEmpty())
                 return Either.left(itemStack);
         }
-        return findTypedIngredient(recipe, RecipeIngredientRole.OUTPUT);
+        return findTypedIngredient(recipe, jeiType, RecipeIngredientRole.OUTPUT);
     }
 
-    public static Either<ItemStack, FluidStack> findTypedIngredient(Recipe<?> recipe, RecipeIngredientRole role) {
-        IRecipeSlotsView view = CAAJEI.getSlotView(recipe);
+    public static Either<ItemStack, FluidStack> findTypedIngredient(
+        @Nullable Object recipe, @Nullable ResourceLocation jeiType, RecipeIngredientRole role) {
+        IRecipeSlotsView view = CAAJEI.getSlotView(recipe, jeiType);
         if (view == null)
             return null;
         for (IRecipeSlotView slot : view.getSlotViews()) {

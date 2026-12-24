@@ -11,6 +11,7 @@ import mezz.jei.api.gui.inputs.IJeiInputHandler;
 import mezz.jei.api.gui.inputs.IJeiUserInput;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.gui.widgets.IRecipeWidget;
+import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.apertyotis.createandesiteabound.content.research.client.ResearchScreen;
 import net.apertyotis.createandesiteabound.content.research.client.Util;
 import net.apertyotis.createandesiteabound.content.research.data.ResearchData;
@@ -26,6 +27,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.Event;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,7 +41,7 @@ import static net.apertyotis.createandesiteabound.CreateAndesiteAbound.MOD_ID;
 public class ResearchWidget implements IRecipeWidget, IJeiInputHandler {
     @SuppressWarnings("removal")
     public static final ResourceLocation BLUEPRINT = new ResourceLocation("createandesiteabound:textures/gui/blueprint.png");
-    private static final Map<ResourceLocation, Function<Recipe<?>, ScreenPosition>> TARGET = new HashMap<>();
+    private static final Map<ResourceLocation, Function<Object, ScreenPosition>> TARGET = new HashMap<>();
     private static final ScreenPosition ZERO = new ScreenPosition(0, 0);
 
     static void register() {
@@ -71,6 +74,8 @@ public class ResearchWidget implements IRecipeWidget, IJeiInputHandler {
         register("vintageimprovements", 3, 16, "laser_cutting");
         register("vintageimprovements", 54, 13, "pressurizing", "vacuumizing");
         register("vintageimprovements", 14, 28, "leaves_vibrating", "unpacking", "vibrating");
+
+        MinecraftForge.EVENT_BUS.post(new GatherCategoryEvent());
     }
 
     @SuppressWarnings("removal")
@@ -84,15 +89,39 @@ public class ResearchWidget implements IRecipeWidget, IJeiInputHandler {
         TARGET.put(type, recipe -> recipeClass.isInstance(recipe) ? position.apply(recipeClass.cast(recipe)) : ZERO);
     }
 
+    public static final class GatherCategoryEvent extends Event {
+        public static void clear() {
+            TARGET.clear();
+        }
+
+        public static void register(ResourceLocation jeiType, int x, int y) {
+            TARGET.put(jeiType, recipe -> new ScreenPosition(x, y));
+        }
+
+        public static void register(ResourceLocation jeiType, Function<Object, ScreenPosition> posGetter) {
+            TARGET.put(jeiType, posGetter);
+        }
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
     private static @Nullable ResearchWidget create(IRecipeLayoutDrawable<?> layout) {
-        var position = TARGET.get(layout.getRecipeCategory().getRecipeType().getUid());
-        if (position == null || !(layout.getRecipe() instanceof Recipe<?> recipe))
+        var posGetter = TARGET.get(layout.getRecipeCategory().getRecipeType().getUid());
+        if (posGetter == null)
             return null;
-        ResourceLocation id = TechTreeManager.belongsToWhichResearch(Minecraft.getInstance().level, recipe.getId());
+        ResourceLocation id;
+        if (layout.getRecipe() instanceof Recipe<?> recipe) {
+            id = recipe.getId();
+        } else {
+            IRecipeCategory category = layout.getRecipeCategory();
+            id = category.getRegistryName(layout.getRecipe());
+        }
         if (id == null)
             return null;
-        ScreenPosition pos = position.apply(recipe);
-        return pos == null ? null : new ResearchWidget(pos, id);
+        ResourceLocation techId = TechTreeManager.belongsToWhichResearch(Minecraft.getInstance().level, id);
+        if (techId == null)
+            return null;
+        ScreenPosition pos = posGetter.apply(layout.getRecipe());
+        return pos == null ? null : new ResearchWidget(pos, techId);
     }
 
     public static void addWidget(IRecipeLayoutDrawable<?> layout, IRecipeExtrasBuilder extras) {

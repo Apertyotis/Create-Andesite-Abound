@@ -49,7 +49,6 @@ import net.apertyotis.createandesiteabound.compat.custommachinery.CMJEI;
 import net.apertyotis.createandesiteabound.compat.sophisticatedbackpacks.BackpackGhostSupplyHandler;
 import net.apertyotis.createandesiteabound.content.burner.LiquidBurningRecipe;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -273,12 +272,12 @@ public class CAAJEI implements IModPlugin {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public static IRecipeSlotsView getSlotView(Recipe<?> recipe) {
+    public static IRecipeSlotsView getSlotView(Object recipe, @Nullable ResourceLocation jeiType) {
         if (runtime == null || recipe == null)
             return null;
         IRecipeManager manager = runtime.getRecipeManager();
 
-        Optional<mezz.jei.api.recipe.RecipeType<?>> type = resolveType(manager, recipe);
+        Optional<mezz.jei.api.recipe.RecipeType<?>> type = resolveType(manager, recipe, jeiType);
         if (type.isEmpty())
             return null;
         IIngredientManager ingredientManager = runtime.getIngredientManager();
@@ -296,12 +295,12 @@ public class CAAJEI implements IModPlugin {
      * Opens JEI on the exact recipe, like clicking a recipe bookmark.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public static void showRecipe(Recipe<?> recipe, @Nullable RegistryAccess registries) {
+    public static void showRecipe(Object recipe, @Nullable ResourceLocation jeiType) {
         if (runtime == null || recipe == null)
             return;
         try {
             IRecipeManager manager = runtime.getRecipeManager();
-            Optional<mezz.jei.api.recipe.RecipeType<?>> type = resolveType(manager, recipe);
+            Optional<mezz.jei.api.recipe.RecipeType<?>> type = resolveType(manager, recipe, jeiType);
             if (type.isPresent()) {
                 IRecipeCategory<?> category = manager.getRecipeCategory(type.get());
                 runtime.getRecipesGui().showRecipes((IRecipeCategory) category, List.of(recipe), List.of());
@@ -314,12 +313,12 @@ public class CAAJEI implements IModPlugin {
      * @return the item catalysts JEI knows for the recipe's category, or an empty list when JEI is
      * not available or the category could not be resolved
      */
-    public static List<ItemStack> getCatalysts(Recipe<?> recipe) {
+    public static List<ItemStack> getCatalysts(@Nullable Object recipe, @Nullable ResourceLocation jeiType) {
         if (runtime == null)
             return Collections.emptyList();
 
         IRecipeManager manager = runtime.getRecipeManager();
-        Optional<mezz.jei.api.recipe.RecipeType<?>> type = resolveType(manager, recipe);
+        Optional<mezz.jei.api.recipe.RecipeType<?>> type = resolveType(manager, recipe, jeiType);
         if (type.isEmpty())
             return Collections.emptyList();
         synchronized (CACHE) {
@@ -348,21 +347,44 @@ public class CAAJEI implements IModPlugin {
         return found;
     }
 
-    public static Component getRecipeTitle(Recipe<?> recipe) {
+    public static Component getRecipeTitle(@Nullable Object recipe, @Nullable ResourceLocation jeiType) {
         if (runtime == null)
             return Component.empty();
 
         IRecipeManager manager = runtime.getRecipeManager();
-        Optional<mezz.jei.api.recipe.RecipeType<?>> type = resolveType(manager, recipe);
+        Optional<mezz.jei.api.recipe.RecipeType<?>> type = resolveType(manager, recipe, jeiType);
         if (type.isEmpty())
             return Component.empty();
         IRecipeCategory<?> category = manager.getRecipeCategory(type.get());
         return category.getTitle();
     }
 
-    private static Optional<mezz.jei.api.recipe.RecipeType<?>> resolveType(IRecipeManager manager, Recipe<?> recipe) {
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static Object getJeiRecipe(ResourceLocation recipeId, ResourceLocation jeiType) {
+        if (runtime == null || recipeId == null || jeiType == null)
+            return null;
+
+        IRecipeManager manager = runtime.getRecipeManager();
+        Optional<mezz.jei.api.recipe.RecipeType<?>> type = resolveType(manager, null, jeiType);
+        if (type.isEmpty())
+            return null;
+
+        IRecipeCategory category = manager.getRecipeCategory(type.get());
+        return manager.createRecipeLookup(type.get())
+            .get()
+            .filter(recipe -> recipeId.equals(category.getRegistryName(recipe)))
+            .findAny()
+            .orElse(null);
+    }
+
+    private static Optional<mezz.jei.api.recipe.RecipeType<?>> resolveType(
+        IRecipeManager manager, @Nullable Object recipe, @Nullable ResourceLocation jeiType) {
+        if (jeiType != null)
+            return manager.getRecipeType(jeiType);
+        if (!(recipe instanceof Recipe<?> vanillaRecipe))
+            return Optional.empty();
         // CM 机器只能共用 RecipeType，通过 MachineID 创建 JEI RecipeType
-        ResourceLocation uid = Mods.CustomMachinery.runIfInstalled(() -> () -> CMJEI.resolveType(recipe)).orElse(null);
+        ResourceLocation uid = Mods.CustomMachinery.runIfInstalled(() -> () -> CMJEI.resolveType(vanillaRecipe)).orElse(null);
         if (uid != null) {
             return manager.getRecipeType(uid);
         }
@@ -376,7 +398,7 @@ public class CAAJEI implements IModPlugin {
             uid = new ResourceLocation("create:sawing");
         } else {
             // 假设：通常配方使用原版 RecipeType 创建 JEI RecipeType
-            uid = ForgeRegistries.RECIPE_TYPES.getKey(recipe.getType());
+            uid = ForgeRegistries.RECIPE_TYPES.getKey(vanillaRecipe.getType());
         }
         if (uid != null) {
             Optional<mezz.jei.api.recipe.RecipeType<?>> byUid = manager.getRecipeType(uid);

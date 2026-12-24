@@ -171,24 +171,31 @@ public final class ResearchViewModel {
 
     public static final class UnlockEntry {
         public final Icon icon;
-        public final Recipe<?> recipe;
         public final Component title;
+        public final ResourceLocation recipeId;
+        @Nullable public final Object recipe;
+        @Nullable public final ResourceLocation jeiType;
 
-        private UnlockEntry(Icon icon, Recipe<?> recipe, Component title) {
+        private UnlockEntry(
+            Icon icon, Component title, ResourceLocation recipeId,
+            @Nullable Object recipe, @Nullable ResourceLocation jeiType
+        ) {
             this.icon = icon;
-            this.recipe = recipe;
             this.title = title;
+            this.recipeId = recipeId;
+            this.recipe = recipe;
+            this.jeiType = jeiType;
         }
 
         @Nullable
-        private static UnlockEntry of(Level level, Recipe<?> recipe) {
+        private static UnlockEntry of(Level level, ResourceLocation recipeId, @Nullable Object recipe, @Nullable ResourceLocation jeiType) {
             Component name = Component.empty();
-            Either<ItemStack, FluidStack> output = Util.findAnyOutput(level, recipe);
+            Either<ItemStack, FluidStack> output = Util.findAnyOutput(level, recipe, jeiType);
             if (output != null)
                 name = output.map(ItemStack::getDisplayName, FluidStack::getDisplayName);
             Icon main = Icon.of(output);
 
-            List<ItemStack> machines = CAAJEI.getCatalysts(recipe);
+            List<ItemStack> machines = CAAJEI.getCatalysts(recipe, jeiType);
             if (!machines.isEmpty()) {
                 Icon machine = Icon.item(machines.get(0));
                 if (main.isEmpty())
@@ -198,7 +205,7 @@ public final class ResearchViewModel {
             }
 
             if (main.isEmpty() || (main.corner.isEmpty() && !machines.isEmpty())) {
-                Either<ItemStack, FluidStack> input = Util.findAnyInput(recipe);
+                Either<ItemStack, FluidStack> input = Util.findAnyInput(recipe, jeiType);
                 if (input != null)
                     name = input.map(ItemStack::getDisplayName, FluidStack::getDisplayName);
                 Icon icon = Icon.of(input);
@@ -208,12 +215,12 @@ public final class ResearchViewModel {
                     main.corner = icon;
             }
 
-            MutableComponent title = CAAJEI.getRecipeTitle(recipe).copy();
+            MutableComponent title = CAAJEI.getRecipeTitle(recipe, jeiType).copy();
             if (!title.getString().isEmpty() && !name.getString().isEmpty())
                 title.append(": ").append(name);
 
 
-            return main.isEmpty() ? null : new UnlockEntry(main, recipe, title);
+            return main.isEmpty() ? null : new UnlockEntry(main, title, recipeId, recipe, jeiType);
         }
 
         @Nullable
@@ -221,24 +228,23 @@ public final class ResearchViewModel {
             Recipe<?> recipe = level.getRecipeManager().byKey(id).orElse(null);
             if (recipe == null)
                 return null;
-            return of(level, recipe);
+            return of(level, id, recipe, null);
         }
 
         @Nullable
         private static UnlockEntry of(Level level, ResearchRecipe.DisplayEntry entry) {
-            Recipe<?> recipe = level.getRecipeManager().byKey(entry.id()).orElse(null);
-            if (recipe == null)
-                return null;
+            Recipe<?> vanillaRecipe = level.getRecipeManager().byKey(entry.id()).orElse(null);
+            Object recipe = vanillaRecipe == null ? CAAJEI.getJeiRecipe(entry.id(), entry.jeiType()) : vanillaRecipe;
             Icon main = Icon.of(entry.icon());
             Component title = entry.title();
             if (main.isEmpty() || title.getString().isEmpty()) {
-                UnlockEntry defaultEntry = of(level, recipe);
+                UnlockEntry defaultEntry = of(level, entry.id(), recipe, entry.jeiType());
                 if (defaultEntry == null)
                     return null;
                 main = main.isEmpty() ? defaultEntry.icon : main;
                 title = title.getString().isEmpty() ? defaultEntry.title : title;
             }
-            return new UnlockEntry(main, recipe, title);
+            return new UnlockEntry(main, title, entry.id(), recipe, entry.jeiType());
         }
     }
 
