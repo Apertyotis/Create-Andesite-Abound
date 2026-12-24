@@ -57,8 +57,6 @@ public class TransformingScreen extends Screen {
     private final List<TabEntry> tabs;
     private int currentTab;
 
-    private boolean paging;
-
     private int panelX;
     private int panelY;
     private int gridX;
@@ -154,8 +152,6 @@ public class TransformingScreen extends Screen {
     }
 
     private void layout() {
-        paging = tabs.get(currentTab).rows.size() > MAX_ROWS;
-
         panelX = (width - PANEL_W) / 2;
         panelY = (height - PANEL_H - TAB_H - TAB_BOTTOM_MARGIN) / 2;
 
@@ -253,10 +249,8 @@ public class TransformingScreen extends Screen {
         }
 
         // Page
-        if (paging) {
-            String pageText = (tab.page + 1) + "/" + tab.pageCount;
-            graphics.drawString(font, pageText, pagerX - font.width(pageText), pagerY, 0xFF000000, false);
-        }
+        String pageText = (tab.page + 1) + "/" + tab.pageCount;
+        graphics.drawString(font, pageText, pagerX - font.width(pageText), pagerY, 0xFF000000, false);
 
         // Reverse button
         if (tab.showReverse) {
@@ -396,7 +390,7 @@ public class TransformingScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (paging) {
+        if (tabs.get(currentTab).rows.size() > MAX_ROWS) {
             TabEntry tab = tabs.get(currentTab);
             if (delta > 0 && tab.page > 0)
                 tab.page--;
