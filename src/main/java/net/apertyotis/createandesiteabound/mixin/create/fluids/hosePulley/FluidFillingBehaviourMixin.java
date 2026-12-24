@@ -44,9 +44,8 @@ public abstract class FluidFillingBehaviourMixin {
     }
 
     // 由于第一个 visited::add 被取消，软管滑轮在被阻挡的位置上会重复判断
-    @Definition(id = "spaceType", local = @Local(name = "spaceType"))
     @Definition(id = "BLOCKING", field = "Lcom/simibubi/create/content/fluids/transfer/FluidFillingBehaviour$SpaceType;BLOCKING:Lcom/simibubi/create/content/fluids/transfer/FluidFillingBehaviour$SpaceType;")
-    @Expression("spaceType == BLOCKING")
+    @Expression("? == BLOCKING")
     @ModifyExpressionValue(method = "tryDeposit", at = @At("MIXINEXTRAS:EXPRESSION"))
     private boolean dequeBlocked(
         boolean original, @Cancellable CallbackInfoReturnable<Boolean> cir,
