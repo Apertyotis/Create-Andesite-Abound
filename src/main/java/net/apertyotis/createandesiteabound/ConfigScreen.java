@@ -35,6 +35,7 @@ public class ConfigScreen {
         client.addEntry(intEntry(entryBuilder, CLIENT.MAX_SCHEMATIC_RENDER_VOLUME, false, 0, Integer.MAX_VALUE));
         client.addEntry(intEntry(entryBuilder, CLIENT.RESEARCH_ORDER_MAGIC_NUMBER, false, Integer.MIN_VALUE, Integer.MAX_VALUE));
         client.addEntry(booleanEntry(entryBuilder, CLIENT.SHOW_TRANSFORMING_HISTORY, false));
+        client.addEntry(booleanEntry(entryBuilder, CLIENT.JEI_FILLING_EMPTYING_RECIPE_GEN, false));
 
         ConfigCategory qol = builder.getOrCreateCategory(Component.translatable("caa.config.qol.title"));
         qol.addEntry(booleanEntry(entryBuilder, SERVER.BELT_FUNNEL_DETECTION_TWEAK,true));

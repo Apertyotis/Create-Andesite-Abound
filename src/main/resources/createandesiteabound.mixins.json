@@ -198,6 +198,7 @@
     "create.jei.CreateRecipeCategoryMixin",
     "create.jei.ItemDrainCategoryMixin",
     "create.jei.SequencedAssemblyCategoryMixin",
+    "create.jei.SpoutCategoryMixin",
     "create.kinetics.base.KineticBlockEntityInstanceMixin",
     "create.kinetics.base.KineticBlockEntityRendererMixin",
     "create.ponder.OpenPonderActionMixin",

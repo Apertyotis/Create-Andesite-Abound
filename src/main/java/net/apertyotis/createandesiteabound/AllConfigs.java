@@ -134,6 +134,7 @@ public class AllConfigs {
         public final ForgeConfigSpec.IntValue MAX_SCHEMATIC_RENDER_VOLUME;
         public final ForgeConfigSpec.IntValue RESEARCH_ORDER_MAGIC_NUMBER;
         public final ForgeConfigSpec.BooleanValue SHOW_TRANSFORMING_HISTORY;
+        public final ForgeConfigSpec.BooleanValue JEI_FILLING_EMPTYING_RECIPE_GEN;
 
         Client(ForgeConfigSpec.Builder builder) {
             KEEP_FLYING_ON_GROUND = builder
@@ -159,6 +160,9 @@ public class AllConfigs {
             SHOW_TRANSFORMING_HISTORY = builder
                 .comment("Show Transforming History")
                 .define("show_transforming_history", true);
+            JEI_FILLING_EMPTYING_RECIPE_GEN = builder
+                .comment("If enabled, a branch of meaningless filling and emptying recipes will be automatically generated in Create JEI.")
+                .define("jei_filling_emptying_recipe_gen", false);
         }
     }
 

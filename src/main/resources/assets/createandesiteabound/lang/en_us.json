@@ -115,6 +115,8 @@
   "caa.config.show_transforming_history.1": "Show recent item transformations on the HUD.",
   "caa.config.research_order_magic_number": "Research Order Magic Number",
   "caa.config.research_order_magic_number.1": "Random seed for technology tree ordering.",
+  "caa.config.jei_filling_emptying_recipe_gen": "JEI Filling&Emptying Recipes Generation",
+  "caa.config.jei_filling_emptying_recipe_gen.1": "If enabled, a branch of meaningless filling and emptying recipes will be automatically generated in Create JEI.",
 
   "caa.keybind.category": "Create: Andesite Abound",
   "caa.keybind.open_note": "Open Notes",

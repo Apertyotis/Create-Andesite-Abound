@@ -165,6 +165,8 @@
   "caa.config.show_transforming_history.1": "在游戏界面上显示最近的物品转化记录。",
   "caa.config.research_order_magic_number": "科技树排序随机数",
   "caa.config.research_order_magic_number.1": "决定科技树将如何绘制。",
+  "caa.config.jei_filling_emptying_recipe_gen": "JEI显示装桶&倒桶配方",
+  "caa.config.jei_filling_emptying_recipe_gen.1": "如果启用，机械动力会在JEI中生成微量无意义的流体装卸配方。",
 
   "caa.config.qol.title": "体验改进",
   "caa.config.tweaks.belt_funnel_detection_tweak": "传送带漏斗判定位置调整",

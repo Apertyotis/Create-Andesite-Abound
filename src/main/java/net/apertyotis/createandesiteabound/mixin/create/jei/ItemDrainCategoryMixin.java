@@ -9,9 +9,15 @@ import com.simibubi.create.content.fluids.transfer.EmptyingRecipe;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.runtime.IIngredientManager;
+import net.apertyotis.createandesiteabound.AllConfigs;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.function.Consumer;
 
 @Mixin(value = ItemDrainCategory.class, remap = false)
 public abstract class ItemDrainCategoryMixin extends CreateRecipeCategory<EmptyingRecipe> {
@@ -52,5 +58,11 @@ public abstract class ItemDrainCategoryMixin extends CreateRecipeCategory<Emptyi
         Operation<IRecipeSlotBuilder> original, @Local(argsOnly = true) EmptyingRecipe recipe)
     {
         return instance.setBackground(getRenderedSlot(recipe.getRollableResults().get(0)), x, y);
+    }
+
+    @Inject(method = "consumeRecipes", at = @At("HEAD"), cancellable = true)
+    private static void showAutoDraining(Consumer<EmptyingRecipe> consumer, IIngredientManager ingredientManager, CallbackInfo ci) {
+        if (!AllConfigs.CLIENT.JEI_FILLING_EMPTYING_RECIPE_GEN.get())
+            ci.cancel();
     }
 }
